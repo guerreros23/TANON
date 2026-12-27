@@ -4128,9 +4128,25 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     app.innerHTML = h + '<button class="btn wide" data-a="quit">Volver</button></div>';
     cache = {};
   }
+  var pgH = "";
+  var pgN = null;
+  function page(h, key) {
+    if (pgN && app.firstChild === pgN && pgH === (key || h)) return;
+    const at = (q) => {
+      const e = document.querySelector(q);
+      return e ? e.scrollTop : 0;
+    }, a = pgN && app.firstChild === pgN, y = a ? at(".lob") : 0, z = a ? at(".sheet") : 0;
+    app.innerHTML = h;
+    pgH = key || h;
+    pgN = app.firstChild;
+    [[".lob", y], [".sheet", z]].forEach((q) => {
+      const e = q[1] && document.querySelector(q[0]);
+      if (e) e.scrollTop = q[1];
+    });
+  }
   function lobbyPad() {
     const l = U.lob, boss = l.me === l.seats.findIndex((x) => !x.bot), mc = l.seats[l.me] ? l.seats[l.me].color : -1;
-    app.innerHTML = scene() + '<div class="lob"><h1>Mesa <span class="cd">' + esc(l.code) + "</span></h1><p>" + (boss ? "Tú mandas: empieza cuando estéis todos." : "Esperando a que empiece " + esc((l.seats.filter((x) => !x.bot)[0] || {}).name || "") + ".") + '</p><h3>Tu color</h3><div class="cols">' + PCOL.map((c, i) => '<button style="background:' + c.c + '" aria-label="' + c.n + '" data-a="col:' + i + '" class="' + (i === mc ? "on" : "") + '" ' + (i !== mc && l.seats.some((x) => x.color === i) ? "disabled" : "") + "></button>").join("") + "</div><h3>Jugadores</h3><ul>" + l.seats.map((x, i) => "<li>" + sw(x.color) + "<span>" + esc(x.name) + (x.bot ? " (bot)" : i === l.me ? " (tú)" : "") + (x.on ? "" : ", sin conexión") + "</span>" + (boss && i !== l.me ? '<button data-a="drop:' + i + '" aria-label="Quitar a ' + esc(x.name) + '">' + icon("x") + "</button>" : "") + "</li>").join("") + "</ul>" + (boss ? '<button class="btn wide" data-a="bot" ' + (l.seats.length > 5 ? "disabled" : "") + ">Añadir bot</button><h3>Puntos para ganar</h3>" + seg("ot", l.opt.target, [[8, "8, corta"], [10, "10, normal"], [13, "13, larga"]]) + "<h3>Casillas de la isla</h3>" + seg("os", l.size || 3, [[2, "19, pequeña"], [3, "37, mediana"], [4, "61, grande"]]) + "<h3>Tiempo por turno</h3>" + seg("oc", l.opt.timer, [[0, "Sin límite"], [60, "60 s"], [90, "90 s"]]) + '<button class="btn go wide" data-a="start" ' + (l.seats.length < 2 ? "disabled" : "") + ">Empezar</button>" : "") + '<button class="btn wide" data-a="help">' + icon("rollo") + 'Cómo se juega</button><div style="text-align:center"><button class="lnk" data-a="quit">Salir</button></div></div><div id="veil">' + (U.sheet ? wrap(sheetHTML(U.sheet)) : "") + "</div>";
+    page(scene() + '<div class="lob"><h1>Mesa <span class="cd">' + esc(l.code) + "</span></h1><p>" + (boss ? "Tú mandas: empieza cuando estéis todos." : "Esperando a que empiece " + esc((l.seats.filter((x) => !x.bot)[0] || {}).name || "") + ".") + '</p><h3>Tu color</h3><div class="cols">' + PCOL.map((c, i) => '<button style="background:' + c.c + '" aria-label="' + c.n + '" data-a="col:' + i + '" class="' + (i === mc ? "on" : "") + '" ' + (i !== mc && l.seats.some((x) => x.color === i) ? "disabled" : "") + "></button>").join("") + "</div><h3>Jugadores</h3><ul>" + l.seats.map((x, i) => "<li>" + sw(x.color) + "<span>" + esc(x.name) + (x.bot ? " (bot)" : i === l.me ? " (tú)" : "") + (x.on ? "" : ", sin conexión") + "</span>" + (boss && i !== l.me ? '<button data-a="drop:' + i + '" aria-label="Quitar a ' + esc(x.name) + '">' + icon("x") + "</button>" : "") + "</li>").join("") + "</ul>" + (boss ? '<button class="btn wide" data-a="bot" ' + (l.seats.length > 5 ? "disabled" : "") + ">Añadir bot</button><h3>Puntos para ganar</h3>" + seg("ot", l.opt.target, [[8, "8, corta"], [10, "10, normal"], [13, "13, larga"]]) + "<h3>Casillas de la isla</h3>" + seg("os", l.size || 3, [[2, "19, pequeña"], [3, "37, mediana"], [4, "61, grande"]]) + "<h3>Tiempo por turno</h3>" + seg("oc", l.opt.timer, [[0, "Sin límite"], [60, "60 s"], [90, "90 s"]]) + '<button class="btn go wide" data-a="start" ' + (l.seats.length < 2 ? "disabled" : "") + ">Empezar</button>" : "") + '<button class="btn wide" data-a="help">' + icon("rollo") + 'Cómo se juega</button><div style="text-align:center"><button class="lnk" data-a="quit">Salir</button></div></div><div id="veil">' + (U.sheet ? wrap(sheetHTML(U.sheet)) : "") + "</div>");
     cache = {};
   }
   var link = () => (window.VB_URL || location.href.split("#")[0]) + "#" + T.code;
@@ -4149,10 +4165,11 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += "M" + x + " " + y + "h1v1h-1z";
     const st2 = { ok: "", wait: "Conectando…", off: "Sin internet. Reintentando…", taken: "Ese código está ocupado. Recarga la página.", nortc: "El navegador de esta tele no permite la conexión. Usa un ordenador por HDMI o envía la pantalla." }[U.net || "wait"];
     const sl = SLIDES[slide % SLIDES.length];
-    app.innerHTML = scene() + '<div class="lobby"><div class="qr"><svg viewBox="-1 -1 ' + (n + 2) + " " + (n + 2) + '" shape-rendering="crispEdges"><path d="' + d + '" fill="#1a1512"/></svg><b>' + T.code + '</b></div><div class="rt">' + logo() + "<p>Apunta con la cámara del móvil para entrar." + (st2 ? ' <strong style="color:var(--gold)">' + st2 + "</strong>" : "") + '</p><div class="st">' + [0, 1, 2, 3, 4, 5].map((i) => {
+    const lbH = scene() + '<div class="lobby"><div class="qr"><svg viewBox="-1 -1 ' + (n + 2) + " " + (n + 2) + '" shape-rendering="crispEdges"><path d="' + d + '" fill="#1a1512"/></svg><b>' + T.code + '</b></div><div class="rt">' + logo() + "<p>Apunta con la cámara del móvil para entrar." + (st2 ? ' <strong style="color:var(--gold)">' + st2 + "</strong>" : "") + '</p><div class="st">' + [0, 1, 2, 3, 4, 5].map((i) => {
       const x = T.seats[i];
       return x ? "<div>" + pic("i_sold" + x.color) + esc(x.name) + "</div>" : '<div class="e">Sitio libre</div>';
-    }).join("") + "</div><p>" + (T.seats.length < 2 ? "Hacen falta al menos 2." : "El primero en entrar da la salida desde su móvil.") + " Isla de " + { 2: 19, 3: 37, 4: 61 }[U.lob.size] + " casillas, gana quien llegue a " + T.opt.target + '.</p><div class="sld" id="sld">' + slideHTML(sl) + "</div></div></div>";
+    }).join("") + "</div><p>" + (T.seats.length < 2 ? "Hacen falta al menos 2." : "El primero en entrar da la salida desde su móvil.") + " Isla de " + { 2: 19, 3: 37, 4: 61 }[U.lob.size] + " casillas, gana quien llegue a " + T.opt.target + '.</p><div class="sld" id="sld">';
+    page(lbH + slideHTML(sl) + "</div></div></div>", lbH);
     cache = {};
   }
   function paintTV() {
