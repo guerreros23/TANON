@@ -1,0 +1,529 @@
+// Motor de reglas de TANON. Sin pantalla ni red: solo estado + acciones.
+export const RES = ['madera', 'piedra', 'trigo', 'hierro', 'mana'];
+export const RNAME = { madera: 'Madera', piedra: 'Piedra', trigo: 'Trigo', hierro: 'Hierro', mana: 'Maná' };
+export const TERR = { bosque: 'madera', cantera: 'piedra', campo: 'trigo', mina: 'hierro', circulo: 'mana', guarida: null };
+export const TNAME = { bosque: 'Bosque', cantera: 'Cantera', campo: 'Campos', mina: 'Mina', circulo: 'Círculo arcano', guarida: 'Guarida' };
+export const COST = {
+  camino: { madera: 1, piedra: 1 },
+  aldea: { madera: 1, piedra: 1, trigo: 2 },
+  fortaleza: { trigo: 1, piedra: 2, hierro: 2 },
+  tropa: { trigo: 1, hierro: 1 },
+  carta: { madera: 1, trigo: 1, mana: 1 },
+  muralla: { madera: 1, piedra: 2 },
+  mercado: { madera: 2, trigo: 1 },
+  torre: { piedra: 1, mana: 2 },
+  cuartel: { madera: 1, hierro: 2 },
+  templo: { piedra: 2, hierro: 1, mana: 2 },
+};
+export const EDIF = {
+  muralla: { n: 'Muralla', d: '+2 al defender este asentamiento.' },
+  mercado: { n: 'Mercado', d: 'Cambias con la banca 3 a 1. Con dos mercados, 2 a 1.' },
+  torre: { n: 'Torre arcana', d: 'Ganas 1 de maná al empezar cada turno tuyo.' },
+  cuartel: { n: 'Cuartel', d: '+1 al atacar desde aquí y caben 2 tropas más.' },
+  templo: { n: 'Gran templo', d: '+1 punto. Solo puedes tener uno.' },
+};
+export const CARDS = {
+  mercenarios: { n: 'Mercenarios', d: 'Pon 2 tropas gratis en un asentamiento tuyo.', w: 4, need: 'mine' },
+  rayo: { n: 'Rayo', d: 'Elimina hasta 2 tropas de un asentamiento rival.', w: 3, need: 'troops' },
+  incendio: { n: 'Incendio', d: 'Quema un camino rival que esté en un extremo.', w: 2, need: 'road' },
+  espia: { n: 'Espía', d: 'Roba 2 recursos al azar a un rival.', w: 3, need: 'player' },
+  cosecha: { n: 'Cosecha mágica', d: 'Coge los 2 recursos que quieras.', w: 3, need: 'res2' },
+  silbato: { n: 'Silbato de hueso', d: 'Mueve el dragón y roba 1 recurso a quien moleste.', w: 3, need: 'dragon' },
+  escudo: { n: 'Escudo arcano', d: 'Nadie puede atacarte hasta tu próximo turno.', w: 2, need: null },
+  ingenieros: { n: 'Ingenieros', d: 'Construye 2 caminos gratis.', w: 3, need: null },
+  reliquia: { n: 'Reliquia', d: 'Vale 1 punto en secreto. No se juega, se guarda.', w: 3, need: 'none' },
+};
+export const EVENTS = {
+  tormenta: { n: 'Tormenta', d: 'Los bosques no producen esta ronda.', no: 'madera' },
+  sequia: { n: 'Plaga en los campos', d: 'Los campos no producen esta ronda.', no: 'trigo' },
+  eclipse: { n: 'Eclipse', d: 'Los círculos arcanos no producen esta ronda.', no: 'mana' },
+  fiebre: { n: 'Veta de hierro', d: 'Las minas producen el doble esta ronda.', x2: 'hierro' },
+  luna: { n: 'Luna de maná', d: 'Los círculos arcanos producen el doble esta ronda.', x2: 'mana' },
+  granero: { n: 'Año de bienes', d: 'Los campos producen el doble esta ronda.', x2: 'trigo' },
+  feria: { n: 'Feria real', d: 'Todos cambian con la banca 2 a 1 esta ronda.' },
+  tregua: { n: 'Tregua sagrada', d: 'Nadie puede atacar a otro jugador esta ronda.' },
+  horda: { n: 'Horda de orcos', d: 'Quien tenga menos de 2 tropas pierde 2 recursos. Los demás ganan 1.' },
+  levas: { n: 'Llamada a las armas', d: 'Cada capital recibe 1 tropa gratis.' },
+  caravana: { n: 'Caravana perdida', d: 'Todos reciben 1 recurso al azar.' },
+  vuelo: { n: 'El dragón alza el vuelo', d: 'El dragón cambia de sitio por su cuenta.' },
+  humildes: { n: 'Favor de los humildes', d: 'Quien va último en puntos recibe 2 recursos.' },
+};
+export const MISSIONS = {
+  arquitecto: { n: 'Arquitecto', d: 'Ten 3 edificios especiales distintos.' },
+  guerrero: { n: 'Sangre y acero', d: 'Gana 3 combates, atacando o defendiendo.' },
+  general: { n: 'Gran ejército', d: 'Ten 7 tropas a la vez.' },
+  viajero: { n: 'Cinco tierras', d: 'Ten asentamientos junto a los 5 tipos de terreno y 4 asentamientos o más.' },
+  senor: { n: 'Señor feudal', d: 'Ten 3 fortalezas.' },
+  caminante: { n: 'Caminante', d: 'Ten un camino seguido de 6 tramos.' },
+  conquistador: { n: 'Conquistador', d: 'Conquista una aldea rival.' },
+  tesorero: { n: 'Cámara del tesoro', d: 'Termina tu turno con 8 recursos o más.' },
+  hechicero: { n: 'Hechicero', d: 'Juega 2 cartas.' },
+  mecenas: { n: 'Colono', d: 'Ten 5 asentamientos.' },
+  cazador: { n: 'Matadragones', d: 'Vence al dragón una vez.' },
+  mercader: { n: 'Mercader', d: 'Cierra 4 tratos con otros jugadores.' },
+};
+export const MISSION_PTS = 2;
+export const TRUCE_ROUNDS = 2;     // rondas iniciales sin ataques
+export const REACH = 3;            // alcance de un ataque, en tramos de camino
+export const HAND_LIMIT = 9;
+export const DRAGON_HP = 7;
+export const LIMITS = { camino: 18, aldea: 6, fortaleza: 5 };
+const S3 = Math.sqrt(3);
+
+/* ---------- geometría del mapa ---------- */
+const GEO = {};
+export function geo(R) {
+  if (GEO[R]) return GEO[R];
+  const hexes = [], verts = [], edges = [], vk = {}, ek = {};
+  for (let r = -R; r <= R; r++) for (let q = -R; q <= R; q++) {
+    if (Math.abs(q + r) > R) continue;
+    hexes.push({ q, r, x: S3 * (q + r / 2), y: 1.5 * r, v: [], e: [], n: [] });
+  }
+  hexes.forEach((h, hi) => {
+    for (let i = 0; i < 6; i++) {
+      const a = Math.PI / 180 * (60 * i - 30);
+      const x = h.x + Math.cos(a), y = h.y + Math.sin(a);
+      const k = Math.round(x * 50) + ',' + Math.round(y * 50);
+      if (vk[k] === undefined) { vk[k] = verts.length; verts.push({ x, y, h: [], e: [], n: [] }); }
+      h.v.push(vk[k]); verts[vk[k]].h.push(hi);
+    }
+    for (let i = 0; i < 6; i++) {
+      const a = h.v[i], b = h.v[(i + 1) % 6], k = Math.min(a, b) + '-' + Math.max(a, b);
+      if (ek[k] === undefined) {
+        ek[k] = edges.length; edges.push({ a, b, h: [] });
+        verts[a].e.push(ek[k]); verts[b].e.push(ek[k]); verts[a].n.push(b); verts[b].n.push(a);
+      }
+      h.e.push(ek[k]); edges[ek[k]].h.push(hi);
+    }
+  });
+  edges.forEach(e => { if (e.h.length === 2) { hexes[e.h[0]].n.push(e.h[1]); hexes[e.h[1]].n.push(e.h[0]); } });
+  return (GEO[R] = { R, hexes, verts, edges });
+}
+export const G = s => geo(s.R);
+
+/* ---------- azar reproducible ---------- */
+function rnd(s) {
+  s.rng = (s.rng + 0x6D2B79F5) | 0;
+  let t = Math.imul(s.rng ^ (s.rng >>> 15), 1 | s.rng);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const ri = (s, n) => Math.floor(rnd(s) * n);
+function shuffle(s, a) { for (let i = a.length - 1; i > 0; i--) { const j = ri(s, i + 1); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+/* ---------- crear partida ---------- */
+export function newGame(players, opt) {
+  opt = opt || {};
+  const s = {
+    rng: (opt.seed === undefined ? Math.floor(Math.random() * 2 ** 31) : opt.seed) | 0,
+    R: players.length > 4 ? 3 : 2, target: opt.target || 10, timer: opt.timer || 0,
+    phase: 'setup', round: 0, turn: 0, step: 0, order: [], event: null, dice: null,
+    hexes: [], dragon: 0, B: {}, E: {}, log: [], fx: [], fxn: 0, trade: null, pend: null, need: {},
+    attacked: false, played: false, freeRoads: 0, titles: { guerra: null, calzada: null }, winner: null, cid: 1, evDeck: [],
+  };
+  s.players = players.map((p, i) => ({
+    id: p.id, name: p.name, color: p.color === undefined ? i : p.color, bot: !!p.bot,
+    hand: { madera: 0, piedra: 0, trigo: 0, hierro: 0, mana: 0 }, cards: [], missions: [],
+    wins: 0, conq: 0, scales: 0, played: 0, deals: 0, shield: false,
+  }));
+  const g = geo(s.R), n = s.R === 3 ? 4 : 2, m = s.R === 3 ? 2 : 1;
+  const terr = s.R === 3 ? { bosque: 8, cantera: 7, campo: 8, mina: 7, circulo: 6 } : { bosque: 4, cantera: 4, campo: 4, mina: 3, circulo: 3 };
+  const bagT = []; Object.keys(terr).forEach(t => { for (let i = 0; i < terr[t]; i++) bagT.push(t); });
+  const bagN = [2, 12].reduce((a, x) => a.concat(Array(m).fill(x)), []).concat([3, 4, 5, 6, 8, 9, 10, 11].reduce((a, x) => a.concat(Array(n).fill(x)), []));
+  const center = g.hexes.findIndex(h => h.q === 0 && h.r === 0);
+  const hot = x => x === 6 || x === 8;
+  for (let tries = 0; tries < 4000; tries++) {
+    shuffle(s, bagT); shuffle(s, bagN);
+    let k = 0;
+    s.hexes = g.hexes.map((h, i) => i === center ? { t: 'guarida', n: 0 } : { t: bagT[k], n: bagN[k++] });
+    const bad = g.hexes.some((h, i) => {
+      const same = h.n.filter(j => s.hexes[j].t === s.hexes[i].t).length;
+      return same > 2 || (hot(s.hexes[i].n) && h.n.some(j => hot(s.hexes[j].n)));
+    });
+    if (!bad) break;
+  }
+  s.dragon = center;
+  const ord = shuffle(s, s.players.map((_, i) => i));
+  s.order = ord; s.snake = ord.concat(ord.slice().reverse());
+  s.cur = s.snake[0]; s.sub = 'aldea';
+  const ms = shuffle(s, Object.keys(MISSIONS));
+  s.players.forEach((p, i) => { p.missions = [ms[(i * 2) % ms.length], ms[(i * 2 + 1) % ms.length]].map(k => ({ k, done: false })); });
+  say(s, 'La niebla se levanta sobre TANON. Cada casa funda su capital.');
+  return s;
+}
+
+/* ---------- ayudas ---------- */
+function say(s, t, p) { s.log.push({ t, p: p === undefined ? null : p, i: s.fxn }); if (s.log.length > 40) s.log.shift(); }
+function fx(s, type, d) { s.fx.push(Object.assign({ i: ++s.fxn, type }, d)); if (s.fx.length > 14) s.fx.shift(); }
+export const total = h => RES.reduce((a, r) => a + (h[r] || 0), 0);
+export const canPay = (h, c) => RES.every(r => (h[r] || 0) >= (c[r] || 0));
+const pay = (p, c) => RES.forEach(r => { p.hand[r] -= c[r] || 0; });
+export const mine = (s, p) => Object.keys(s.B).map(Number).filter(v => s.B[v].o === p);
+export const troops = (s, p) => mine(s, p).reduce((a, v) => a + s.B[v].tr, 0);
+export const cap = b => (b.lv === 2 ? 5 : 3) + (b.e === 'cuartel' ? 2 : 0);
+export function rate(s, p) {
+  if (s.event === 'feria') return 2;
+  const m = mine(s, p).filter(v => s.B[v].e === 'mercado').length;
+  return m >= 2 ? 2 : m === 1 ? 3 : 4;
+}
+function takeRandom(s, from, n) {
+  const got = {};
+  for (let i = 0; i < n; i++) {
+    const bag = []; RES.forEach(r => { for (let k = 0; k < from.hand[r]; k++) bag.push(r); });
+    if (!bag.length) break;
+    const r = bag[ri(s, bag.length)]; from.hand[r]--; got[r] = (got[r] || 0) + 1;
+  }
+  return got;
+}
+const give = (p, got) => Object.keys(got).forEach(r => { p.hand[r] += got[r]; });
+
+export function legalVillages(s, p) {
+  const g = G(s), out = [];
+  g.verts.forEach((v, i) => {
+    if (s.B[i] || v.n.some(j => s.B[j])) return;
+    if (s.phase === 'setup' || v.e.some(e => s.E[e] === p)) out.push(i);
+  });
+  return out;
+}
+export function legalRoads(s, p) {
+  const g = G(s);
+  if (s.phase === 'setup') return s.last === undefined || s.last === null ? [] : g.verts[s.last].e.filter(e => s.E[e] === undefined);
+  const out = [];
+  g.edges.forEach((e, i) => {
+    if (s.E[i] !== undefined) return;
+    const ok = v => (s.B[v] ? s.B[v].o === p : g.verts[v].e.some(j => s.E[j] === p));
+    if (ok(e.a) || ok(e.b)) out.push(i);
+  });
+  return out;
+}
+export const legalForts = (s, p) => mine(s, p).filter(v => s.B[v].lv === 1);
+export const legalEdif = (s, p, k) => (k === 'templo' && mine(s, p).some(v => s.B[v].e === 'templo')) ? [] : mine(s, p).filter(v => !s.B[v].e);
+export const legalTroop = (s, p) => mine(s, p).filter(v => s.B[v].tr < cap(s.B[v]));
+export function reach(s, from) {
+  const g = G(s), d = { [from]: 0 }; let q = [from];
+  for (let k = 1; k <= REACH; k++) { const nx = []; q.forEach(v => g.verts[v].n.forEach(w => { if (d[w] === undefined) { d[w] = k; nx.push(w); } })); q = nx; }
+  return d;
+}
+export function peace(s, p) {
+  if (s.round <= TRUCE_ROUNDS) return 'Los ataques empiezan en la ronda ' + (TRUCE_ROUNDS + 1) + '.';
+  if (s.event === 'tregua') return 'Esta ronda hay tregua sagrada.';
+  return null;
+}
+export function targets(s, from) {
+  const b = s.B[from]; if (!b || b.tr < 1 || peace(s)) return [];
+  return Object.keys(reach(s, from)).map(Number).filter(v => s.B[v] && s.B[v].o !== b.o && !s.players[s.B[v].o].shield);
+}
+export const canHunt = (s, from) => s.B[from] && s.B[from].tr > 0 && s.hexes[s.dragon].t !== 'guarida' && G(s).hexes[s.dragon].v.indexOf(from) >= 0;
+export const attackers = (s, p) => mine(s, p).filter(v => s.B[v].tr > 0 && (targets(s, v).length || canHunt(s, v)));
+export function burnable(s, p) {
+  const g = G(s);
+  return Object.keys(s.E).map(Number).filter(e => {
+    const o = s.E[e]; if (o === p) return false;
+    const free = v => !(s.B[v] && s.B[v].o === o) && !g.verts[v].e.some(j => j !== e && s.E[j] === o);
+    return free(g.edges[e].a) || free(g.edges[e].b);
+  });
+}
+export function power(s, from, n) { return n + (s.B[from].e === 'cuartel' ? 1 : 0); }
+export function defence(s, v) { const b = s.B[v]; return b.tr + (b.e === 'muralla' ? 2 : 0) + (b.lv === 2 ? 1 : 0); }
+export function winChance(a, d) { let w = 0; for (let i = 1; i <= 6; i++) for (let j = 1; j <= 6; j++) if (a + i > d + j) w++; return w / 36; }
+
+export function longest(s, p) {
+  const g = G(s), es = Object.keys(s.E).map(Number).filter(e => s.E[e] === p);
+  let best = 0; const used = {};
+  const go = (v, len) => {
+    if (len > best) best = len;
+    if (len && s.B[v] && s.B[v].o !== p) return;
+    g.verts[v].e.forEach(e => { if (s.E[e] === p && !used[e]) { used[e] = 1; const ed = g.edges[e]; go(ed.a === v ? ed.b : ed.a, len + 1); used[e] = 0; } });
+  };
+  const seen = {}; es.forEach(e => [g.edges[e].a, g.edges[e].b].forEach(v => { if (!seen[v]) { seen[v] = 1; go(v, 0); } }));
+  return best;
+}
+// Desglose de puntos. secret=true incluye las reliquias guardadas.
+export function points(s, p, secret) {
+  const P = s.players[p], b = mine(s, p); const out = {
+    aldeas: b.filter(v => s.B[v].lv === 1).length, fortalezas: 2 * b.filter(v => s.B[v].lv === 2).length,
+    templo: b.filter(v => s.B[v].e === 'templo').length, dragon: P.scales,
+    misiones: MISSION_PTS * (P.missions ? P.missions.filter(m => m.done).length : 0),
+    titulos: (s.titles.guerra === p ? 2 : 0) + (s.titles.calzada === p ? 2 : 0),
+    reliquias: secret && P.cards ? P.cards.filter(c => c.k === 'reliquia').length : 0,
+  };
+  out.total = Object.keys(out).reduce((a, k) => a + out[k], 0); return out;
+}
+function missionOk(s, p, k, endTurn) {
+  const P = s.players[p], b = mine(s, p);
+  switch (k) {
+    case 'arquitecto': return new Set(b.map(v => s.B[v].e).filter(Boolean)).size >= 3;
+    case 'guerrero': return P.wins >= 3;
+    case 'general': return troops(s, p) >= 7;
+    case 'viajero': { const t = new Set(); b.forEach(v => G(s).verts[v].h.forEach(h => { if (s.hexes[h].t !== 'guarida') t.add(s.hexes[h].t); })); return b.length >= 4 && t.size >= 5; }
+    case 'senor': return b.filter(v => s.B[v].lv === 2).length >= 3;
+    case 'caminante': return longest(s, p) >= 6;
+    case 'conquistador': return P.conq >= 1;
+    case 'tesorero': return !!endTurn && total(P.hand) >= 8;
+    case 'hechicero': return P.played >= 2;
+    case 'mecenas': return b.length >= 5;
+    case 'cazador': return P.scales >= 1;
+    case 'mercader': return P.deals >= 4;
+  }
+  return false;
+}
+function refresh(s, endTurn) {
+  // títulos
+  const lead = (vals, min, cur) => {
+    const mx = Math.max.apply(null, vals); if (mx < min) return null;
+    if (cur !== null && vals[cur] === mx) return cur;
+    const w = vals.map((v, i) => v === mx ? i : -1).filter(i => i >= 0); return w.length === 1 ? w[0] : null;
+  };
+  const g0 = s.titles.guerra, c0 = s.titles.calzada;
+  s.titles.guerra = lead(s.players.map(p => p.wins), 4, g0);
+  s.titles.calzada = lead(s.players.map((_, i) => longest(s, i)), 5, c0);
+  if (s.titles.guerra !== null && s.titles.guerra !== g0) { say(s, name(s, s.titles.guerra) + ' es ahora Señor de la guerra (+2).', s.titles.guerra); fx(s, 'title', { p: s.titles.guerra, k: 'Señor de la guerra' }); }
+  if (s.titles.calzada !== null && s.titles.calzada !== c0) { say(s, name(s, s.titles.calzada) + ' domina la Gran calzada (+2).', s.titles.calzada); fx(s, 'title', { p: s.titles.calzada, k: 'Gran calzada' }); }
+  s.players.forEach((P, i) => P.missions.forEach(m => {
+    if (!m.done && missionOk(s, i, m.k, endTurn === i)) {
+      m.done = true; say(s, P.name + ' cumple su misión secreta: ' + MISSIONS[m.k].n + ' (+' + MISSION_PTS + ').', i); fx(s, 'mission', { p: i, k: m.k });
+    }
+  }));
+  if (s.phase !== 'setup' && s.winner === null && points(s, s.cur, true).total >= s.target) {
+    s.winner = s.cur; s.phase = 'over'; s.trade = null; say(s, name(s, s.cur) + ' gana la corona de TANON.', s.cur); fx(s, 'win', { p: s.cur });
+  }
+}
+const name = (s, p) => s.players[p].name;
+const err = m => { throw new Error(m); };
+const listRes = o => RES.filter(r => o[r]).map(r => o[r] + ' de ' + RNAME[r].toLowerCase()).join(' y ');
+
+/* ---------- rondas y turnos ---------- */
+function startTurn(s) {
+  s.phase = 'roll'; s.dice = null; s.attacked = false; s.played = false; s.freeRoads = 0; s.trade = null; s.offers = 0;
+  const P = s.players[s.cur]; P.shield = false;
+  const t = mine(s, s.cur).filter(v => s.B[v].e === 'torre').length;
+  if (t) P.hand.mana += t;
+  fx(s, 'turn', { p: s.cur });
+}
+function newRound(s) {
+  s.round++; s.event = null;
+  if (s.round < 2) return;
+  if (!s.evDeck.length) s.evDeck = shuffle(s, Object.keys(EVENTS));
+  let k = s.evDeck.pop();
+  if (k === 'tregua' && s.round <= TRUCE_ROUNDS) { s.evDeck.unshift(k); k = s.evDeck.pop(); }
+  s.event = k; say(s, 'Ronda ' + s.round + '. ' + EVENTS[k].n + ': ' + EVENTS[k].d);
+  const gains = {};
+  const rand = (i, n) => { const g = {}; for (let j = 0; j < n; j++) { const r = RES[ri(s, 5)]; g[r] = (g[r] || 0) + 1; } give(s.players[i], g); gains[i] = g; };
+  if (k === 'horda') s.players.forEach((P, i) => { if (troops(s, i) < 2) takeRandom(s, P, 2); else rand(i, 1); });
+  if (k === 'levas') s.players.forEach((P, i) => { const c = mine(s, i).filter(v => s.B[v].cap)[0]; if (c !== undefined && s.B[c].tr < cap(s.B[c])) s.B[c].tr++; });
+  if (k === 'caravana') s.players.forEach((P, i) => rand(i, 1));
+  if (k === 'humildes') { const t = s.players.map((_, i) => points(s, i).total), mn = Math.min.apply(null, t); t.forEach((v, i) => { if (v === mn) rand(i, 2); }); }
+  if (k === 'vuelo') { let h; do { h = ri(s, s.hexes.length); } while (h === s.dragon || s.hexes[h].t === 'guarida'); s.dragon = h; }
+  fx(s, 'event', { k, gains });
+}
+function nextTurn(s) {
+  s.step = (s.step + 1) % s.players.length;
+  if (s.step === 0) newRound(s);
+  s.cur = s.order[s.step]; startTurn(s);
+}
+function produce(s, sum) {
+  const g = G(s), gains = {}, ev = s.event ? EVENTS[s.event] : {}, hit = [];
+  s.hexes.forEach((h, i) => {
+    if (h.n !== sum || i === s.dragon) return;
+    const r = TERR[h.t]; if (!r || ev.no === r) return;
+    hit.push(i);
+    g.hexes[i].v.forEach(v => { const b = s.B[v]; if (!b) return; const n = b.lv * (ev.x2 === r ? 2 : 1); gains[b.o] = gains[b.o] || {}; gains[b.o][r] = (gains[b.o][r] || 0) + n; });
+  });
+  Object.keys(gains).forEach(p => give(s.players[p], gains[p]));
+  fx(s, 'gain', { gains, hit });
+}
+function moveDragon(s, p, hex, victim) {
+  if (hex === s.dragon || !s.hexes[hex] || s.hexes[hex].t === 'guarida') err('Elige otra casilla para el dragón.');
+  const vs = dragonVictims(s, p, hex);
+  if (vs.length && vs.indexOf(victim) < 0) err('Elige a quién robar.');
+  s.dragon = hex; let got = {};
+  if (vs.length) { got = takeRandom(s, s.players[victim], 1); give(s.players[p], got); }
+  say(s, name(s, p) + ' manda el dragón a ' + TNAME[s.hexes[hex].t].toLowerCase() + ' ' + s.hexes[hex].n + (vs.length ? ' y roba a ' + name(s, victim) : '') + '.', p);
+  fx(s, 'dragon', { p, hex, victim: vs.length ? victim : null });
+}
+export function dragonVictims(s, p, hex) {
+  const set = {}; G(s).hexes[hex].v.forEach(v => { const b = s.B[v]; if (b && b.o !== p && handSize(s, b.o) > 0) set[b.o] = 1; });
+  return Object.keys(set).map(Number);
+}
+export const handSize = (s, p) => s.players[p].hand ? total(s.players[p].hand) : s.players[p].nHand;
+
+/* ---------- acciones ---------- */
+export function act(s, p, a) {
+  const P = s.players[p]; if (!P) err('Jugador desconocido.');
+  if (s.phase === 'over') err('La partida ha terminado.');
+  const cur = s.cur === p;
+  // Fuera de turno solo se puede descartar y responder a tratos.
+  if (a.t === 'discard') {
+    const n = s.need[p]; if (s.phase !== 'discard' || !n) err('No tienes que descartar.');
+    if (RES.some(r => (a.res[r] || 0) < 0 || (a.res[r] || 0) % 1) || total(a.res) !== n || !canPay(P.hand, a.res)) err('Descarta exactamente ' + n + '.');
+    pay(P, a.res); delete s.need[p]; say(s, P.name + ' pierde ' + n + ' recursos por el fuego.', p);
+    if (!Object.keys(s.need).length) s.phase = 'dragon';
+    return done(s);
+  }
+  if (a.t === 'answer') {
+    const T = s.trade; if (!T || T.p === p) err('Ese trato ya no está.');
+    if (a.yes && !canPay(P.hand, T.want)) err('No tienes lo que pide.');
+    T.ans[p] = !!a.yes; return done(s);
+  }
+  if (!cur) err('No es tu turno.');
+  switch (a.t) {
+    case 'place': { // colocación inicial
+      if (s.phase !== 'setup') err('Ahora no.');
+      if (s.sub === 'aldea') {
+        if (legalVillages(s, p).indexOf(a.v) < 0) err('Ahí no se puede fundar.');
+        const first = mine(s, p).length === 0;
+        s.B[a.v] = { o: p, lv: 1, e: null, tr: 1, cap: first }; s.last = a.v; s.sub = 'camino';
+        if (!first) { const got = {}; G(s).verts[a.v].h.forEach(h => { const r = TERR[s.hexes[h].t]; if (r) got[r] = (got[r] || 0) + 1; }); give(P, got); }
+        say(s, P.name + (first ? ' funda su capital.' : ' funda su segunda aldea.'), p); fx(s, 'build', { p, k: 'aldea', v: a.v });
+      } else {
+        if (legalRoads(s, p).indexOf(a.e) < 0) err('El camino debe salir de la aldea.');
+        s.E[a.e] = p; s.last = null; s.sub = 'aldea'; s.step++; fx(s, 'build', { p, k: 'camino', e: a.e });
+        if (s.step >= s.snake.length) { s.step = 0; s.cur = s.order[0]; newRound(s); startTurn(s); } else s.cur = s.snake[s.step];
+      }
+      return done(s);
+    }
+    case 'roll': {
+      if (s.phase !== 'roll') err('Ya has tirado.');
+      const d = [1 + ri(s, 6), 1 + ri(s, 6)], sum = d[0] + d[1]; s.dice = d; fx(s, 'dice', { p, d });
+      if (sum === 7) {
+        s.need = {}; s.players.forEach((q, i) => { const t = total(q.hand); if (t > HAND_LIMIT) s.need[i] = Math.floor(t / 2); });
+        s.phase = Object.keys(s.need).length ? 'discard' : 'dragon';
+        say(s, P.name + ' saca un 7: despierta el dragón.', p);
+      } else { s.phase = 'main'; produce(s, sum); say(s, P.name + ' saca un ' + sum + '.', p); }
+      return done(s);
+    }
+    case 'dragon': if (s.phase !== 'dragon') err('Ahora no.'); moveDragon(s, p, a.hex, a.victim); s.phase = 'main'; return done(s);
+    case 'loot': {
+      const L = s.pend; if (s.phase !== 'loot' || !L) err('No hay botín.');
+      if (L.opts.indexOf(a.k) < 0) err('Esa opción no vale aquí.');
+      const b = s.B[L.to], D = s.players[b.o], home = s.B[L.from], old = b.o;
+      if (a.k === 'conquistar') {
+        const k = Math.min(L.n, cap(b)); b.o = p; b.e = null; b.tr = k; home.tr -= k; P.conq++;
+        say(s, P.name + ' conquista una aldea de ' + D.name + '.', p);
+      } else if (a.k === 'arrasar') { say(s, P.name + ' arrasa ' + EDIF[b.e].n.toLowerCase() + ' de ' + D.name + '.', p); b.e = null; }
+      else { const got = takeRandom(s, D, b.lv + 1); give(P, got); say(s, P.name + ' saquea ' + total(got) + ' recursos a ' + D.name + '.', p); }
+      fx(s, 'loot', { p, k: a.k, v: L.to, d: old }); s.pend = null; s.phase = 'main'; return done(s);
+    }
+  }
+  if (s.phase !== 'main') err(s.phase === 'roll' ? 'Primero tira los dados.' : 'Ahora no.');
+  if (s.freeRoads && a.t !== 'build' && a.t !== 'end') err('Coloca antes los caminos gratis.');
+  switch (a.t) {
+    case 'build': {
+      const k = a.k, c = COST[k]; if (!c) err('No existe.');
+      const free = k === 'camino' && s.freeRoads > 0;
+      if (s.freeRoads && k !== 'camino') err('Coloca antes los caminos gratis.');
+      if (k !== 'carta' && !free && !canPay(P.hand, c)) err('Te faltan recursos.');
+      if (k === 'camino') {
+        if (Object.keys(s.E).filter(e => s.E[e] === p).length >= LIMITS.camino) err('No te quedan caminos.');
+        if (legalRoads(s, p).indexOf(a.at) < 0) err('Ahí no puede ir un camino.');
+        s.E[a.at] = p; if (free) { s.freeRoads--; if (!legalRoads(s, p).length) s.freeRoads = 0; }
+        fx(s, 'build', { p, k, e: a.at }); say(s, P.name + ' abre un camino.', p);
+      } else if (k === 'aldea') {
+        if (mine(s, p).filter(v => s.B[v].lv === 1).length >= LIMITS.aldea) err('No te quedan aldeas. Mejora una a fortaleza.');
+        if (legalVillages(s, p).indexOf(a.at) < 0) err('Ahí no puede ir una aldea.');
+        s.B[a.at] = { o: p, lv: 1, e: null, tr: 1, cap: false }; fx(s, 'build', { p, k, v: a.at }); say(s, P.name + ' funda una aldea.', p);
+      } else if (k === 'fortaleza') {
+        if (mine(s, p).filter(v => s.B[v].lv === 2).length >= LIMITS.fortaleza) err('No te quedan fortalezas.');
+        if (legalForts(s, p).indexOf(a.at) < 0) err('Elige una aldea tuya.');
+        s.B[a.at].lv = 2; fx(s, 'build', { p, k, v: a.at }); say(s, P.name + ' levanta una fortaleza.', p);
+      } else if (k === 'tropa') {
+        if (legalTroop(s, p).indexOf(a.at) < 0) err('Ahí no caben más tropas.');
+        s.B[a.at].tr++; fx(s, 'build', { p, k, v: a.at }); say(s, P.name + ' recluta una tropa.', p);
+      } else if (EDIF[k]) {
+        if (legalEdif(s, p, k).indexOf(a.at) < 0) err('Ahí no puede ir.');
+        s.B[a.at].e = k; fx(s, 'build', { p, k, v: a.at }); say(s, P.name + ' construye: ' + EDIF[k].n.toLowerCase() + '.', p);
+      } else {
+        if (!canPay(P.hand, c)) err('Te faltan recursos.');
+        const bag = []; Object.keys(CARDS).forEach(x => { for (let i = 0; i < CARDS[x].w; i++) bag.push(x); });
+        P.cards.push({ id: s.cid++, k: bag[ri(s, bag.length)], new: true }); fx(s, 'card', { p }); say(s, P.name + ' roba una carta.', p);
+      }
+      if (!free) pay(P, c);
+      return done(s);
+    }
+    case 'move': {
+      const A = s.B[a.from], B = s.B[a.to];
+      if (!A || !B || A.o !== p || B.o !== p || a.from === a.to || A.tr < 1) err('No se puede mover esa tropa.');
+      if (B.tr >= cap(B)) err('Ahí no caben más tropas.');
+      A.tr--; B.tr++; return done(s);
+    }
+    case 'attack': case 'hunt': {
+      if (s.attacked) err('Solo un ataque por turno.');
+      const A = s.B[a.from], n = a.n | 0; if (!A || A.o !== p || n < 1 || n > A.tr) err('Elige cuántas tropas mandas.');
+      const hunt = a.t === 'hunt';
+      if (hunt) { if (!canHunt(s, a.from)) err('El dragón no está a tu alcance.'); }
+      else if (targets(s, a.from).indexOf(a.to) < 0) err(peace(s) || 'Ese objetivo no está a tu alcance.');
+      s.attacked = true;
+      const d1 = 1 + ri(s, 6), A1 = power(s, a.from, n);
+      if (hunt) {
+        const win = A1 + d1 >= DRAGON_HP; const from = s.dragon;
+        if (win) { P.scales++; P.hand.mana += 2; A.tr -= 1; s.dragon = s.hexes.findIndex(h => h.t === 'guarida'); say(s, P.name + ' vence al dragón: +1 punto y 2 de maná.', p); }
+        else { const l = Math.ceil(n / 2); A.tr -= l; say(s, 'El dragón rechaza a ' + P.name + ' (pierde ' + l + ').', p); }
+        fx(s, 'combat', { p, hunt: true, hex: from, a: A1, da: d1, d: DRAGON_HP, dd: 0, win, from: a.from });
+        return done(s);
+      }
+      const B = s.B[a.to], D = s.players[B.o], def = B.o, d2 = 1 + ri(s, 6), D1 = defence(s, a.to), win = A1 + d1 > D1 + d2, had = B.tr;
+      fx(s, 'combat', { p, def, a: A1, da: d1, d: D1, dd: d2, win, from: a.from, v: a.to });
+      if (win) {
+        P.wins++; B.tr = 0; let left = n; if (had) { A.tr--; left--; }
+        say(s, P.name + ' vence a ' + D.name + ' (' + (A1 + d1) + ' contra ' + (D1 + d2) + ').', p);
+        const opts = ['saquear'];
+        if (B.lv === 1 && !B.cap && left >= 1 && A1 + d1 - D1 - d2 >= 3) opts.unshift('conquistar');
+        if (B.e) opts.push('arrasar');
+        s.pend = { from: a.from, to: a.to, n: left, opts }; s.phase = 'loot';
+      } else {
+        D.wins++; const l = Math.ceil(n / 2); A.tr -= l; if (B.tr > 1) B.tr--;
+        say(s, D.name + ' rechaza a ' + P.name + ' (' + (D1 + d2) + ' contra ' + (A1 + d1) + ').', def);
+      }
+      return done(s);
+    }
+    case 'card': {
+      const i = P.cards.findIndex(c => c.id === a.id), c = P.cards[i]; if (!c) err('No tienes esa carta.');
+      if (c.k === 'reliquia') err('La reliquia no se juega: ya cuenta.');
+      if (c.new) err('Esta carta podrás jugarla en tu próximo turno.'); if (s.played) err('Solo una carta por turno.');
+      const B = s.B[a.at];
+      if (c.k === 'mercenarios') { if (legalTroop(s, p).indexOf(a.at) < 0) err('Elige un asentamiento tuyo con sitio.'); B.tr = Math.min(cap(B), B.tr + 2); }
+      if (c.k === 'rayo') { if (!B || B.o === p || !B.tr) err('Elige un rival con tropas.'); B.tr = Math.max(0, B.tr - 2); }
+      if (c.k === 'incendio') { if (burnable(s, p).indexOf(a.at) < 0) err('Ese camino no se puede quemar.'); delete s.E[a.at]; }
+      if (c.k === 'espia') { const V = s.players[a.who]; if (!V || a.who === p || !total(V.hand)) err('Elige un rival con recursos.'); give(P, takeRandom(s, V, 2)); }
+      if (c.k === 'cosecha') { if (!Array.isArray(a.res) || a.res.length !== 2 || a.res.some(r => RES.indexOf(r) < 0)) err('Elige 2 recursos.'); a.res.forEach(r => P.hand[r]++); }
+      if (c.k === 'silbato') moveDragon(s, p, a.hex, a.victim);
+      if (c.k === 'escudo') P.shield = true;
+      if (c.k === 'ingenieros') { if (!legalRoads(s, p).length) err('No tienes dónde poner caminos.'); s.freeRoads = 2; }
+      P.cards.splice(i, 1); P.played++; s.played = true;
+      say(s, P.name + ' juega ' + CARDS[c.k].n + (a.who !== undefined ? ' contra ' + name(s, a.who) : B && B.o !== p ? ' contra ' + name(s, B.o) : '') + '.', p);
+      fx(s, 'play', { p, k: c.k, v: c.k === 'mercenarios' || c.k === 'rayo' ? a.at : null }); return done(s);
+    }
+    case 'bank': {
+      const r = rate(s, p); if (RES.indexOf(a.give) < 0 || RES.indexOf(a.get) < 0 || a.give === a.get) err('Elige recursos distintos.');
+      if (P.hand[a.give] < r) err('Necesitas ' + r + ' iguales.'); P.hand[a.give] -= r; P.hand[a.get]++;
+      say(s, P.name + ' cambia ' + r + ' de ' + RNAME[a.give].toLowerCase() + ' por 1 de ' + RNAME[a.get].toLowerCase() + '.', p); return done(s);
+    }
+    case 'offer': {
+      const ok = o => o && RES.every(r => (o[r] || 0) >= 0 && (o[r] || 0) % 1 === 0) && total(o) > 0;
+      if (!ok(a.give) || !ok(a.want)) err('Pon algo en los dos lados.'); if (!canPay(P.hand, a.give)) err('No tienes lo que ofreces.');
+      s.offers = (s.offers || 0) + 1; s.trade = { id: s.cid++, p, give: a.give, want: a.want, ans: {} };
+      fx(s, 'offer', { p }); say(s, P.name + ' ofrece ' + listRes(a.give) + ' a cambio de ' + listRes(a.want) + '.', p); return done(s);
+    }
+    case 'deal': {
+      const T = s.trade, Q = s.players[a.with]; if (!T || !T.ans[a.with]) err('Ese jugador no ha aceptado.');
+      if (!canPay(P.hand, T.give) || !canPay(Q.hand, T.want)) err('Alguien ya no tiene los recursos.');
+      pay(P, T.give); pay(Q, T.want); give(P, T.want); give(Q, T.give); P.deals++; Q.deals++; s.trade = null;
+      fx(s, 'deal', { p, q: a.with }); say(s, P.name + ' y ' + Q.name + ' cierran un trato.', p); return done(s);
+    }
+    case 'nodeal': s.trade = null; return done(s);
+    case 'end': s.freeRoads = 0; s.trade = null; P.cards.forEach(c => { c.new = false; }); refresh(s, p); if (s.phase !== 'over') { nextTurn(s); refresh(s); } return s;
+  }
+  err('Acción desconocida.');
+}
+function done(s) { refresh(s); return s; }
+
+/* ---------- lo que ve cada uno ---------- */
+export function view(s, me) {
+  const o = Object.assign({}, s); delete o.rng; delete o.evDeck;
+  o.me = me; o.players = s.players.map((p, i) => {
+    const q = Object.assign({}, p, { nHand: total(p.hand), nCards: p.cards.length, pts: points(s, i, i === me || s.phase === 'over').total, troops: troops(s, i), road: longest(s, i) });
+    if (i !== me && s.phase !== 'over') { delete q.hand; delete q.cards; q.missions = p.missions.filter(m => m.done); }
+    return q;
+  });
+  return o;
+}

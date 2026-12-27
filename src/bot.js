@@ -1,0 +1,109 @@
+// Rival automático: decide la siguiente acción, o null si le toca esperar.
+import { RES, TERR, COST, CARDS, EDIF, G, act, mine, total, canPay, rate, legalVillages, legalRoads, legalForts, legalEdif, legalTroop,
+  targets, canHunt, burnable, power, defence, winChance, points, dragonVictims, cap, troops, DRAGON_HP } from './engine.js';
+const pips = n => n ? 6 - Math.abs(7 - n) : 0;
+const R = Math.random;
+const best = (arr, f) => { let b = null, bv = -Infinity; arr.forEach(x => { const v = f(x) + R() * .3; if (v > bv) { bv = v; b = x; } }); return b; };
+function income(s, p) { const o = {}; RES.forEach(r => { o[r] = 0; }); mine(s, p).forEach(v => G(s).verts[v].h.forEach(h => { const r = TERR[s.hexes[h].t]; if (r) o[r] += pips(s.hexes[h].n) * s.B[v].lv; })); return o; }
+function vval(s, p, v, inc) {
+  const seen = {}; let t = 0;
+  G(s).verts[v].h.forEach(h => { const H = s.hexes[h], r = TERR[H.t]; if (!r) return; t += pips(H.n) + (inc[r] < 3 && !seen[r] ? 2.2 : 0); seen[r] = 1; }); return t;
+}
+const leader = (s, p) => best(s.players.map((_, i) => i).filter(i => i !== p), i => points(s, i).total);
+function dragonMove(s, p) {
+  const L = leader(s, p);
+  const hex = best(s.hexes.map((_, i) => i).filter(i => i !== s.dragon && s.hexes[i].t !== 'guarida'), i => {
+    let v = 0; G(s).hexes[i].v.forEach(x => { const b = s.B[x]; if (b) v += (b.o === p ? -3 : b.o === L ? 1.6 : 1) * b.lv * pips(s.hexes[i].n); }); return v;
+  });
+  const vs = dragonVictims(s, p, hex); return { hex, victim: vs.length ? best(vs, q => total(s.players[q].hand)) : undefined };
+}
+const missing = (h, c) => { const o = {}; RES.forEach(r => { const d = (c[r] || 0) - h[r]; if (d > 0) o[r] = d; }); return o; };
+
+export function botAnswer(s, p) {
+  const T = s.trade, P = s.players[p]; if (!T || T.p === p || T.ans[p] !== undefined) return null;
+  const good = canPay(P.hand, T.want) && total(T.give) >= total(T.want) && points(s, T.p).total < s.target - 2 &&
+    RES.every(r => !T.want[r] || P.hand[r] - T.want[r] >= 1) && RES.some(r => T.give[r] && P.hand[r] <= 1);
+  return { t: 'answer', yes: good };
+}
+export function botAct(s, p) {
+  const P = s.players[p], h = P.hand;
+  if (s.phase === 'over') return null;
+  if (s.phase === 'discard' && s.need[p]) {
+    const res = {}, c = Object.assign({}, h); for (let i = 0; i < s.need[p]; i++) { const r = best(RES, x => c[x]); c[r]--; res[r] = (res[r] || 0) + 1; } return { t: 'discard', res };
+  }
+  if (s.trade && s.trade.p !== p) return botAnswer(s, p);
+  if (s.cur !== p) return null;
+  const inc = income(s, p);
+  if (s.phase === 'setup') {
+    if (s.sub === 'aldea') return { t: 'place', v: best(legalVillages(s, p), v => vval(s, p, v, inc)) };
+    return { t: 'place', e: best(legalRoads(s, p), e => { const ed = G(s).edges[e], o = ed.a === s.last ? ed.b : ed.a; return Math.max.apply(null, G(s).verts[o].n.filter(x => x !== s.last && !s.B[x] && !G(s).verts[x].n.some(y => s.B[y])).map(x => vval(s, p, x, inc)).concat(0)); }) };
+  }
+  if (s.phase === 'roll') return { t: 'roll' };
+  if (s.phase === 'dragon') return Object.assign({ t: 'dragon' }, dragonMove(s, p));
+  if (s.phase === 'loot') return { t: 'loot', k: s.pend.opts[0] };
+  if (s.phase !== 'main') return null;
+  if (s.trade) { // esperar respuestas
+    const others = s.players.map((_, i) => i).filter(i => i !== p), yes = others.filter(i => s.trade.ans[i]);
+    if (yes.length) return { t: 'deal', with: yes[0] };
+    return others.every(i => s.trade.ans[i] !== undefined) ? { t: 'nodeal' } : null;
+  }
+  // utilidad de un camino: acercarse al mejor hueco
+  const spot = () => {
+    const g = G(s), dist = {}; let q = [];
+    g.verts.forEach((v, i) => { if ((s.B[i] && s.B[i].o === p) || (!s.B[i] && v.e.some(e => s.E[e] === p))) { dist[i] = 0; q.push(i); } });
+    const first = {}; let bestV = null, bv = 0;
+    for (let d = 0; d < 3; d++) { const nx = []; q.forEach(v => { if (s.B[v] && s.B[v].o !== p) return; g.verts[v].e.forEach(e => { if (s.E[e] !== undefined) return; const w = g.edges[e].a === v ? g.edges[e].b : g.edges[e].a; if (dist[w] !== undefined) return; dist[w] = d + 1; first[w] = first[v] === undefined ? e : first[v]; nx.push(w);
+      if (!s.B[w] && !g.verts[w].n.some(j => s.B[j])) { const val = vval(s, p, w, inc) / (d + 1.6); if (val > bv) { bv = val; bestV = first[w]; } } }); }); q = nx; }
+    return bestV;
+  };
+  if (s.freeRoads) { const e = spot(), l = legalRoads(s, p); return l.length ? { t: 'build', k: 'camino', at: e !== null ? e : best(l, () => 0) } : { t: 'end' }; }
+  // cartas
+  if (!s.played) for (const c of P.cards) {
+    if (c.new || c.k === 'reliquia') continue;
+    if (c.k === 'mercenarios' && legalTroop(s, p).length) return { t: 'card', id: c.id, at: best(legalTroop(s, p), v => (s.B[v].cap ? 0 : 1) + targets(s, v).length + (cap(s.B[v]) - s.B[v].tr >= 2 ? 2 : 0)) };
+    if (c.k === 'rayo') { const t = Object.keys(s.B).map(Number).filter(v => s.B[v].o !== p && s.B[v].tr > 1); if (t.length) return { t: 'card', id: c.id, at: best(t, v => s.B[v].tr + points(s, s.B[v].o).total / 3) }; }
+    if (c.k === 'incendio') { const t = burnable(s, p); if (t.length) return { t: 'card', id: c.id, at: best(t, e => points(s, s.E[e]).total) }; }
+    if (c.k === 'espia') { const t = s.players.map((_, i) => i).filter(i => i !== p && total(s.players[i].hand) > 2); if (t.length) return { t: 'card', id: c.id, who: best(t, i => total(s.players[i].hand)) }; }
+    if (c.k === 'cosecha') { const m = missing(h, legalForts(s, p).length ? COST.fortaleza : COST.aldea), r = []; Object.keys(m).forEach(x => { for (let i = 0; i < m[x]; i++) r.push(x); }); while (r.length < 2) r.push('trigo'); return { t: 'card', id: c.id, res: r.slice(0, 2) }; }
+    if (c.k === 'silbato') { const mineHit = G(s).hexes[s.dragon].v.some(v => s.B[v] && s.B[v].o === p); if (mineHit || R() < .3) return Object.assign({ t: 'card', id: c.id }, dragonMove(s, p)); }
+    if (c.k === 'escudo' && points(s, p).total >= s.target - 4) return { t: 'card', id: c.id };
+    if (c.k === 'ingenieros' && spot() !== null) return { t: 'card', id: c.id };
+  }
+  // ataque
+  if (!s.attacked) {
+    let b = null, bv = .58;
+    mine(s, p).forEach(f => {
+      const n = s.B[f].tr; if (!n) return;
+      targets(s, f).forEach(v => { const w = winChance(power(s, f, n), defence(s, v)) + (points(s, s.B[v].o).total >= s.target - 3 ? .15 : 0) + (s.B[v].lv === 1 && !s.B[v].cap ? .06 : 0); if (w > bv) { bv = w; b = { t: 'attack', from: f, to: v, n }; } });
+      if (canHunt(s, f)) { const w = Math.min(1, Math.max(0, (6 - (DRAGON_HP - power(s, f, n)) + 1) / 6)); if (w > bv - .05) { bv = w + .1; b = { t: 'hunt', from: f, n }; } }
+    });
+    if (b) return b;
+  }
+  // objetivos de construcción por prioridad
+  const goals = [], vs = legalVillages(s, p), nV = mine(s, p).filter(v => s.B[v].lv === 1).length, nF = mine(s, p).filter(v => s.B[v].lv === 2).length;
+  if (vs.length && nV < 6) goals.push(['aldea', best(vs, v => vval(s, p, v, inc))]);
+  if (legalForts(s, p).length && nF < 5) goals.push(['fortaleza', best(legalForts(s, p), v => vval(s, p, v, inc))]);
+  if (!vs.length && nV < 6) { const e = spot(); if (e !== null) goals.push(['camino', e]); }
+  const has = k => mine(s, p).some(v => s.B[v].e === k), want = P.missions.filter(m => !m.done).map(m => m.k);
+  if (mine(s, p).length > 2) {
+    if (!has('templo') && legalEdif(s, p, 'templo').length) goals.push(['templo', best(legalEdif(s, p, 'templo'), v => s.B[v].lv)]);
+    const ks = ['mercado', 'cuartel', 'torre', 'muralla'].filter(k => !has(k)); if (ks.length && legalEdif(s, p, ks[0]).length > 1) goals.push([ks[0], best(legalEdif(s, p, ks[0]), v => s.B[v].lv)]);
+  }
+  const lt = legalTroop(s, p);
+  if (lt.length && (troops(s, p) < 4 || want.indexOf('general') >= 0 || total(h) > 7)) goals.push(['tropa', best(lt, v => s.B[v].tr + targets(s, v).length + (s.B[v].cap ? 0 : 1))]);
+  goals.push(['carta']);
+  for (const g of goals) if (canPay(h, COST[g[0]])) {
+    // no gastar en menudencias si casi llego a algo grande
+    const big = goals[0]; if (g !== big && (g[0] === 'tropa' || g[0] === 'carta') && total(missing(h, COST[big[0]])) === 1 && total(h) < 7) continue;
+    return g[0] === 'carta' ? { t: 'build', k: 'carta' } : { t: 'build', k: g[0], at: g[1] };
+  }
+  // trueque para llegar al primer objetivo
+  const rt = rate(s, p);
+  for (const g of goals.slice(0, 3)) {
+    const c = COST[g[0]], m = Object.keys(missing(h, c)); if (!m.length) continue;
+    const sp = RES.filter(r => h[r] - (c[r] || 0) >= rt); if (sp.length && total(missing(h, c)) <= 2) return { t: 'bank', give: best(sp, r => h[r]), get: m[0] };
+    const s1 = RES.filter(r => h[r] - (c[r] || 0) >= 2);
+    if (total(missing(h, c)) === 1 && s1.length && (s.offers || 0) < 1) return { t: 'offer', give: { [best(s1, r => h[r])]: 1 }, want: { [m[0]]: 1 } };
+  }
+  return { t: 'end' };
+}
