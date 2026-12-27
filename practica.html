@@ -161,6 +161,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
 
 /* teles con poca potencia */
 .lite .mist{display:none}.lite .sea div,.lite .breath{animation:none}.lite .flyr,.lite .tv .vp .i,.lite.tv .pl .vp .i,.lite .cro,.lite .logo{filter:none}.lite.tv .pl,.lite.tv .pl.cur{box-shadow:0 0 0 .13rem #8a5c25}.lite.tv .pl.cur{box-shadow:0 0 0 .22rem var(--gold)}.lite.tv .world{transition-duration:.6s}
+.rob{animation:pp .3s 1.8s both;display:flex;align-items:center;justify-content:center;font-weight:800;margin-top:4px}.rob img{width:2.4em;height:2.4em;object-fit:contain;margin:-.5em .3em -.3em 0}
 </style></head><body><div id="app"></div>
 <script>window.VB_DEMO=true;</script>
 <script>window.VB_ART={
@@ -989,9 +990,9 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
           say(s, P2.name + " arrasa " + EDIF[b.e].n.toLowerCase() + " de " + D.name + ".", p);
           b.e = null;
         } else {
-          const got = takeRandom(s, D, b.lv + 1);
+          const got = takeRandom(s, D, b.lv);
           give(P2, got);
-          say(s, P2.name + " saquea " + total(got) + " recursos a " + D.name + ".", p);
+          say(s, P2.name + " saquea " + total(got) + (total(got) === 1 ? " recurso más a " : " recursos más a ") + D.name + ".", p);
         }
         fx(s, "loot", { p, k: a.k, v: L.to, d: old });
         s.pend = null;
@@ -1091,7 +1092,9 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
           return done(s);
         }
         const B = s.B[a.to], D = s.players[B.o], def = B.o, d2 = 1 + ri(s, 6), D1 = defence(s, a.to), win = A1 + d1 > D1 + d2, had = B.tr;
-        fx(s, "combat", { p, def, n, m: had, a: A1, da: d1, d: D1, dd: d2, win, from: a.from, v: a.to });
+        const prize = takeRandom(s, win ? D : P2, 1), rob = total(prize), tail = rob ? " y le quita 1 recurso" : "";
+        give(win ? P2 : D, prize);
+        fx(s, "combat", { p, def, n, m: had, a: A1, da: d1, d: D1, dd: d2, win, rob, from: a.from, v: a.to });
         if (win) {
           P2.wins++;
           B.tr = 0;
@@ -1100,7 +1103,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
             A.tr--;
             left--;
           }
-          say(s, P2.name + " vence a " + D.name + " (" + (A1 + d1) + " contra " + (D1 + d2) + ").", p);
+          say(s, P2.name + " vence a " + D.name + " (" + (A1 + d1) + " contra " + (D1 + d2) + ")" + tail + ".", p);
           const opts2 = ["saquear"];
           if (B.lv === 1 && !B.cap && left >= 1 && A1 + d1 - D1 - d2 >= 3) opts2.unshift("conquistar");
           if (B.e) opts2.push("arrasar");
@@ -1111,7 +1114,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
           const l = Math.ceil(n / 2);
           A.tr -= l;
           if (B.tr > 1) B.tr--;
-          say(s, D.name + " rechaza a " + P2.name + " (" + (D1 + d2) + " contra " + (A1 + d1) + ").", def);
+          say(s, D.name + " rechaza a " + P2.name + " (" + (D1 + d2) + " contra " + (A1 + d1) + ")" + tail + ".", def);
         }
         return done(s);
       }
@@ -2035,6 +2038,13 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
         }
         m.at.concat(m.df).forEach((a) => a.gone());
         commit();
+        if (f2.rob) {
+          const w = f2.win ? f2.p : f2.def, l = f2.win ? f2.def : f2.p;
+          h.querySelector("p").textContent = X.name(w) + " le quita 1 recurso a " + X.name(l);
+          play("coin");
+          await fly("i_saco", scr(f2.win ? B : Q), A(w), { ms: 1100, who: w });
+          await wait(350);
+        }
         nohud();
       },
       async hunt(f2, old, v, commit) {
@@ -2354,7 +2364,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       case "cons":
         return "<h3>Lo básico</h3>" + line("camino", "Camino", "Sale de otro camino o asentamiento tuyo.", cost("camino")) + line("aldea", "Aldea", "Al final de un camino tuyo y a 2 tramos o más de cualquier otra. Trae 1 tropa.", cost("aldea")) + line("fortaleza", "Fortaleza", "Mejora una aldea tuya. Produce el doble.", cost("fortaleza")) + line("tropa", "Tropa", "Caben 3 en una aldea y 5 en una fortaleza.", cost("tropa")) + line("carta", "Carta", "Robas una al azar.", cost("carta")) + "<h3>Edificios especiales</h3><p>Uno por asentamiento. No dan recursos: dan ventajas.</p>" + Object.keys(EDIF).map((e) => line(e, EDIF[e].n, EDIF[e].d, cost(e))).join("");
       case "ataq":
-        return pic("c_mercenarios", "ban") + '<h3>Cuándo puedes atacar</h3><ul class="dots"><li>Desde la <strong>ronda ' + (TRUCE_ROUNDS + 1) + "</strong>. Antes hay paz.</li><li><strong>Una vez por turno</strong>, contando la caza del dragón.</li><li>A un asentamiento a <strong>" + REACH + ' tramos o menos</strong> del tuyo. Se cuentan los bordes de las casillas, haya camino o no.</li><li>Con al menos <strong>1 tropa</strong> en el sitio desde el que atacas.</li><li>No si el rival tiene un escudo arcano o hay tregua sagrada.</li></ul><h3>Cómo se resuelve</h3><div class="duel"><div><b>Quien ataca</b><p>Tropas que mandas<br>+1 si sale de un cuartel<br>+ un dado</p></div><div><b>Quien defiende</b><p>Tropas que hay dentro<br>+2 si tiene muralla<br>+1 si es fortaleza<br>+ un dado</p></div></div><p><strong>Gana el número más alto. Si hay empate, gana quien defiende.</strong></p><div class="ej"><h4>Ejemplo</h4><div class="cb"><div>' + pic("i_sold0", "sol") + "<small>Mandas 3 tropas</small>" + die(4) + "<b>7</b></div><strong>contra</strong><div>" + pic("i_sold1", "sol flip") + "<small>1 tropa y muralla</small>" + die(1) + "<b>4</b></div></div><p>Ganas por 3, así que puedes quedarte la aldea.</p></div><h3>Si ganas</h3><p>Las tropas que defendían desaparecen. Si había alguna, tú pierdes 1. Después eliges:</p>" + line("trato", "Saquear", "Robas 2 recursos al azar, o 3 si es una fortaleza.") + line("aldea", "Conquistar", "La aldea pasa a ser tuya. Hace falta ganar por 3 o más y que te quede al menos 1 tropa.") + line("muralla", "Arrasar", "Destruyes su edificio especial.") + '<h3>Si pierdes</h3><p>Pierdes la mitad de las tropas que mandaste, redondeando hacia arriba. Si quien defiende tenía 2 o más, pierde 1.</p><h3>Lo que no se puede conquistar</h3><p>Las <strong>capitales</strong> y las <strong>fortalezas</strong>. Se pueden saquear, pero nadie se queda fuera de la partida.</p><h3>Tus opciones de ganar</h3><div class="odds">' + [-2, -1, 0, 1, 2, 3].map((d) => '<div><i style="height:' + pct(d) + '%"></i><b>' + pct(d) + " %</b><small>" + (d === 0 ? "Igual" : (d > 0 ? "+" : "−") + Math.abs(d)) + "</small></div>").join("") + '</div><p class="dim">Diferencia entre tu fuerza y la suya, sin contar los dados. El juego te enseña el porcentaje antes de atacar.</p>';
+        return pic("c_mercenarios", "ban") + '<h3>Cuándo puedes atacar</h3><ul class="dots"><li>Desde la <strong>ronda ' + (TRUCE_ROUNDS + 1) + "</strong>. Antes hay paz.</li><li><strong>Una vez por turno</strong>, contando la caza del dragón.</li><li>A un asentamiento a <strong>" + REACH + ' tramos o menos</strong> del tuyo. Se cuentan los bordes de las casillas, haya camino o no.</li><li>Con al menos <strong>1 tropa</strong> en el sitio desde el que atacas.</li><li>No si el rival tiene un escudo arcano o hay tregua sagrada.</li></ul><h3>Cómo se resuelve</h3><div class="duel"><div><b>Quien ataca</b><p>Tropas que mandas<br>+1 si sale de un cuartel<br>+ un dado</p></div><div><b>Quien defiende</b><p>Tropas que hay dentro<br>+2 si tiene muralla<br>+1 si es fortaleza<br>+ un dado</p></div></div><p><strong>Gana el número más alto. Si hay empate, gana quien defiende.</strong></p><div class="ej"><h4>Ejemplo</h4><div class="cb"><div>' + pic("i_sold0", "sol") + "<small>Mandas 3 tropas</small>" + die(4) + "<b>7</b></div><strong>contra</strong><div>" + pic("i_sold1", "sol flip") + "<small>1 tropa y muralla</small>" + die(1) + "<b>4</b></div></div><p>Ganas por 3, así que puedes quedarte la aldea.</p></div><h3>Si ganas</h3><p>Las tropas que defendían desaparecen. Si había alguna, tú pierdes 1. Le quitas <strong>1 recurso al azar</strong> y además eliges:</p>" + line("trato", "Saquear", "Robas otro recurso al azar, o 2 más si es una fortaleza.") + line("aldea", "Conquistar", "La aldea pasa a ser tuya. Hace falta ganar por 3 o más y que te quede al menos 1 tropa.") + line("muralla", "Arrasar", "Destruyes su edificio especial.") + '<h3>Si pierdes</h3><p>Pierdes la mitad de las tropas que mandaste, redondeando hacia arriba. Si quien defiende tenía 2 o más, pierde 1. Además, quien defiende te quita <strong>1 recurso al azar</strong>.</p><h3>Lo que no se puede conquistar</h3><p>Las <strong>capitales</strong> y las <strong>fortalezas</strong>. Se pueden saquear, pero nadie se queda fuera de la partida.</p><h3>Tus opciones de ganar</h3><div class="odds">' + [-2, -1, 0, 1, 2, 3].map((d) => '<div><i style="height:' + pct(d) + '%"></i><b>' + pct(d) + " %</b><small>" + (d === 0 ? "Igual" : (d > 0 ? "+" : "−") + Math.abs(d)) + "</small></div>").join("") + '</div><p class="dim">Diferencia entre tu fuerza y la suya, sin contar los dados. El juego te enseña el porcentaje antes de atacar.</p>';
       case "drag":
         return pic("e_vuelo", "ban") + '<h3>Cuando sale un 7</h3><ol class="steps">' + st(1, "Tributo.", "Quien tenga más de " + HAND_LIMIT + " recursos descarta la mitad.") + st(2, "El dragón se mueve.", "Quien tiró lo manda a otra casilla, que deja de producir mientras siga ahí.") + st(3, "Robo.", "Quien tiró roba 1 recurso a un rival que toque esa casilla.") + "</ol><h3>Cazar al dragón</h3><p>Si está en una casilla que toca un asentamiento tuyo con tropas, puedes atacarlo desde el menú Tropas. Suma las tropas que mandas, +1 si hay cuartel, y un dado. Con <strong>" + DRAGON_HP + " o más</strong> ganas 1 punto y 2 de maná, pierdes 1 tropa y el dragón vuelve a su guarida. Si no llegas, pierdes la mitad de las tropas.</p><p>Cuenta como tu ataque del turno.</p>";
       case "cart":
@@ -2371,7 +2381,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     ["e_levas", "Gana quien llegue antes a la meta", "Las aldeas valen 1 punto, las fortalezas 2 y cada misión secreta " + MISSION_PTS + "."],
     ["e_granero", "Los dados reparten", "Si sale el número de una casilla que tocas, cobras. El 6 y el 8 son los que más salen."],
     ["e_feria", "Hablad y negociad", "En tu turno puedes ofrecer tratos a todos. Con la banca es más caro, salvo que tengas un puerto."],
-    ["c_mercenarios", "Atacar desde la ronda " + (TRUCE_ROUNDS + 1), "Tus tropas y un dado contra las suyas y un dado. En empate gana quien defiende."],
+    ["c_mercenarios", "Atacar desde la ronda " + (TRUCE_ROUNDS + 1), "Tus tropas y un dado contra las suyas y un dado. Quien pierde entrega siempre 1 recurso."],
     ["c_rayo", "Tu capital es intocable", "Las capitales y las fortalezas se saquean, pero no se conquistan."],
     ["e_vuelo", "Con un 7 despierta el dragón", "Bloquea una casilla y roba. Si pasa cerca de tus tropas, puedes cazarlo."],
     ["e_horda", "Cada ronda, un evento", "Tormentas, ferias, orcos… Ten siempre un par de tropas por si acaso."]
@@ -3304,7 +3314,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
   var copy = (o) => JSON.parse(JSON.stringify(o));
   var running = false;
   var staged = () => U.role === "tv" || U.role === "solo";
-  var busy = () => staged() ? running || queue.length > 0 : !!pop;
+  var busy = () => staged() ? running || queue.length > 0 : !!pop || queue.length > 0;
   var bv = () => staged() && U.bv || U.v;
   var show = makeShow({
     lite: () => document.documentElement.classList.contains("lite"),
@@ -3758,7 +3768,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     if (p.type === "combat") {
       const A = p.a + p.da, D = p.d + p.dd;
       c = "war";
-      h = "<h2>" + (p.hunt ? "Caza del dragón" : "¡Asalto!") + '</h2><div class="cb"><div class="' + (p.win ? "win" : "lose") + '">' + sol(p.p) + "<small>" + who(p.p) + "</small><span>" + p.a + " + " + die(p.da, 1) + "</span><b>" + A + '</b></div><strong>contra</strong><div class="' + (p.win ? "lose" : "win") + '">' + (p.hunt ? pic("dragon", "sol") : sol(p.def, "flip")) + "<small>" + (p.hunt ? "Dragón" : who(p.def)) + "</small><span>" + (p.hunt ? "Fuerza" : p.d + " + " + die(p.dd, 1)) + "</span><b>" + D + '</b></div></div><p class="res">' + (p.win ? p.hunt ? "¡Dragón vencido! +1 punto" : "Gana el ataque" : p.hunt ? "El dragón aguanta" : A === D ? "Empate: aguanta la defensa" : "Aguanta la defensa") + "</p>";
+      h = "<h2>" + (p.hunt ? "Caza del dragón" : "¡Asalto!") + '</h2><div class="cb"><div class="' + (p.win ? "win" : "lose") + '">' + sol(p.p) + "<small>" + who(p.p) + "</small><span>" + p.a + " + " + die(p.da, 1) + "</span><b>" + A + '</b></div><strong>contra</strong><div class="' + (p.win ? "lose" : "win") + '">' + (p.hunt ? pic("dragon", "sol") : sol(p.def, "flip")) + "<small>" + (p.hunt ? "Dragón" : who(p.def)) + "</small><span>" + (p.hunt ? "Fuerza" : p.d + " + " + die(p.dd, 1)) + "</span><b>" + D + '</b></div></div><p class="res">' + (p.win ? p.hunt ? "¡Dragón vencido! +1 punto" : "Gana el ataque" : p.hunt ? "El dragón aguanta" : A === D ? "Empate: aguanta la defensa" : "Aguanta la defensa") + "</p>" + (p.rob ? '<p class="rob">' + pic("i_saco") + (v.me === (p.win ? p.def : p.p) ? "Te quitan 1 recurso" : v.me === (p.win ? p.p : p.def) ? "Le quitas 1 recurso" : "1 recurso para " + nm(p.win ? p.p : p.def)) + "</p>" : "");
     }
     if (p.type === "mission") {
       c = "par";
@@ -4041,7 +4051,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       }
       case "fight": {
         const f2 = v.B[s.from], n = s.n, a = power(v, s.from, n), d = s.hunt ? DRAGON_HP : defence(v, s.to), w = s.hunt ? Math.max(0, Math.min(1, (7 - (DRAGON_HP - a)) / 6)) : winChance(a, d), pc = Math.round(w * 100), D = s.hunt ? null : v.B[s.to];
-        return head(s.hunt ? "Cazar al dragón" : "Atacar a " + nm(D.o)) + '<div class="vs big"><div>' + pic("i_sold" + p.color, "sol") + "Tú<b>" + a + "</b>+ dado</div><span>contra</span><div>" + pic(s.hunt ? "dragon" : (D.lv === 2 ? "fort" : "aldea") + v.players[D.o].color, "sol") + (s.hunt ? "Dragón" : D.lv === 2 ? "Fortaleza" : D.cap ? "Capital" : "Aldea") + "<b>" + d + "</b>" + (s.hunt ? "o menos pierde" : "+ dado") + '</div></div><div class="bar"><i style="width:' + pc + '%"></i></div><p style="text-align:center;font-weight:800">' + pc + ' % de ganar</p><div class="num"><button class="btn" data-a="fn:-1" aria-label="Menos" ' + (n < 2 ? "disabled" : "") + ">−</button><span>" + n + (n === 1 ? " tropa" : " tropas") + " de " + f2.tr + '</span><button class="btn" data-a="fn:1" aria-label="Más" ' + (n >= f2.tr ? "disabled" : "") + '>+</button></div><p class="dim">' + (s.hunt ? "Si ganas: +1 punto y 2 de maná. Si pierdes: mueren la mitad." : D.cap ? "La capital se saquea, pero no se conquista." : D.lv === 2 ? "Una fortaleza se saquea, pero no se conquista." : "Si ganas por 3 o más y te quedan tropas, te quedas la aldea.") + '</p><button class="btn war wide" data-a="fight">Atacar</button>';
+        return head(s.hunt ? "Cazar al dragón" : "Atacar a " + nm(D.o)) + '<div class="vs big"><div>' + pic("i_sold" + p.color, "sol") + "Tú<b>" + a + "</b>+ dado</div><span>contra</span><div>" + pic(s.hunt ? "dragon" : (D.lv === 2 ? "fort" : "aldea") + v.players[D.o].color, "sol") + (s.hunt ? "Dragón" : D.lv === 2 ? "Fortaleza" : D.cap ? "Capital" : "Aldea") + "<b>" + d + "</b>" + (s.hunt ? "o menos pierde" : "+ dado") + '</div></div><div class="bar"><i style="width:' + pc + '%"></i></div><p style="text-align:center;font-weight:800">' + pc + ' % de ganar</p><div class="num"><button class="btn" data-a="fn:-1" aria-label="Menos" ' + (n < 2 ? "disabled" : "") + ">−</button><span>" + n + (n === 1 ? " tropa" : " tropas") + " de " + f2.tr + '</span><button class="btn" data-a="fn:1" aria-label="Más" ' + (n >= f2.tr ? "disabled" : "") + '>+</button></div><p class="dim">' + (s.hunt ? "Si ganas: +1 punto y 2 de maná. Si pierdes: mueren la mitad." : D.cap ? "La capital se saquea, pero no se conquista." : D.lv === 2 ? "Una fortaleza se saquea, pero no se conquista." : "Si ganas por 3 o más y te quedan tropas, te quedas la aldea.") + (s.hunt ? "" : " Quien pierda entrega 1 recurso.") + '</p><button class="btn war wide" data-a="fight">Atacar</button>';
       }
       case "cards": {
         const n = {};
@@ -4078,7 +4088,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       }
       case "loot": {
         const L = v.pend, D = v.B[L.to];
-        return head("¡Victoria!", 1) + "<p>¿Qué haces con " + (D.lv === 2 ? "la fortaleza" : "la aldea") + " de " + nm(D.o) + "?</p>" + L.opts.map((k) => row("loot:" + k, { conquistar: "aldea", saquear: "trato", arrasar: "muralla" }[k], { conquistar: "Conquistarla", saquear: "Saquear", arrasar: "Arrasar" }[k], { conquistar: "Pasa a ser tuya. Pierde su edificio especial.", saquear: "Robas " + (D.lv + 1) + " recursos al azar.", arrasar: D.e ? "Destruyes: " + EDIF[D.e].n.toLowerCase() + "." : "" }[k])).join("");
+        return head("¡Victoria!", 1) + "<p>¿Qué haces con " + (D.lv === 2 ? "la fortaleza" : "la aldea") + " de " + nm(D.o) + "?</p>" + L.opts.map((k) => row("loot:" + k, { conquistar: "aldea", saquear: "trato", arrasar: "muralla" }[k], { conquistar: "Conquistarla", saquear: "Saquear", arrasar: "Arrasar" }[k], { conquistar: "Pasa a ser tuya. Pierde su edificio especial.", saquear: D.lv === 2 ? "Robas otros 2 recursos al azar." : "Robas otro recurso al azar.", arrasar: D.e ? "Destruyes: " + EDIF[D.e].n.toLowerCase() + "." : "" }[k])).join("");
       }
       case "set": {
         const own = b.o === m, act2 = own && myTurn() && v.phase === "main", at = act2 && !v.attacked && b.tr && (targets(v, s.v).length || canHunt(v, s.v));

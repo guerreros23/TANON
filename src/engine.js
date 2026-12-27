@@ -415,7 +415,7 @@ export function act(s, p, a) {
         const k = Math.min(L.n, cap(b)); b.o = p; b.e = null; b.tr = k; home.tr -= k; P.conq++;
         say(s, P.name + ' conquista una aldea de ' + D.name + '.', p);
       } else if (a.k === 'arrasar') { say(s, P.name + ' arrasa ' + EDIF[b.e].n.toLowerCase() + ' de ' + D.name + '.', p); b.e = null; }
-      else { const got = takeRandom(s, D, b.lv + 1); give(P, got); say(s, P.name + ' saquea ' + total(got) + ' recursos a ' + D.name + '.', p); }
+      else { const got = takeRandom(s, D, b.lv); give(P, got); say(s, P.name + ' saquea ' + total(got) + (total(got) === 1 ? ' recurso más a ' : ' recursos más a ') + D.name + '.', p); }
       fx(s, 'loot', { p, k: a.k, v: L.to, d: old }); s.pend = null; s.phase = 'main'; return done(s);
     }
   }
@@ -476,17 +476,19 @@ export function act(s, p, a) {
         return done(s);
       }
       const B = s.B[a.to], D = s.players[B.o], def = B.o, d2 = 1 + ri(s, 6), D1 = defence(s, a.to), win = A1 + d1 > D1 + d2, had = B.tr;
-      fx(s, 'combat', { p, def, n, m: had, a: A1, da: d1, d: D1, dd: d2, win, from: a.from, v: a.to });
+      // Quien pierde la batalla entrega siempre 1 recurso al azar, si le queda alguno
+      const prize = takeRandom(s, win ? D : P, 1), rob = total(prize), tail = rob ? ' y le quita 1 recurso' : ''; give(win ? P : D, prize);
+      fx(s, 'combat', { p, def, n, m: had, a: A1, da: d1, d: D1, dd: d2, win, rob, from: a.from, v: a.to });
       if (win) {
         P.wins++; B.tr = 0; let left = n; if (had) { A.tr--; left--; }
-        say(s, P.name + ' vence a ' + D.name + ' (' + (A1 + d1) + ' contra ' + (D1 + d2) + ').', p);
+        say(s, P.name + ' vence a ' + D.name + ' (' + (A1 + d1) + ' contra ' + (D1 + d2) + ')' + tail + '.', p);
         const opts = ['saquear'];
         if (B.lv === 1 && !B.cap && left >= 1 && A1 + d1 - D1 - d2 >= 3) opts.unshift('conquistar');
         if (B.e) opts.push('arrasar');
         s.pend = { from: a.from, to: a.to, n: left, opts }; s.phase = 'loot';
       } else {
         D.wins++; const l = Math.ceil(n / 2); A.tr -= l; if (B.tr > 1) B.tr--;
-        say(s, D.name + ' rechaza a ' + P.name + ' (' + (D1 + d2) + ' contra ' + (A1 + d1) + ').', def);
+        say(s, D.name + ' rechaza a ' + P.name + ' (' + (D1 + d2) + ' contra ' + (A1 + d1) + ')' + tail + '.', def);
       }
       return done(s);
     }

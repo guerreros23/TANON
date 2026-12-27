@@ -133,7 +133,9 @@ export function makeShow(X) { // X: unit, speed, cam, anchor, name, col, pop, ca
       tot[0].textContent = f.a + f.da; tot[1].textContent = f.d + f.dd; const S2 = h.querySelectorAll('.sd'); S2[f.win ? 1 : 0].classList.add('lose'); S2[f.win ? 0 : 1].classList.add('win'); h.querySelector('p').textContent = f.win ? '¡Gana el ataque!' : f.a + f.da === f.d + f.dd ? 'Empate: aguanta la defensa' : '¡Aguanta la defensa!'; await wait(250);
       if (f.win) { const j = m.df.map(a => a.die(d)); if (f.m && m.at.length > 1) j.push(m.at.pop().die(inv)); emit('fire', () => scr({ x: B.x + rnd(-.3, .3), y: B.y - .1 }), 1300, { n: 4 }); emit('smoke', () => scr({ x: B.x, y: B.y - .4 }), 1500, { n: 1 }); shake(1.2); snd('bad'); await all(j); await all(m.at.map(a => a.cheer())); await wait(350); }
       else { const l = Math.ceil(m.at.length / 2), dead = m.at.splice(0, l); if (f.m > 1 && m.df.length > 1) dead.push(null); await all(dead.map(a => (a ? a.die(inv) : m.df.pop().die(d)))); all(m.df.map(a => a.cheer())); burst('gold', scr(B), { n: 22 }); await all(m.at.map(a => a.to(Q, 600 + d.l * 200))); await wait(300); }
-      m.at.concat(m.df).forEach(a => a.gone()); commit(); nohud();
+      m.at.concat(m.df).forEach(a => a.gone()); commit();
+      if (f.rob) { const w = f.win ? f.p : f.def, l = f.win ? f.def : f.p; h.querySelector('p').textContent = X.name(w) + ' le quita 1 recurso a ' + X.name(l); snd('coin'); await fly('i_saco', scr(f.win ? B : Q), A(w), { ms: 1100, who: w }); await wait(350); }
+      nohud();
     },
     async hunt(f, old, v, commit) {
       const D = hpos(v, f.hex), Q = vpos(v, f.from); X.cam([Q, D], 6.5); const h = vsBar(f.p, f.a, null, f.d); await wait(500); const m = await march(f, { x: D.x, y: D.y + .15 }, 0, 'dragon'), inv = { x: -m.d.x, y: -m.d.y }, an = Math.atan2(inv.y, inv.x);
