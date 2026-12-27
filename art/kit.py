@@ -2,7 +2,7 @@
 import bpy, bmesh, math, random, sys, os
 from mathutils import Vector, Matrix, noise
 S3=math.sqrt(3); EL=math.radians(55); K=math.sin(EL); H=math.cos(EL)
-OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out','')
+OUT='/home/claude/juego/art/out/'
 def lin(h):
     h=h.lstrip('#'); c=[int(h[i:i+2],16)/255 for i in (0,2,4)]
     return tuple((x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4) for x in c)+(1,)
@@ -193,7 +193,8 @@ def flag(x,y,z,h,c,s=1,d=1):
         for k in (0,1): V.append((d*t*.17*s,math.sin(t*6)*.018*s,-k*.1*s+(.03*s*t if k else -.02*s*t)))
     for i in range(n): F.append((2*i,2*i+2,2*i+3,2*i+1))
     o=obj(V,F,c,smooth=True,loc=(x,y,z+h-.012*s)); m=o.modifiers.new('s','SOLIDIFY'); m.thickness=.006*s; return o
-def dragon(x=0,y=0,z=0,s=1,body='#c3202f',fly=False,rot=0):
+FLAP=[((.38),(.5),(.18),(.06)),((.14),(.1),(-.04),(-.02)),((-.08),(-.42),(-.4),(-.14))]
+def dragon(x=0,y=0,z=0,s=1,body='#c3202f',fly=False,rot=0,flap=0):
     par=bpy.data.objects.new('dr',None); bpy.context.collection.objects.link(par); before=set(bpy.data.objects)
     B=mat(body,.42,noise_amt=.35,scale=26,bump=.5,coat=.3); BL=mat('#f2b563',.6,noise_amt=.2,scale=20); MB=mat('#8d1226',.55,noise_amt=.3,scale=8); BN=mat('#f4e8cd',.5)
     if fly: spine=[(-.95,.25,.12),(-.7,.12,.0),(-.4,.02,.0),(-.1,0,.05),(.18,0,.1),(.4,-.02,.22),(.58,-.05,.3),(.72,-.08,.26)]; rr=[.008,.03,.07,.145,.155,.085,.062,.07]
@@ -211,7 +212,7 @@ def dragon(x=0,y=0,z=0,s=1,body='#c3202f',fly=False,rot=0):
             a=Vector(spine[i]).lerp(Vector(spine[i+1]),t); r=rr[i]*(1-t)+rr[i+1]*t; tn=(Vector(spine[i+1])-Vector(spine[i])).normalized(); u=(Vector((0,.5 if not fly and i>3 else 0,1))-tn*tn.dot(Vector((0,.5 if not fly and i>3 else 0,1)))).normalized(); q=a+u*r*.9; o=cone(0,0,0,.03+r*.12,0,.06+r*.35,BN,5); o.location=q; o.rotation_euler=u.to_track_quat('Z','Y').to_euler()
     sh=Vector((.06,.05,.1)) if fly else Vector((-.04,.12,.44))
     for sd in (-1,1):
-        if fly: J=[sh+Vector((0,sd*.1,.08)),sh+Vector((.12,sd*.45,.38)),sh+Vector((.02,sd*1.02,.5)),sh+Vector((-.32,sd*.86,.18)),sh+Vector((-.46,sd*.52,.06)),sh+Vector((-.42,sd*.12,.02))]
+        if fly: fz=FLAP[flap]; J=[sh+Vector((0,sd*.1,.08)),sh+Vector((.12,sd*.45,fz[0])),sh+Vector((.02,sd*1.02,fz[1])),sh+Vector((-.32,sd*.86,fz[2])),sh+Vector((-.46,sd*.52,fz[3])),sh+Vector((-.42,sd*.12,.02))]
         else: J=[sh+Vector((sd*.1,0,.02)),sh+Vector((sd*.36,.1,.42)),sh+Vector((sd*.84,.12,.5)),sh+Vector((sd*.82,.05,.08)),sh+Vector((sd*.58,.02,-.1)),sh+Vector((sd*.24,.05,-.16))]
         sweep([J[0],J[1]],[.045,.03],B,8,sub=3); sweep([J[1],J[2]],[.03,.008],B,8,sub=3)
         for t in (3,4): sweep([J[1],(J[1]+J[t])/2+Vector((0,0,.05)),J[t]],[.022,.015,.005],B,6,sub=3)

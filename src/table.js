@@ -1,12 +1,12 @@
 // La mesa: guarda la partida de verdad, valida jugadas y mueve a los bots.
-import { newGame, act, view } from './engine.js';
+import { newGame, act, view, autoSize } from './engine.js';
 import { botAct, botAnswer } from './bot.js';
 const BOTS = ['Aldonza', 'Berengario', 'Cunegunda', 'Drogo', 'Elvira', 'Froilán'];
 const KEY = 'vb-mesa';
 export function saved(kind) { try { const o = JSON.parse(localStorage.getItem(KEY + kind)); return o && o.g && o.g.phase !== 'over' && Date.now() - o.at < 3 * 864e5 ? o : null; } catch (e) { return null; } }
 
 export function makeTable(o) { // o: kind, code, change(), busy(), old
-  const T = { code: o.code, seats: [], opt: { target: 10, timer: 0 }, g: null, kind: o.kind, dl: 0 };
+  const T = { code: o.code, seats: [], opt: { target: 10, timer: 0, size: 0 }, g: null, kind: o.kind, dl: 0 };
   if (o.old) { T.code = o.old.code; T.seats = o.old.seats; T.opt = o.old.opt; T.g = o.old.g; T.seats.forEach(x => { x.on = false; x.off = Date.now(); }); }
   let lastAct = Date.now(), tradeAt = 0, tradeId = 0, turnKey = '';
   const save = () => { try { localStorage.setItem(KEY + o.kind, JSON.stringify({ code: T.code, seats: T.seats, opt: T.opt, g: T.g, at: Date.now() })); } catch (e) {} };
@@ -30,7 +30,7 @@ export function makeTable(o) { // o: kind, code, change(), busy(), old
   T.act = (i, a) => { if (!T.g) throw new Error('La partida no ha empezado.'); act(T.g, i, a); lastAct = Date.now(); changed(); };
   T.again = () => { T.g = null; T.seats = T.seats.filter(x => x.bot || x.on); try { localStorage.removeItem(KEY + o.kind); } catch (e) {} changed(); };
   T.view = i => { const v = view(T.g, i); v.left = T.dl ? Math.max(0, Math.round((T.dl - Date.now()) / 1000)) : null; v.players.forEach((p, j) => { p.on = T.seats[j].bot || T.seats[j].on; }); return v; };
-  T.lobby = i => ({ code: T.code, me: i, opt: T.opt, seats: T.seats.map(x => ({ name: x.name, color: x.color, bot: x.bot, on: x.on })) });
+  T.lobby = i => ({ code: T.code, me: i, opt: T.opt, size: T.opt.size || autoSize(Math.max(2, T.seats.length)), seats: T.seats.map(x => ({ name: x.name, color: x.color, bot: x.bot, on: x.on })) });
   // El anfitrión puede dejar que un bot termine el turno de alguien que no está
   T.skip = () => { if (T.g) T.force = T.g.cur + ':' + T.g.round + ':' + T.g.step; };
   const auto = i => { const x = T.seats[i]; return x.bot || (!x.on && Date.now() - (x.off || 0) > 25000); };

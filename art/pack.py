@@ -11,7 +11,7 @@ for f in sorted(glob.glob(O+'*.png')):
     if n.startswith(('t_',)): save(m,n,82)
     elif n.startswith(('aldea','fort','sold','road')) or n in('dragon','ficha','e_muralla','e_mercado','e_torre','e_cuartel','e_templo'): save(clean(m),n,86)
     elif n.startswith('isla'): save(m,n,76)
-    elif n.startswith('i_') : save(m,n,88)
+    elif n.startswith(('i_','a_')) : save(m,n,88)
     elif n.startswith('dado'): save(m,n,86)
     elif n.startswith('u_'): m.save(D+n+'.webp',quality=90,method=6)
     elif n=='c_incendio':

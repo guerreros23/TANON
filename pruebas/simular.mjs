@@ -1,9 +1,11 @@
 import * as E from '../src/engine.js'; import { botAct } from '../src/bot.js';
 const N=+process.argv[2]||60;
-for (const [n,target] of [[2,10],[3,10],[4,10],[4,13],[5,10],[6,8],[6,10],[6,13]]) {
+for (const [n,target,size] of [[2,10],[3,10],[3,10,2],[4,10],[5,10],[5,10,3],[6,8],[6,10],[6,13]]) {
   let rounds=[],fail=0,att=0,conq=0,hunt=0,awin=0,mis=0,deals=0,first=0,src={},mk={},stuck=0; const t0=Date.now();
+  let hotbad=0;
   for (let k=0;k<N;k++) {
-    const s=E.newGame(Array.from({length:n},(_,i)=>({id:'b'+i,name:'B'+i,bot:true})),{seed:k*7919+n,target});
+    const s=E.newGame(Array.from({length:n},(_,i)=>({id:'b'+i,name:'B'+i,bot:true})),{seed:k*7919+n,target,size});
+    {const g=E.G(s);g.hexes.forEach((h,i)=>{if([6,8].includes(s.hexes[i].n)&&h.n.some(j=>[6,8].includes(s.hexes[j].n)))hotbad++;}); if(s.hexes.length!==[0,0,19,37,61][s.R]) throw 'n';}
     let it=0,idle=0;
     while(s.phase!=='over'&&it++<20000&&s.round<80){ let any=false;
       for(let p=0;p<n;p++){const a=botAct(s,p); if(!a) continue; const before=JSON.stringify(s);
@@ -18,7 +20,7 @@ for (const [n,target] of [[2,10],[3,10],[4,10],[4,13],[5,10],[6,8],[6,10],[6,13]
     s.players.forEach(P=>P.missions.forEach(m=>{mk[m.k]=mk[m.k]||[0,0];mk[m.k][0]++;if(m.done)mk[m.k][1]++;}));
   }
   rounds.sort((a,b)=>a-b);
-  console.log(`${n}j a ${target}: rondas p10/50/90 ${rounds[N*.1|0]}/${rounds[N/2|0]}/${rounds[N*.9|0]} err ${fail} stuck ${stuck} ataques/part ${(att/N).toFixed(1)} (gana ${(awin/att*100)|0}%) conq ${(conq/N).toFixed(1)} caza ${(hunt/N).toFixed(1)} tratos ${(deals/N).toFixed(1)} 1º gana ${(first/N*100)|0}% ${Date.now()-t0}ms`);
+  console.log(`${n}j a ${target} isla ${size||'auto'}: rondas p10/50/90 ${rounds[N*.1|0]}/${rounds[N/2|0]}/${rounds[N*.9|0]} rojos juntos ${hotbad} err ${fail} stuck ${stuck} ataques/part ${(att/N).toFixed(1)} (gana ${(awin/att*100)|0}%) conq ${(conq/N).toFixed(1)} caza ${(hunt/N).toFixed(1)} tratos ${(deals/N).toFixed(1)} 1º gana ${(first/N*100)|0}% ${Date.now()-t0}ms`);
   console.log('   puntos ganador', Object.entries(src).map(([k,v])=>k+' '+v.toFixed(1)).join(', '));
   if(n===6) console.log('   misiones %', Object.entries(mk).map(([k,v])=>k+' '+(v[1]/v[0]*100|0)).join(', '));
 }

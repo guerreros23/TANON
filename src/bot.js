@@ -7,7 +7,8 @@ const best = (arr, f) => { let b = null, bv = -Infinity; arr.forEach(x => { cons
 function income(s, p) { const o = {}; RES.forEach(r => { o[r] = 0; }); mine(s, p).forEach(v => G(s).verts[v].h.forEach(h => { const r = TERR[s.hexes[h].t]; if (r) o[r] += pips(s.hexes[h].n) * s.B[v].lv; })); return o; }
 function vval(s, p, v, inc) {
   const seen = {}; let t = 0;
-  G(s).verts[v].h.forEach(h => { const H = s.hexes[h], r = TERR[H.t]; if (!r) return; t += pips(H.n) + (inc[r] < 3 && !seen[r] ? 2.2 : 0); seen[r] = 1; }); return t;
+  G(s).verts[v].h.forEach(h => { const H = s.hexes[h], r = TERR[H.t]; if (!r) return; t += pips(H.n) + (inc[r] < 3 && !seen[r] ? 2.2 : 0); seen[r] = 1; });
+  (s.ports || []).forEach(q => { const e = G(s).edges[q.e]; if (e.a === v || e.b === v) t += q.r ? (inc[q.r] > 5 ? 2.6 : .7) : 1.3; }); return t;
 }
 const leader = (s, p) => best(s.players.map((_, i) => i).filter(i => i !== p), i => points(s, i).total);
 function dragonMove(s, p) {
@@ -98,10 +99,9 @@ export function botAct(s, p) {
     return g[0] === 'carta' ? { t: 'build', k: 'carta' } : { t: 'build', k: g[0], at: g[1] };
   }
   // trueque para llegar al primer objetivo
-  const rt = rate(s, p);
   for (const g of goals.slice(0, 3)) {
     const c = COST[g[0]], m = Object.keys(missing(h, c)); if (!m.length) continue;
-    const sp = RES.filter(r => h[r] - (c[r] || 0) >= rt); if (sp.length && total(missing(h, c)) <= 2) return { t: 'bank', give: best(sp, r => h[r]), get: m[0] };
+    const sp = RES.filter(r => h[r] - (c[r] || 0) >= rate(s, p, r)); if (sp.length && total(missing(h, c)) <= 2) return { t: 'bank', give: best(sp, r => h[r] - 2 * rate(s, p, r)), get: m[0] };
     const s1 = RES.filter(r => h[r] - (c[r] || 0) >= 2);
     if (total(missing(h, c)) === 1 && s1.length && (s.offers || 0) < 1) return { t: 'offer', give: { [best(s1, r => h[r])]: 1 }, want: { [m[0]]: 1 } };
   }

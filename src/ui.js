@@ -1,5 +1,6 @@
 import { RES, RNAME, TERR, TNAME, COST, EDIF, CARDS, EVENTS, MISSIONS, MISSION_PTS, TRUCE_ROUNDS, REACH, HAND_LIMIT, DRAGON_HP, G, total, canPay, mine, troops, cap, rate, longest,
-  legalVillages, legalRoads, legalForts, legalEdif, legalTroop, targets, canHunt, attackers, burnable, power, defence, winChance, points, dragonVictims, peace } from './engine.js';
+  legalVillages, legalRoads, legalForts, legalEdif, legalTroop, targets, canHunt, attackers, burnable, power, defence, winChance, points, dragonVictims, peace, autoSize, myPorts } from './engine.js';
+import { makeShow } from './show.js';
 import { icon, die, pic, art, cssArt, preload, paintTerrain, pieces, marks, hexGlow, rise, vpos, hpos, world, mapBox, PCOL } from './map.js';
 import { rules, cardHTML, CHAP, SLIDES, TIPS } from './rules.js';
 import { makeTable, saved } from './table.js';
@@ -15,7 +16,7 @@ const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { ret
 const $ = id => document.getElementById(id);
 let uid = ls.get('vb-id'); if (!uid) { uid = Math.random().toString(36).slice(2) + Date.now().toString(36); ls.set('vb-id', uid); }
 
-const U = { scr: 'home', role: null, v: null, lob: null, sheet: null, pick: null, err: '', net: null, fast: ls.get('vb-rap') === '1', nb: 3, len: 10 };
+const U = { scr: 'home', role: null, v: null, lob: null, sheet: null, pick: null, err: '', net: null, fast: ls.get('vb-rap') === '1', nb: 3, len: 10, size: 0, bv: null, all: false };
 let T = null, N = null, conns = [], lastFx = 0, queue = [], pop = null, popT = 0, rises = [], flash = null, slide = 0, cache = {}, prevHand = null, delta = {}, vb = null, boardKey = '', toastT = 0;
 const me = () => U.v.me;
 const P = () => U.v.players[me()];
@@ -23,6 +24,33 @@ const myTurn = () => U.v.cur === me() && U.v.phase !== 'over';
 const col = i => PCOL[U.v.players[i].color];
 const nm = i => (i === U.v.me ? 'Tú' : esc(U.v.players[i].name));
 const sw = c => '<i class="sw" style="background:' + PCOL[c].c + '"></i>';
+
+// La mesa vive en este mismo aparato: sin copia, las escenas verían el final antes de tiempo
+const copy = o => JSON.parse(JSON.stringify(o));
+/* ---------- escenas sobre el mapa (tele y partida contra bots) ---------- */
+let running = false;
+const staged = () => U.role === 'tv' || U.role === 'solo', busy = () => (staged() ? running || queue.length > 0 : !!pop), bv = () => (staged() && U.bv) || U.v;
+const show = makeShow({
+  lite: () => document.documentElement.classList.contains('lite'), unit: () => unit, speed: () => (U.role === 'tv' ? 1 : U.fast ? .4 : .8) * (queue.length > 7 ? .45 : 1), big: true, calm: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches),
+  cam: (p, min) => { if (!U.v || U.pick) return; if (U.role === 'tv') min *= 1.45; const xs = p.map(q => q.x), ys = p.map(q => q.y), x0 = Math.min.apply(null, xs) - 1.8, x1 = Math.max.apply(null, xs) + 1.8, y0 = Math.min.apply(null, ys) - 2.1, y1 = Math.max.apply(null, ys) + 1.7, B = mapBox(U.v), w = Math.max(x1 - x0, min), h = Math.max(y1 - y0, min * .62); vb = w > B[2] * .92 || h > B[3] * .92 ? null : [(x0 + x1 - w) / 2, (y0 + y1 - h) / 2, w, h]; U.far = !vb; layout(); },
+  home: () => { vb = null; U.far = false; layout(); }, anchor: i => (U.role === 'solo' && i === 0 ? $('hand') : $((U.role === 'tv' ? 'pl' : 'rv') + i)), name: i => nm(i), col: i => col(i), colN: i => U.v.players[i].color, isMe: i => U.v.me >= 0 && i === U.v.me,
+  pop: h => put('pop', h), popHTML: f => popHTML(f), glow: h => { const g = $('glw'); if (!g) return; const a = document.createElementNS(NS, 'g'); a.innerHTML = hexGlow(U.v, h); g.appendChild(a); later(a, 1800); },
+  pulse: i => { if (i === undefined) return; const e = U.role === 'solo' && i === 0 ? $('hand') : $((U.role === 'tv' ? 'pl' : 'rv') + i); if (e && e.animate) e.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.045)' }, { transform: 'scale(1)' }], 240); },
+  dragon: on => { const e = $('pcs'); if (e) e.classList.toggle('nodr', !on); },
+});
+async function runShow() {
+  if (running) return; running = true; U.pre = vb; show.preload();
+  while (queue.length && U.v) { const it = queue.shift(), old = U.bv || it.v; await show.run(it.f, old, it.v, () => { U.bv = it.v; paint(); }); if (!queue.length || queue[0].v !== it.v) U.bv = it.v; if (U.v) paint(); }
+  running = false; U.bv = null; U.far = false; vb = U.role === 'tv' ? null : U.pick ? vb : null; if (U.v) paint();
+}
+
+// Si la tele va justa de potencia, se apagan solos los adornos (niebla, oleaje, sombras y parte de las chispas)
+let gauge = 0;
+function watch() {
+  const H = document.documentElement; if (gauge || H.classList.contains('lite')) return; gauge = 1; let a = 0, bad = 0, f = [];
+  const tick = t => { if (a && t - a < 1000) f.push(t - a); a = t; if (f.length >= 45) { f.sort((x, y) => x - y); bad = f[22] > 38 ? bad + 1 : 0; f = []; if (bad > 2) { H.classList.add('lite'); return; } } if (U.role === 'tv' && U.scr === 'play') requestAnimationFrame(tick); else gauge = 0; };
+  requestAnimationFrame(tick);
+}
 
 /* ---------- enviar jugadas ---------- */
 function send(a) {
@@ -46,7 +74,7 @@ function home() {
     h += bt('help', icon('rollo') + 'Cómo se juega');
   }
   if (H === 'join') h = '<form id="fj"><label for="nom">Tu nombre</label><input type="text" id="nom" maxlength="12" autocomplete="off" value="' + esc(ls.get('vb-nom') || '') + '"><label for="cod">Código de la tele</label><input type="text" id="cod" class="cd" maxlength="4" autocomplete="off" autocapitalize="characters" value="' + esc((code || '').toUpperCase()) + '"><div class="err" role="alert">' + esc(U.err) + '</div><button class="btn go wide">Entrar</button></form>' + back;
-  if (H === 'solo') h = '<label>Rivales</label>' + seg('nb', U.nb, [[1, 1], [2, 2], [3, 3], [4, 4], [5, 5]]) + '<label>Puntos para ganar</label>' + seg('len', U.len, [[8, '8, corta'], [10, '10, normal'], [13, '13, larga']]) + (so ? '<p class="dim">Tienes una partida a medias. Si empiezas otra, se borra.</p>' : '') + bt('solonew', 'Empezar', 'go') + (so ? bt('soloold', 'Seguir la de antes') : '') + back;
+  if (H === 'solo') h = '<label>Rivales</label>' + seg('nb', U.nb, [[1, 1], [2, 2], [3, 3], [4, 4], [5, 5]]) + '<label>Puntos para ganar</label>' + seg('len', U.len, [[8, '8, corta'], [10, '10, normal'], [13, '13, larga']]) + '<label>Casillas de la isla</label>' + seg('sz', U.size || autoSize(U.nb + 1), [[2, '19, pequeña'], [3, '37, mediana'], [4, '61, grande']]) + (so ? '<p class="dim">Tienes una partida a medias. Si empiezas otra, se borra.</p>' : '') + bt('solonew', 'Empezar', 'go') + (so ? bt('soloold', 'Seguir la de antes') : '') + back;
   app.innerHTML = '<div class="home">' + scene() + '<main>' + logo() + '<div class="menu">' + h + '</div></main></div><div id="veil"></div>'; if (H !== 'join') { const e = U.err; U.err = ''; if (e) toast(e); }
   if (U.sheet) $('veil').innerHTML = wrap(sheetHTML(U.sheet));
   const f = $('fj'); if (f) f.onsubmit = e => { e.preventDefault(); wake(); join(); };
@@ -54,19 +82,19 @@ function home() {
 }
 
 /* ---------- arrancar cada modo ---------- */
-function resetPlay() { lastFx = 0; queue = []; pop = null; rises = []; flash = null; cache = {}; prevHand = null; delta = {}; vb = null; boardKey = ''; U.sheet = null; U.pick = null; }
+function resetPlay() { lastFx = 0; queue = []; pop = null; rises = []; flash = null; if (running) show.clear(); running = false; U.bv = null; U.far = false; U.all = false; cache = {}; prevHand = null; delta = {}; vb = null; boardKey = ''; U.sheet = null; U.pick = null; }
 function solo(old) {
   resetPlay(); U.role = 'solo'; if (T) T.stop();
-  T = makeTable({ kind: 'solo', old, pace: U.fast ? 350 : 950, busy: () => !!pop || queue.length > 0, change: () => { if (T && T.g) take(T.view(0)); } });
+  T = makeTable({ kind: 'solo', old, pace: U.fast ? 350 : 950, busy, change: () => { if (T && T.g) take(copy(T.view(0))); } });
   if (old) { T.seats[0].on = true; lastFx = T.g.fxn; } else {
-    T.opt.target = U.len; T.join('yo', ls.get('vb-nom') || 'Tú', 0); for (let i = 0; i < U.nb; i++) T.addBot(); T.start();
+    T.opt.target = U.len; T.opt.size = U.size; T.join('yo', ls.get('vb-nom') || 'Tú', 0); for (let i = 0; i < U.nb; i++) T.addBot(); T.start();
   }
-  U.scr = 'play'; take(T.view(0));
+  U.scr = 'play'; take(copy(T.view(0)));
 }
 function table(old) {
   resetPlay(); U.role = 'tv'; document.documentElement.classList.add('tv'); window.VB_AWAKE = true; awake();
   if (T) T.stop(); conns = [];
-  T = makeTable({ kind: 'tv', code: newCode(), old, pace: 1000, busy: () => !!pop || queue.length > 0, change: () => { sync(); } });
+  T = makeTable({ kind: 'tv', code: newCode(), old, pace: 1000, busy, change: () => { sync(); } });
   if (old) lastFx = T.g.fxn;
   const seatOf = c => T.seats.findIndex(x => x.id === c.uid);
   N = openTable(T.code, {
@@ -82,7 +110,7 @@ function table(old) {
       try {
         if (m.t === 'a' && m.a) T.act(i, m.a);
         if (m.t === 'color') T.color(i, m.c | 0);
-        if (boss) { if (m.t === 'start') T.start(); if (m.t === 'bot') T.addBot(); if (m.t === 'drop' && m.i !== i) { const x = T.seats[m.i]; T.drop(m.i); conns.filter(y => x && y.uid === x.id).forEach(y => N.send(y, { t: 'out' })); } if (m.t === 'opt') { if ([8, 10, 13].indexOf(m.target) >= 0) T.opt.target = m.target; if ([0, 60, 90].indexOf(m.timer) >= 0) T.opt.timer = m.timer; sync(); } if (m.t === 'skip') T.skip(); if (m.t === 'again') { resetPlay(); T.again(); } }
+        if (boss) { if (m.t === 'start') T.start(); if (m.t === 'bot') T.addBot(); if (m.t === 'drop' && m.i !== i) { const x = T.seats[m.i]; T.drop(m.i); conns.filter(y => x && y.uid === x.id).forEach(y => N.send(y, { t: 'out' })); } if (m.t === 'opt') { if ([8, 10, 13].indexOf(m.target) >= 0) T.opt.target = m.target; if ([0, 60, 90].indexOf(m.timer) >= 0) T.opt.timer = m.timer; if ([2, 3, 4].indexOf(m.size) >= 0) T.opt.size = m.size; sync(); } if (m.t === 'skip') T.skip(); if (m.t === 'again') { resetPlay(); T.again(); } }
       } catch (e) { N.send(c, { t: 'e', m: e.message }); }
     },
   });
@@ -91,7 +119,7 @@ function table(old) {
 function sync() { // la tele reparte a cada móvil lo que puede ver
   if (!T) return;
   conns.forEach(c => { const i = T.seats.findIndex(x => x.id === c.uid); if (i >= 0 && N) N.send(c, T.g ? { t: 's', v: T.view(i), l: T.lobby(i) } : { t: 'l', l: T.lobby(i) }); });
-  U.lob = T.lobby(-1); if (T.g) { U.scr = 'play'; take(T.view(-1)); } else { U.scr = 'lobby'; U.v = null; paint(); }
+  U.lob = T.lobby(-1); if (T.g) { U.scr = 'play'; take(copy(T.view(-1))); } else { U.scr = 'lobby'; U.v = null; paint(); }
 }
 function join(takeSeat) {
   const name = $('nom') ? $('nom').value.trim() : ls.get('vb-nom'), code = $('cod') ? $('cod').value.trim().toUpperCase() : U.code;
@@ -118,7 +146,7 @@ const ctx = () => { const v = U.v; return [v.cur, v.phase, v.round, v.step, v.su
 function take(v) {
   const old = U.v; U.v = v;
   if (U.pick && U.pick.ctx !== ctx()) { U.pick = null; vb = null; }
-  if (U.sheet && !U.sheet.keep && old && (old.cur !== v.cur || old.phase !== v.phase)) U.sheet = null;
+  if (U.sheet && !U.sheet.keep && old && old.cur === old.me && (old.cur !== v.cur || old.phase !== v.phase)) U.sheet = null;
   if (v.me >= 0) {
     const h = v.players[v.me].hand; delta = {}; if (prevHand) RES.forEach(r => { if (h[r] > prevHand[r]) delta[r] = h[r] - prevHand[r]; }); prevHand = Object.assign({}, h);
     const was = old && old.cur === old.me && old.phase !== 'over', is = v.cur === v.me && v.phase !== 'over';
@@ -127,6 +155,12 @@ function take(v) {
     if (v.trade && v.trade.p !== v.me && (!old || !old.trade || old.trade.id !== v.trade.id)) buzz(40);
   }
   const D = { dice: 1500, event: 4200, combat: 3300, mission: 2600, title: 2400, dragon: 1700, play: 2100, loot: 1700, win: 2600, deal: 1200 };
+  if (staged()) {
+    if (!U.bv && old && old.players.length === v.players.length && old.phase !== 'over') U.bv = old;
+    v.fx.forEach(f => { if (f.i <= lastFx) return; lastFx = f.i; if (show.has(f.type) && !(f.type === 'turn' && U.role === 'solo' && f.p !== v.me)) queue.push({ f, v }); });
+    if (queue.length > 14) queue = queue.filter(q => ['bank', 'card', 'move', 'turn', 'dice'].indexOf(q.f.type) < 0);
+    if (!queue.length && !running) U.bv = null; paint(); runShow(); return;
+  }
   v.fx.forEach(f => {
     if (f.i <= lastFx) return; lastFx = f.i;
     if (f.type === 'gain') { f.hit.forEach(h => { const own = G(v).hexes[h].v.some(x => v.B[x]); rises.push({ h, r: own ? TERR[v.hexes[h].t] : null }); }); }
@@ -167,7 +201,7 @@ function popHTML(p) {
 /* ---------- elegir en el mapa ---------- */
 function choose(o) { U.sheet = null; U.pick = Object.assign({ ctx: ctx(), sel: null }, o); fit(o); paint(); }
 function autoPick() {
-  const v = U.v; if (U.pick || v.me < 0 || !myTurn()) return;
+  const v = U.v; if (U.pick || v.me < 0 || !myTurn() || (staged() && busy())) return;
   if (v.phase === 'setup' && v.sub === 'aldea') U.pick = { ctx: ctx(), force: 1, ask: mine(v, me()).length ? 'Funda tu segunda aldea' : 'Funda tu capital. Nadie podrá conquistarla', verts: legalVillages(v, me()), ok: 'Fundar aquí', on: k => send({ t: 'place', v: +k.slice(1) }) };
   if (v.phase === 'setup' && v.sub === 'camino') { U.pick = { ctx: ctx(), force: 1, ask: 'Elige hacia dónde sale tu camino', edges: legalRoads(v, me()), ok: 'Abrir camino', on: k => send({ t: 'place', e: +k.slice(1) }) }; fit(U.pick); }
   if (v.phase === 'dragon') { vb = null; U.pick = dragonPick((hex, victim) => send({ t: 'dragon', hex, victim }), 1); }
@@ -191,30 +225,37 @@ function paint() {
   if (U.scr === 'home') return;
   if (U.role === 'tv') return U.v ? paintTV() : lobbyTV();
   if (!U.v) return U.scr === 'lobby' ? lobbyPad() : waiting();
-  if (U.v.phase === 'over' && !pop && !queue.length) return finish();
+  if (U.v.phase === 'over' && !busy() && !queue.length) return finish();
   if (!$('pcs')) {
     cache = {}; boardKey = '';
-    app.innerHTML = '<div class="pad ' + (U.role === 'solo' ? 'solo' : '') + '"><div class="top" id="top"></div><div class="riv" id="riv"></div>' + MAP + '<button class="zoom" data-a="fit" aria-label="Ver todo el mapa">' + icon('mapa') + '</button><div id="ask"></div><div id="tip"></div></div><div class="bot"><div class="hand" id="hand"></div><div id="act"></div></div><div id="veil"></div><div id="pop" class="pop"></div><div class="toast" id="toast"></div><div id="nt"></div></div>';
+    app.innerHTML = '<div class="pad ' + (U.role === 'solo' ? 'solo' : '') + '"><div class="top" id="top"></div><div class="riv" id="riv"></div>' + MAP + '<button class="zoom" data-a="fit" aria-label="Ver todo el mapa">' + icon('mapa') + '</button><div id="ask"></div><div id="tip"></div></div><div class="bot"><div class="hand" id="hand"></div><div id="act"></div></div><div id="veil"></div><div id="pop" class="pop"></div><div class="toast" id="toast"></div><div id="nt"></div>' + OVER + '</div>';
     mapGestures($('map'));
   }
   autoPick(); const v = U.v, p = P(), ev = v.event && EVENTS[v.event], pt = points(v, me(), true).total;
   put('top', '<span class="me"><i class="shd" style="background:' + col(me()).c + '"></i>' + esc(p.name) + '</span><button class="pt" data-a="mine" aria-label="Mis puntos y misiones">' + icon('punto') + '<b>' + pt + '</b>/' + v.target + '</button>' + (ev ? '<button class="ev" data-a="event" aria-label="Evento: ' + ev.n + '" style="background-image:url(' + art('e_' + v.event) + ')"><span>' + ev.n + '</span></button>' : '') + '<button data-a="menu" aria-label="Menú">' + icon('menu') + '</button>');
-  put('riv', v.order.filter(i => i !== me()).map(i => { const q = v.players[i]; return '<button data-a="rival:' + i + '" class="' + (v.cur === i ? 'cur ' : '') + (q.on ? '' : 'off') + '" style="--c:' + PCOL[q.color].c + '"><b>' + esc(q.name) + '</b><span>' + icon('punto') + '<strong>' + q.pts + '</strong>' + icon('madera') + q.nHand + icon('tropa') + q.troops + '</span></button>'; }).join(''));
+  put('riv', v.order.filter(i => i !== me()).map(i => { const q = v.players[i]; return '<button id="rv' + i + '" data-a="rival:' + i + '" class="' + (v.cur === i ? 'cur ' : '') + (q.on ? '' : 'off') + '" style="--c:' + PCOL[q.color].c + '"><b>' + esc(q.name) + '</b><span>' + icon('punto') + '<strong>' + q.pts + '</strong>' + icon('madera') + q.nHand + icon('tropa') + q.troops + '</span></button>'; }).join(''));
   board();
-  const pk = U.pick; put('ask', pk ? '<div class="ask"><span>' + pk.ask + '</span>' + (pk.force ? '' : '<button data-a="nopick" aria-label="Cancelar">' + icon('x') + '</button>') + '</div>' : '');
+  const pk = staged() && busy() ? null : U.pick; put('ask', pk ? '<div class="ask"><span>' + pk.ask + '</span>' + (pk.force ? '' : '<button data-a="nopick" aria-label="Cancelar">' + icon('x') + '</button>') + '</div>' : '');
   put('hand', RES.map(r => '<div class="' + (p.hand[r] ? '' : 'z') + '" aria-label="' + RNAME[r] + ': ' + p.hand[r] + '">' + (delta[r] ? '<em data-n="' + v.fxn + '">+' + delta[r] + '</em>' : '') + icon(r) + '<b>' + p.hand[r] + '</b></div>').join(''));
   put('act', actions());
-  const s = autoSheet() || U.sheet; put('tip', s || pop ? '' : tipHTML()); layout(); put('veil', s ? wrap(sheetHTML(s), s.lock) : '');
+  const s = autoSheet() || U.sheet; put('tip', s || busy() ? '' : tipHTML()); layout(); put('veil', s ? wrap(sheetHTML(s), s.lock) : '');
   put('nt', U.role === 'pad' && U.net !== 'ok' ? '<div class="net">Reconectando con la tele…</div>' : '');
 }
-const MAP = '<div class="map" id="map"><div class="sea" id="sea"><div></div></div><div class="world" id="world"><canvas id="ter"></canvas><svg class="board" id="board"><g id="pcs"></g><g id="glw"></g><g id="mrk"></g><g id="top3"></g></svg></div><div class="sky" id="sky"></div><div class="mists">' + mist(3) + '</div>';
+const MAP = '<div class="map" id="map"><div class="sea" id="sea"><div></div></div><div class="world" id="world"><canvas id="ter"></canvas><svg class="board" id="board"><g id="pcs"></g><g id="glw"></g><g id="mrk"></g><g id="top3"></g></svg><div id="actors"></div></div><div class="sky" id="sky"></div><div class="mists">' + mist(3) + '</div><div id="hud"></div>';
+const OVER = '<div id="fly"></div><canvas id="fxc"></canvas>';
+// En el móvil se ve de cerca tu zona; el botón del mapa enseña la isla entera
+function base() {
+  const B = mapBox(U.v), m = $('map'); if (U.role === 'tv' || U.all || U.far || U.v.me < 0 || !m || m.clientWidth > 700) return B; const v = bv(), g = G(v), p = mine(v, v.me).map(x => vpos(v, x)); if (v.phase === 'setup' || !p.length) return B;
+  Object.keys(v.E).forEach(e => { if (v.E[e] === v.me) p.push(vpos(v, g.edges[e].a), vpos(v, g.edges[e].b)); }); const xs = p.map(q => q.x), ys = p.map(q => q.y), x0 = Math.min.apply(null, xs) - 2, x1 = Math.max.apply(null, xs) + 2, y0 = Math.min.apply(null, ys) - 2.2, y1 = Math.max.apply(null, ys) + 1.8, w = Math.max(6.4, x1 - x0), h = Math.max(6, y1 - y0);
+  return w > B[2] * .86 ? B : [(x0 + x1 - w) / 2, (y0 + y1 - h) / 2, w, h];
+}
 let unit = 0, moving = false;
 function layout() { // coloca el mundo según el encuadre
   const m = $('map'), w = $('world'); if (!m || !U.v || !w) return; const W = world(U.v), r = m.getBoundingClientRect(); if (!r.width) return;
-  const ak = $('ask'), tp = $('tip'), a0 = ak && ak.firstChild ? 58 : 0, t0 = tp && tp.firstChild ? tp.firstChild.offsetHeight + 8 : 0, rh = Math.max(180, r.height - a0 - t0);
+  const ak = $('ask'), tp = $('tip'), a0 = U.role === 'tv' ? (vb ? 0 : r.height * .055) : ak && ak.firstChild ? 58 : 0, t0 = tp && tp.firstChild ? tp.firstChild.offsetHeight + 8 : 0, rh = Math.max(180, r.height - a0 - t0);
   const B = mapBox(U.v), u = Math.min(r.width / B[2], r.height / B[3]);
   if (Math.abs(u - unit) > .01 || w.dataset.k !== boardKey) { unit = u; w.dataset.k = boardKey; w.style.width = (W[0] * u) + 'px'; w.style.height = (W[1] * u) + 'px'; $('board').setAttribute('viewBox', [-W[0] / 2, -W[1] / 2, W[0], W[1]].map(n => n.toFixed(3)).join(' ')); }
-  const b = vb || B, s = Math.min(r.width / b[2], rh / b[3]) / u, cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2;
+  const b = vb || base(), s = Math.min(r.width / b[2], rh / b[3]) / u, cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2;
   w.classList.toggle('mv', moving); w.style.transform = 'translate(' + (r.width / 2 - (cx + W[0] / 2) * u * s).toFixed(1) + 'px,' + (a0 + rh / 2 - (cy + W[1] / 2) * u * s).toFixed(1) + 'px) scale(' + s.toFixed(4) + ')';
   $('sea').style.transform = 'translate(' + (-cx * u * s * .6 % 380).toFixed(1) + 'px,' + (-cy * u * s * .6 % 380).toFixed(1) + 'px)';
 }
@@ -233,22 +274,25 @@ function later(el, ms) { setTimeout(() => el.remove(), ms); }
 function board() {
   const v = U.v, key = v.R + v.hexes.map(h => h.t[0] + h.n).join('');
   if (key !== boardKey) { boardKey = key; const cv = $('ter'); paintTerrain(cv, v); unit = 0; $('pcs').innerHTML = ''; }
-  sync3($('pcs'), pieces(v, v.event && EVENTS[v.event].no));
-  const pk = U.pick; put('mrk', pk ? marks(v, pk) : '');
+  const D = bv(); sync3($('pcs'), pieces(D, D.event && EVENTS[D.event].no));
+  const pk = staged() && busy() ? null : U.pick; put('mrk', pk ? marks(v, pk) : '');
   if (rises.length) { const g = $('glw'), t = $('top3'); rises.forEach((r, k) => { const a = document.createElementNS(NS, 'g'); a.innerHTML = hexGlow(v, r.h); g.appendChild(a); later(a, 1800); if (r.r) { const b = document.createElementNS(NS, 'g'); b.innerHTML = rise(v, r.h, r.r, k); t.appendChild(b); later(b, 2600); } }); rises = []; }
   if (flash !== null) { const p = vpos(v, flash), a = document.createElementNS(NS, 'g'); a.innerHTML = '<ellipse class="flash" cx="' + p.x.toFixed(3) + '" cy="' + p.y.toFixed(3) + '" rx=".7" ry=".58"/>'; $('glw').appendChild(a); later(a, 1700); flash = null; }
-  const sk = $('sky'), c = 'sky ' + (v.event ? 'ev-' + v.event : ''); if (sk.className !== c) sk.className = c;
+  const sk = $('sky'), c = 'sky ' + (D.event ? 'ev-' + D.event : ''); if (sk.className !== c) sk.className = c;
   layout();
 }
+const canAct = () => myTurn() && U.v.phase === 'main';
 function actions() {
-  const v = U.v, p = P(), pk = U.pick, left = v.left !== null && v.left !== undefined ? '' : '';
+  const v = U.v, p = P(), pk = staged() && busy() ? null : U.pick;
   if (pk) return '<button class="btn go wide" data-a="okpick" ' + (pk.sel ? '' : 'disabled') + '>' + (pk.sel ? pk.ok : 'Toca una marca en el mapa') + '</button>';
   if (v.phase === 'over') return '<div class="wait">Fin de la partida</div>';
-  if (!myTurn()) return '<div class="wait">' + (v.phase === 'discard' && Object.keys(v.need).length ? 'El dragón ruge: hay quien tiene que descartar' : 'Turno de ' + sw(v.players[v.cur].color) + '&nbsp;' + esc(v.players[v.cur].name)) + '</div>';
-  if (v.phase === 'roll') return '<button class="btn go wide" data-a="roll">Tirar los dados</button>';
-  if (v.phase !== 'main') return '<div class="wait">' + (v.phase === 'discard' ? 'Esperando a que descarten los demás' : '') + '</div>';
-  const can = ['camino', 'aldea', 'fortaleza', 'muralla', 'mercado', 'torre', 'cuartel', 'templo'].filter(k => canPay(p.hand, COST[k]) && spots(k).length).length, cards = p.cards.filter(c => !c.new && c.k !== 'reliquia').length;
-  return '<div class="acts"><button data-a="s:build">' + icon('fortaleza') + 'Construir' + (can ? '<u>' + can + '</u>' : '') + '</button><button data-a="s:army">' + icon('tropa') + 'Tropas</button><button data-a="s:cards">' + icon('carta') + 'Cartas' + (cards && !v.played ? '<u>' + cards + '</u>' : '') + '</button><button data-a="s:trade">' + icon('trato') + 'Cambiar</button></div><button class="btn go wide" data-a="end">Terminar turno</button>' + left;
+  if (v.phase === 'setup') return '<div class="wait">Elige sitio ' + sw(v.players[v.cur].color) + esc(v.players[v.cur].name) + '</div>';
+  const can = ['camino', 'aldea', 'fortaleza', 'muralla', 'mercado', 'torre', 'cuartel', 'templo'].filter(k => canPay(p.hand, COST[k]) && spots(k).length).length, cards = p.cards.filter(c => !c.new && c.k !== 'reliquia').length, act = canAct();
+  const row4 = '<div class="acts' + (act ? '' : ' ver') + '"><button data-a="s:build">' + icon('fortaleza') + 'Construir' + (can ? '<u>' + can + '</u>' : '') + '</button><button data-a="s:army">' + icon('tropa') + 'Tropas</button><button data-a="s:cards">' + icon('carta') + 'Cartas' + (cards && !(act && v.played) ? '<u>' + cards + '</u>' : '') + '</button><button data-a="s:trade">' + icon('trato') + 'Cambiar</button></div>';
+  if (!myTurn()) return row4 + '<div class="wait">' + (v.phase === 'discard' && Object.keys(v.need).length ? 'El dragón ruge: hay quien tiene que descartar' : 'Turno de&nbsp;' + sw(v.players[v.cur].color) + esc(v.players[v.cur].name)) + '</div>';
+  if (v.phase === 'roll') return row4 + '<button class="btn go wide" data-a="roll">Tirar los dados</button>';
+  if (v.phase !== 'main') return row4 + '<div class="wait">' + (v.phase === 'discard' ? 'Esperando a que descarten los demás' : '') + '</div>';
+  return row4 + '<button class="btn go wide" data-a="end">Terminar turno</button>';
 }
 function tipHTML() {
   const v = U.v; if (U.tips === undefined) U.tips = (ls.get('vb-tips') || '').split(','); if (U.tips.indexOf('no') >= 0) return '';
@@ -259,11 +303,12 @@ const spots = k => { const v = U.v, m = me(); return k === 'camino' ? legalRoads
 
 /* ---------- hojas ---------- */
 const wrap = (h, lock) => '<div class="veil" data-a="' + (lock ? '' : 'close') + '"><div class="sheet" data-a="" role="dialog">' + h + '</div></div>';
+const look = () => (canAct() ? '' : '<p class="nt">' + (myTurn() ? 'Primero tira los dados.' : 'Solo para mirar: no es tu turno. En dorado, lo que ya puedes pagar.') + '</p>');
 const head = (t, lock) => '<header><h2>' + t + '</h2>' + (lock ? '' : '<button data-a="close" aria-label="Cerrar">' + icon('x') + '</button>') + '</header>';
 const cost = c => { const h = P().hand; return '<span class="cost">' + RES.filter(r => c[r]).map(r => '<span class="' + (h[r] >= c[r] ? '' : 'no') + '">' + c[r] + icon(r) + '</span>').join('') + '</span>'; };
-const row = (a, ic, t, d, r, off) => '<button class="it" data-a="' + a + '" ' + (off ? 'disabled' : '') + '>' + icon(ic) + '<span><b>' + t + '</b><small>' + d + '</small></span>' + (r || '<span></span>') + '</button>';
+const row = (a, ic, t, d, r, off, mirar) => '<button class="it' + (mirar ? ' mira' + (off ? ' off' : '') : '') + '" data-a="' + (mirar ? 'noturn' : a) + '" ' + (off && !mirar ? 'disabled' : '') + '>' + icon(ic) + '<span><b>' + t + '</b><small>' + d + '</small></span>' + (r || '<span></span>') + '</button>';
 function autoSheet() {
-  const v = U.v; if (v.me < 0 || pop) return null;
+  const v = U.v; if (v.me < 0 || busy()) return null;
   if (v.phase === 'discard' && v.need[me()]) return { k: 'discard', lock: 1 };
   if (v.phase === 'loot' && myTurn()) return { k: 'loot', lock: 1 };
   if (v.trade && v.trade.p !== me() && v.trade.ans[me()] === undefined) return { k: 'offered', lock: 1 };
@@ -272,22 +317,22 @@ function autoSheet() {
 }
 const five = f => '<div class="pick5">' + RES.map(f).join('') + '</div>';
 const amounts = (o, max, key) => five(r => '<div class="step"><button data-a="' + key + ':' + r + ':1" aria-label="Más ' + RNAME[r] + '" ' + (max && (o[r] || 0) >= max[r] ? 'disabled' : '') + '>+</button><span>' + icon(r) + (o[r] || 0) + '</span><button data-a="' + key + ':' + r + ':-1" aria-label="Menos ' + RNAME[r] + '" ' + (o[r] ? '' : 'disabled') + '>−</button></div>');
-const show = o => RES.filter(r => o[r]).map(r => '<b style="font-size:24px">' + o[r] + icon(r) + '</b>').join(' ');
+const shw = o => RES.filter(r => o[r]).map(r => '<b style="font-size:24px">' + o[r] + icon(r) + '</b>').join(' ');
 function sheetHTML(s) {
   if (s.k === 'help') return head('Cómo se juega') + '<div class="chap" role="tablist">' + CHAP.map(c => '<button role="tab" aria-selected="' + (c[0] === s.c) + '" data-a="chap:' + c[0] + '" class="' + (c[0] === s.c ? 'on' : '') + '">' + c[1] + '</button>').join('') + '</div><div class="rul">' + rules(s.c, U.v ? U.v.target : U.lob ? U.lob.opt.target : U.len) + '</div>';
   const v = U.v, m = me(), p = P(), b = s.v !== undefined ? v.B[s.v] : null;
   switch (s.k) {
     case 'build': {
       const free = k => spots(k).length;
-      const it = (k, t, d) => row('b:' + k, k, t, free(k) ? d : 'Ahora no tienes sitio.', cost(COST[k]), !canPay(p.hand, COST[k]) || !free(k));
-      return head('Construir') + it('camino', 'Camino', 'Te acerca a sitios nuevos.') + it('aldea', 'Aldea', '1 punto. Trae 1 tropa. A 2 tramos de otras.') + it('fortaleza', 'Fortaleza', 'Mejora una aldea: 2 puntos y produce el doble.') +
+      const it = (k, t, d) => row('b:' + k, k, t, free(k) ? d : 'Ahora no tienes sitio.', cost(COST[k]), !canPay(p.hand, COST[k]) || !free(k), !canAct());
+      return head('Construir') + look() + it('camino', 'Camino', 'Te acerca a sitios nuevos.') + it('aldea', 'Aldea', '1 punto. Trae 1 tropa. A 2 tramos de otras.') + it('fortaleza', 'Fortaleza', 'Mejora una aldea: 2 puntos y produce el doble.') +
         '<h3 style="margin:14px 0 8px">Edificios especiales</h3><p class="dim">Uno por asentamiento.</p>' + Object.keys(EDIF).map(k => it(k, EDIF[k].n, EDIF[k].d)).join('');
     }
     case 'army': {
       const at = attackers(v, m), why = v.attacked ? 'Ya has atacado este turno.' : peace(v) && !at.length ? peace(v) : at.length ? 'Alcance: ' + REACH + ' tramos. Uno por turno.' : 'No tienes rivales al alcance de tus tropas.';
       const mv = mine(v, m).filter(x => v.B[x].tr > 0);
-      return head('Tropas') + '<p>Tienes <strong>' + troops(v, m) + '</strong> tropas.</p>' + row('b:tropa', 'tropa', 'Reclutar', 'Añade 1 tropa a un asentamiento tuyo.', cost(COST.tropa), !canPay(p.hand, COST.tropa) || !spots('tropa').length) +
-        row('atk', 'espadas', 'Atacar', why, '', v.attacked || !at.length) + row('mv', 'trato', 'Mover', 'Lleva tropas entre tus asentamientos. Gratis.', '', !mv.length || mine(v, m).length < 2) + '<button class="lnk" data-a="help:ataq">Reglas para atacar</button>';
+      return head('Tropas') + look() + '<p>Tienes <strong>' + troops(v, m) + '</strong> tropas.</p>' + row('b:tropa', 'tropa', 'Reclutar', 'Añade 1 tropa a un asentamiento tuyo.', cost(COST.tropa), !canPay(p.hand, COST.tropa) || !spots('tropa').length, !canAct()) +
+        row('atk', 'espadas', 'Atacar', why, '', v.attacked || !at.length, !canAct()) + row('mv', 'trato', 'Mover', 'Lleva tropas entre tus asentamientos. Gratis.', '', !mv.length || mine(v, m).length < 2, !canAct()) + '<button class="lnk" data-a="help:ataq">Reglas para atacar</button>';
     }
     case 'fight': {
       const f = v.B[s.from], n = s.n, a = power(v, s.from, n), d = s.hunt ? DRAGON_HP : defence(v, s.to), w = s.hunt ? Math.max(0, Math.min(1, (7 - (DRAGON_HP - a)) / 6)) : winChance(a, d), pc = Math.round(w * 100), D = s.hunt ? null : v.B[s.to];
@@ -296,20 +341,20 @@ function sheetHTML(s) {
         '<p class="dim">' + (s.hunt ? 'Si ganas: +1 punto y 2 de maná. Si pierdes: mueren la mitad.' : D.cap ? 'La capital se saquea, pero no se conquista.' : D.lv === 2 ? 'Una fortaleza se saquea, pero no se conquista.' : 'Si ganas por 3 o más y te quedan tropas, te quedas la aldea.') + '</p><button class="btn war wide" data-a="fight">Atacar</button>';
     }
     case 'cards': {
-      const n = {}; let h = head('Cartas') + row('b:carta', 'carta', 'Robar una carta', 'La juegas a partir de tu próximo turno.', cost(COST.carta), !canPay(p.hand, COST.carta) || !myTurn() || v.phase !== 'main');
-      if (!p.cards.length) h += '<p class="dim">Aún no tienes cartas. Sirven para atacar, robar o defenderte.</p>'; if (v.played) h += '<p class="dim">Ya has jugado una carta este turno.</p>';
+      const n = {}; let h = head('Cartas') + look() + row('b:carta', 'carta', 'Robar una carta', 'La juegas a partir de tu próximo turno.', cost(COST.carta), !canPay(p.hand, COST.carta), !canAct());
+      if (!p.cards.length) h += '<p class="dim">Aún no tienes cartas. Sirven para atacar, robar o defenderte.</p>'; if (v.played && canAct()) h += '<p class="dim">Ya has jugado una carta este turno.</p>';
       return h + (p.cards.length ? '<div class="deck">' + p.cards.map(c => { const off = c.new || v.played || !myTurn() || v.phase !== 'main'; return cardHTML(c.k, c.k === 'reliquia' ? '<em>+1 punto</em>' : c.new ? '<em>Próximo turno</em>' : '<button class="btn go" data-a="card:' + c.id + '" ' + (off ? 'disabled' : '') + '>Jugar</button>', c.new ? 'new' : ''); }).join('') + '</div>' : '');
     }
     case 'res2': return head('Coge 2 recursos') + five(r => '<button data-a="r2:' + r + '">' + icon(r) + (s.res.filter(x => x === r).length || '') + '</button>') + '<button class="btn go wide" data-a="r2ok" ' + (s.res.length === 2 ? '' : 'disabled') + '>Coger</button>';
     case 'who': return head(s.t) + s.list.map(i => '<button class="it" data-a="who:' + i + '"><i class="sw" style="width:30px;height:30px;margin:auto;background:' + col(i).c + '"></i><span><b>' + nm(i) + '</b><small>' + v.players[i].nHand + ' recursos, ' + v.players[i].pts + ' puntos</small></span><span></span></button>').join('');
     case 'trade': {
-      const rt = rate(v, m); let h = head('Cambiar') + seg('tt', s.tab, [['j', 'Con jugadores'], ['b', 'Con la banca']]);
-      if (s.tab === 'b') h += '<p>Das <strong>' + rt + '</strong> iguales y recibes 1.</p><p class="dim">Das</p>' + five(r => '<button data-a="bg:' + r + '" class="' + (s.g === r ? 'on' : '') + '" ' + (p.hand[r] < rt ? 'disabled' : '') + '>' + icon(r) + p.hand[r] + '</button>') + '<p class="dim">Recibes</p>' + five(r => '<button data-a="bw:' + r + '" class="' + (s.w === r ? 'on' : '') + '" ' + (s.g === r ? 'disabled' : '') + '>' + icon(r) + '</button>') + '<button class="btn go wide" data-a="bank" ' + (s.g && s.w && p.hand[s.g] >= rt ? '' : 'disabled') + '>Cambiar</button>';
-      else h += '<p class="dim">Das</p>' + amounts(s.give, p.hand, 'tg') + '<p class="dim">Pides</p>' + amounts(s.want, null, 'tw') + '<button class="btn go wide" data-a="offer" ' + (total(s.give) && total(s.want) ? '' : 'disabled') + '>Ofrecer a todos</button>';
+      const act = canAct(), rt = r => rate(v, m, r), mp = myPorts(v, m); let h = head('Cambiar') + look() + seg('tt', s.tab, [['j', 'Con jugadores'], ['b', 'Banca y puertos']]);
+      if (s.tab === 'b') h += '<p class="dim">Das</p>' + five(r => '<button data-a="bg:' + r + '" class="' + (s.g === r ? 'on' : '') + '" ' + (p.hand[r] < rt(r) ? 'disabled' : '') + '>' + icon(r) + p.hand[r] + '<small class="rt' + (rt(r) < 4 ? ' ok' : '') + '">' + rt(r) + ':1</small></button>') + '<p class="dim">Recibes 1</p>' + five(r => '<button data-a="bw:' + r + '" class="' + (s.w === r ? 'on' : '') + '" ' + (s.g === r ? 'disabled' : '') + '>' + icon(r) + '</button>') + '<button class="btn go wide" data-a="bank" ' + (act && s.g && s.w && p.hand[s.g] >= rt(s.g) ? '' : 'disabled') + '>' + (s.g && s.w ? 'Dar ' + rt(s.g) + ' y recibir 1' : 'Cambiar') + '</button><p class="dim" style="margin-top:10px">' + (mp.length ? 'Tus puertos: ' + mp.map(q => (q.r ? '2:1 de ' + RNAME[q.r].toLowerCase() : '3:1 de lo que quieras')).join(', ') + '.' : 'No tienes puertos. Funda una aldea junto a un muelle para cambiar más barato.') + '</p>';
+      else h += '<p class="dim">Das</p>' + amounts(s.give, p.hand, 'tg') + '<p class="dim">Pides</p>' + amounts(s.want, null, 'tw') + '<button class="btn go wide" data-a="offer" ' + (act && total(s.give) && total(s.want) ? '' : 'disabled') + '>' + (act ? 'Ofrecer a todos' : 'Podrás ofrecerlo en tu turno') + '</button>';
       return h;
     }
-    case 'offered': { const t = v.trade, ok = canPay(p.hand, t.want); return head('Trato de ' + nm(t.p), 1) + '<div class="vs"><div>Te da<br>' + show(t.give) + '</div><span></span><div>Te pide<br>' + show(t.want) + '</div></div>' + (ok ? '' : '<p class="dim">No tienes lo que pide.</p>') + '<div class="g2"><button class="btn" data-a="ans:0">No</button><button class="btn go" data-a="ans:1" ' + (ok ? '' : 'disabled') + '>Acepto</button></div>'; }
-    case 'myoffer': { const t = v.trade; return head('Tu oferta', 1) + '<div class="vs"><div>Das<br>' + show(t.give) + '</div><span></span><div>Pides<br>' + show(t.want) + '</div></div>' + v.players.map((q, i) => i === m ? '' : '<button class="it" data-a="deal:' + i + '" ' + (t.ans[i] ? '' : 'disabled') + '><i class="sw" style="width:30px;height:30px;margin:auto;background:' + col(i).c + '"></i><span><b>' + nm(i) + '</b><small>' + (t.ans[i] === undefined ? 'Pensando…' : t.ans[i] ? 'Acepta. Toca para cerrar.' : 'No quiere') + '</small></span>' + (t.ans[i] ? icon('ok') : '<span></span>') + '</button>').join('') + '<button class="btn wide" data-a="nodeal">Retirar oferta</button>'; }
+    case 'offered': { const t = v.trade, ok = canPay(p.hand, t.want); return head('Trato de ' + nm(t.p), 1) + '<div class="vs"><div>Te da<br>' + shw(t.give) + '</div><span></span><div>Te pide<br>' + shw(t.want) + '</div></div>' + (ok ? '' : '<p class="dim">No tienes lo que pide.</p>') + '<div class="g2"><button class="btn" data-a="ans:0">No</button><button class="btn go" data-a="ans:1" ' + (ok ? '' : 'disabled') + '>Acepto</button></div>'; }
+    case 'myoffer': { const t = v.trade; return head('Tu oferta', 1) + '<div class="vs"><div>Das<br>' + shw(t.give) + '</div><span></span><div>Pides<br>' + shw(t.want) + '</div></div>' + v.players.map((q, i) => i === m ? '' : '<button class="it" data-a="deal:' + i + '" ' + (t.ans[i] ? '' : 'disabled') + '><i class="sw" style="width:30px;height:30px;margin:auto;background:' + col(i).c + '"></i><span><b>' + nm(i) + '</b><small>' + (t.ans[i] === undefined ? 'Pensando…' : t.ans[i] ? 'Acepta. Toca para cerrar.' : 'No quiere') + '</small></span>' + (t.ans[i] ? icon('ok') : '<span></span>') + '</button>').join('') + '<button class="btn wide" data-a="nodeal">Retirar oferta</button>'; }
     case 'discard': { const n = v.need[m], d = U.dis || (U.dis = {}), left = n - total(d); return head('El dragón exige tributo', 1) + '<p>Tienes más de ' + HAND_LIMIT + ' recursos. Descarta <strong>' + n + '</strong>' + (left > 0 ? ', te faltan ' + left : '') + '.</p>' + amounts(d, left > 0 ? p.hand : d, 'di') + '<button class="btn go wide" data-a="discard" ' + (left === 0 ? '' : 'disabled') + '>Descartar</button>'; }
     case 'loot': { const L = v.pend, D = v.B[L.to]; return head('¡Victoria!', 1) + '<p>¿Qué haces con ' + (D.lv === 2 ? 'la fortaleza' : 'la aldea') + ' de ' + nm(D.o) + '?</p>' + L.opts.map(k => row('loot:' + k, { conquistar: 'aldea', saquear: 'trato', arrasar: 'muralla' }[k], { conquistar: 'Conquistarla', saquear: 'Saquear', arrasar: 'Arrasar' }[k], { conquistar: 'Pasa a ser tuya. Pierde su edificio especial.', saquear: 'Robas ' + (D.lv + 1) + ' recursos al azar.', arrasar: D.e ? 'Destruyes: ' + EDIF[D.e].n.toLowerCase() + '.' : '' }[k])).join(''); }
     case 'set': {
@@ -348,7 +393,7 @@ function lobbyPad() {
   const l = U.lob, boss = l.me === l.seats.findIndex(x => !x.bot), mc = l.seats[l.me] ? l.seats[l.me].color : -1;
   app.innerHTML = scene() + '<div class="lob"><h1>Mesa <span class="cd">' + esc(l.code) + '</span></h1><p>' + (boss ? 'Tú mandas: empieza cuando estéis todos.' : 'Esperando a que empiece ' + esc((l.seats.filter(x => !x.bot)[0] || {}).name || '') + '.') + '</p><h3>Tu color</h3><div class="cols">' + PCOL.map((c, i) => '<button style="background:' + c.c + '" aria-label="' + c.n + '" data-a="col:' + i + '" class="' + (i === mc ? 'on' : '') + '" ' + (i !== mc && l.seats.some(x => x.color === i) ? 'disabled' : '') + '></button>').join('') + '</div><h3>Jugadores</h3><ul>' +
     l.seats.map((x, i) => '<li>' + sw(x.color) + '<span>' + esc(x.name) + (x.bot ? ' (bot)' : i === l.me ? ' (tú)' : '') + (x.on ? '' : ', sin conexión') + '</span>' + (boss && i !== l.me ? '<button data-a="drop:' + i + '" aria-label="Quitar a ' + esc(x.name) + '">' + icon('x') + '</button>' : '') + '</li>').join('') + '</ul>' +
-    (boss ? '<button class="btn wide" data-a="bot" ' + (l.seats.length > 5 ? 'disabled' : '') + '>Añadir bot</button><h3>Puntos para ganar</h3>' + seg('ot', l.opt.target, [[8, '8, corta'], [10, '10, normal'], [13, '13, larga']]) + '<h3>Tiempo por turno</h3>' + seg('oc', l.opt.timer, [[0, 'Sin límite'], [60, '60 s'], [90, '90 s']]) + '<button class="btn go wide" data-a="start" ' + (l.seats.length < 2 ? 'disabled' : '') + '>Empezar</button>' : '') + '<button class="btn wide" data-a="help">' + icon('rollo') + 'Cómo se juega</button><div style="text-align:center"><button class="lnk" data-a="quit">Salir</button></div></div><div id="veil">' + (U.sheet ? wrap(sheetHTML(U.sheet)) : '') + '</div>'; cache = {};
+    (boss ? '<button class="btn wide" data-a="bot" ' + (l.seats.length > 5 ? 'disabled' : '') + '>Añadir bot</button><h3>Puntos para ganar</h3>' + seg('ot', l.opt.target, [[8, '8, corta'], [10, '10, normal'], [13, '13, larga']]) + '<h3>Casillas de la isla</h3>' + seg('os', l.size || 3, [[2, '19, pequeña'], [3, '37, mediana'], [4, '61, grande']]) + '<h3>Tiempo por turno</h3>' + seg('oc', l.opt.timer, [[0, 'Sin límite'], [60, '60 s'], [90, '90 s']]) + '<button class="btn go wide" data-a="start" ' + (l.seats.length < 2 ? 'disabled' : '') + '>Empezar</button>' : '') + '<button class="btn wide" data-a="help">' + icon('rollo') + 'Cómo se juega</button><div style="text-align:center"><button class="lnk" data-a="quit">Salir</button></div></div><div id="veil">' + (U.sheet ? wrap(sheetHTML(U.sheet)) : '') + '</div>'; cache = {};
 }
 const link = () => (window.VB_URL || location.href.split('#')[0]) + '#' + T.code;
 const slideHTML = x => pic(x[0]) + '<span><b>' + x[1] + '</b><small>' + x[2] + '</small></span>';
@@ -356,18 +401,21 @@ setInterval(() => { slide++; const e = $('sld'); if (e) e.innerHTML = slideHTML(
 function lobbyTV() {
   const q = qrcode(0, 'M'); q.addData(link()); q.make(); const n = q.getModuleCount(); let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += 'M' + x + ' ' + y + 'h1v1h-1z';
   const st = { ok: '', wait: 'Conectando…', off: 'Sin internet. Reintentando…', taken: 'Ese código está ocupado. Recarga la página.', nortc: 'El navegador de esta tele no permite la conexión. Usa un ordenador por HDMI o envía la pantalla.' }[U.net || 'wait'];
-  const sl = SLIDES[slide % SLIDES.length]; app.innerHTML = scene() + '<div class="lobby"><div class="qr"><svg viewBox="-1 -1 ' + (n + 2) + ' ' + (n + 2) + '" shape-rendering="crispEdges"><path d="' + d + '" fill="#1a1512"/></svg><b>' + T.code + '</b></div><div class="rt">' + logo() + '<p>Apunta con la cámara del móvil para entrar.' + (st ? ' <strong style="color:var(--gold)">' + st + '</strong>' : '') + '</p><div class="st">' + [0, 1, 2, 3, 4, 5].map(i => { const x = T.seats[i]; return x ? '<div>' + pic('i_sold' + x.color) + esc(x.name) + '</div>' : '<div class="e">Sitio libre</div>'; }).join('') + '</div><p>' + (T.seats.length < 2 ? 'Hacen falta al menos 2.' : 'El primero en entrar da la salida desde su móvil.') + '</p><div class="sld" id="sld">' + slideHTML(sl) + '</div></div></div>'; cache = {};
+  const sl = SLIDES[slide % SLIDES.length]; app.innerHTML = scene() + '<div class="lobby"><div class="qr"><svg viewBox="-1 -1 ' + (n + 2) + ' ' + (n + 2) + '" shape-rendering="crispEdges"><path d="' + d + '" fill="#1a1512"/></svg><b>' + T.code + '</b></div><div class="rt">' + logo() + '<p>Apunta con la cámara del móvil para entrar.' + (st ? ' <strong style="color:var(--gold)">' + st + '</strong>' : '') + '</p><div class="st">' + [0, 1, 2, 3, 4, 5].map(i => { const x = T.seats[i]; return x ? '<div>' + pic('i_sold' + x.color) + esc(x.name) + '</div>' : '<div class="e">Sitio libre</div>'; }).join('') + '</div><p>' + (T.seats.length < 2 ? 'Hacen falta al menos 2.' : 'El primero en entrar da la salida desde su móvil.') + ' Isla de ' + { 2: 19, 3: 37, 4: 61 }[U.lob.size] + ' casillas, gana quien llegue a ' + T.opt.target + '.</p><div class="sld" id="sld">' + slideHTML(sl) + '</div></div></div>'; cache = {};
 }
 function paintTV() {
-  const v = U.v; if (v.phase === 'over' && !pop && !queue.length) return finish();
-  if (!$('pcs')) { cache = {}; boardKey = ''; app.innerHTML = '<div class="tvg">' + MAP + '<div class="who" id="who"></div></div><div class="side"><div class="rnd" id="rnd"></div><div id="pls"></div><div class="lg" id="lg"></div><div class="ft" id="ft"></div></div><div id="pop" class="pop"></div></div>'; }
-  board(); const c = v.players[v.cur];
-  put('who', sw(c.color) + (v.phase === 'setup' ? esc(c.name) + ' elige sitio' : 'Turno de ' + esc(c.name)) + '<span id="clk"></span>');
-  put('rnd', v.phase === 'setup' ? pic('e_levas', 'ban') + '<div><h2>Fundación</h2><p>Cada casa coloca dos aldeas. La primera es su capital.</p></div>' : v.event ? pic('e_' + v.event, 'ban') + '<div><h2>' + EVENTS[v.event].n + '</h2><p>' + EVENTS[v.event].d + '</p></div>' : pic('e_humildes', 'ban') + '<div><h2>Primera ronda</h2><p>Los ataques empiezan en la ronda ' + (TRUCE_ROUNDS + 1) + '.</p></div>');
-  put('pls', v.order.map(i => { const p = v.players[i]; return '<div class="pl ' + (v.cur === i ? 'cur ' : '') + (p.on ? '' : 'off') + '" style="--c:' + PCOL[p.color].c + '">' + pic('i_sold' + p.color, 'em') + '<div><b>' + esc(p.name) + '</b><small>' + icon('madera') + p.nHand + icon('carta') + p.nCards + icon('tropa') + p.troops + (v.titles.guerra === i ? ' ' + icon('espadas') : '') + (v.titles.calzada === i ? ' ' + icon('camino') : '') + '</small></div><div class="p">' + p.pts + '</div></div>'; }).join(''));
-  put('lg', v.log.slice(-7).reverse().map(l => '<p>' + esc(l.t) + '</p>').join(''));
-  put('ft', '<span>' + (v.round ? 'Ronda ' + v.round + ', ' : '') + 'gana a ' + v.target + '</span><span>' + (U.net === 'ok' ? 'Mesa ' + T.code : 'Reconectando…') + '</span><button data-a="son">Sonido ' + (snd.on ? 'sí' : 'no') + '</button>');
+  const R = U.v; if (R.phase === 'over' && !busy() && !queue.length) return finish();
+  if (!$('pcs')) { watch(); cache = {}; boardKey = ''; app.innerHTML = '<div class="tvg">' + MAP + '<div class="col l" id="cl"></div><div class="col r" id="cr"></div><div class="who" id="who"></div><div class="rnd" id="rnd"></div><div class="lg" id="lg"></div><div class="ft" id="ft"></div><div id="ofr"></div></div></div><div id="pop" class="pop"></div>' + OVER + '</div>'; }
+  board(); const v = bv(), c = v.players[v.cur], half = Math.ceil(v.order.length / 2);
+  put('who', '<i style="background:' + PCOL[c.color].c + '"></i>' + (v.phase === 'setup' ? esc(c.name) + ' elige sitio' : 'Turno de ' + esc(c.name)) + '<span id="clk"></span>');
+  put('rnd', v.phase === 'setup' ? pic('e_levas', 'ban') + '<div><h2>Fundación</h2><p>Dos aldeas por casa. La primera es la capital.</p></div>' : v.event ? pic('e_' + v.event, 'ban') + '<div><h2>' + EVENTS[v.event].n + '</h2><p>' + EVENTS[v.event].d + '</p></div>' : pic('e_humildes', 'ban') + '<div><h2>Primera ronda</h2><p>Los ataques empiezan en la ronda ' + (TRUCE_ROUNDS + 1) + '.</p></div>');
+  const plate = i => { const p = v.players[i], n = R.players[i], st = (k, x, on) => '<span class="' + (on ? 'on' : '') + '">' + icon(k) + '<b>' + x + '</b></span>'; return '<div id="pl' + i + '" class="pl ' + (v.cur === i && v.phase !== 'over' ? 'cur ' : '') + (n.on ? '' : 'off') + '" style="--c:' + PCOL[p.color].c + '"><div class="em">' + pic('i_sold' + p.color) + '</div><div class="nm"' + (p.name.length > 7 ? ' style="font-size:' + Math.max(1, 11.6 / p.name.length).toFixed(2) + 'rem"' : '') + '>' + esc(p.name) + (n.on ? '' : ' <small>(sin conexión)</small>') + '</div><div class="vp">' + icon('punto') + '<b>' + p.pts + '</b></div><div class="st5">' + st('madera', p.nHand) + st('carta', p.nCards) + st('tropa', p.troops) + st('camino', p.road, v.titles.calzada === i) + st('espadas', p.wins, v.titles.guerra === i) + '</div></div>'; };
+  put('cl', v.order.slice(0, half).map(plate).join('')); put('cr', v.order.slice(half).map(plate).join(''));
+  put('lg', v.log.slice(-3).reverse().map(l => '<p' + (l.p !== null && l.p !== undefined ? ' style="--c:' + PCOL[v.players[l.p].color].c + '" class="c"' : '') + '>' + esc(l.t) + '</p>').join(''));
+  put('ft', '<span>' + (v.round ? 'Ronda ' + v.round + ' · ' : '') + v.target + ' puntos</span><span>' + (U.net === 'ok' ? 'Mesa ' + T.code : 'Reconectando…') + '</span><button data-a="son">' + (snd.on ? 'Sonido' : 'Sin sonido') + '</button>');
+  const t = R.trade; put('ofr', t ? '<div class="of" style="--c:' + PCOL[R.players[t.p].color].c + '">' + pic('i_sold' + R.players[t.p].color, 'sol') + '<div><b>' + esc(R.players[t.p].name) + ' ofrece un trato</b><p>Da ' + show2(t.give) + ' <em>' + icon('trato') + '</em> Pide ' + show2(t.want) + '</p><div class="rs">' + R.players.map((q, i) => (i === t.p ? '' : '<span class="' + (t.ans[i] === undefined ? '' : t.ans[i] ? 'si' : 'no') + '" style="--c:' + PCOL[q.color].c + '">' + esc(q.name) + (t.ans[i] === undefined ? '…' : icon(t.ans[i] ? 'ok' : 'x')) + '</span>')).join('') + '</div></div></div>' : '');
 }
+const show2 = o => RES.filter(r => o[r]).map(r => '<strong>' + o[r] + '</strong>' + icon(r)).join(' ');
 function finish() {
   const v = U.v, L = v.players.map((_, i) => i).sort((a, b) => (b === v.winner) - (a === v.winner) || points(v, b, true).total - points(v, a, true).total);
   const boss = U.role === 'solo' || (U.role === 'pad' && U.lob && U.lob.me === U.lob.seats.findIndex(x => !x.bot));
@@ -381,14 +429,14 @@ function pickTarget(from) {
   choose({ ask: 'Elige a quién atacas', verts: vs, hexes: hx, ok: 'Atacar aquí', on: k => k[0] === 'h' ? fight(from, null, true) : fight(from, +k.slice(1)) });
 }
 const CMD = {
-  close: () => { U.sheet = null; }, s: k => { U.sheet = k === 'trade' ? { k, tab: 'j', give: {}, want: {}, g: null, w: null } : { k }; }, mine: () => { U.sheet = { k: 'mine', keep: 1 }; }, menu: () => { U.sheet = { k: 'menu', keep: 1 }; }, event: () => { U.sheet = { k: 'event', keep: 1 }; }, help: c => { U.sheet = { k: 'help', c: c || 'meta', keep: 1 }; if (U.scr === 'home') { $('veil').innerHTML = wrap(sheetHTML(U.sheet)); return 1; } },
+  close: () => { U.sheet = null; }, noturn: () => { toast(myTurn() ? 'Primero tira los dados.' : 'Todavía no es tu turno.'); }, s: k => { U.sheet = k === 'trade' ? { k, tab: 'j', give: {}, want: {}, g: null, w: null } : { k }; }, mine: () => { U.sheet = { k: 'mine', keep: 1 }; }, menu: () => { U.sheet = { k: 'menu', keep: 1 }; }, event: () => { U.sheet = { k: 'event', keep: 1 }; }, help: c => { U.sheet = { k: 'help', c: c || 'meta', keep: 1 }; if (U.scr === 'home') { $('veil').innerHTML = wrap(sheetHTML(U.sheet)); return 1; } },
   chap: c => { U.sheet.c = c; if (U.scr === 'home') $('veil').innerHTML = wrap(sheetHTML(U.sheet)); else paint(); const q = document.querySelector('.sheet'); if (q) q.scrollTop = 0; const o = document.querySelector('.chap .on'); if (o && o.parentNode.scrollTo) o.parentNode.scrollTo(o.offsetLeft - 60, 0); return 1; }, hm: k => { U.home = k; home(); return 1; },
   tipok: k => { U.tips.push(k); ls.set('vb-tips', U.tips.join(',')); }, tiprule: (k, c) => { CMD.tipok(k); CMD.help(c); },
   rival: i => { U.sheet = { k: 'rival', i: +i, keep: 1 }; },
-  nb: n => { U.nb = +n; home(); return 1; }, len: n => { U.len = +n; home(); return 1; }, solonew: () => { solo(); return 1; }, soloold: () => { solo(saved('solo')); return 1; }, tvnew: () => { table(); return 1; }, tvold: () => { table(saved('tv')); return 1; },
+  nb: n => { U.nb = +n; home(); return 1; }, len: n => { U.len = +n; home(); return 1; }, sz: n => { U.size = +n; home(); return 1; }, os: n => { N.send({ t: 'opt', size: +n }); }, solonew: () => { solo(); return 1; }, soloold: () => { solo(saved('solo')); return 1; }, tvnew: () => { table(); return 1; }, tvold: () => { table(saved('tv')); return 1; },
   quit: () => { quit(); return 1; }, seat: i => { join(+i); return 1; },
   roll: () => { send({ t: 'roll' }); }, end: () => { U.sheet = null; send({ t: 'end' }); },
-  fit: () => { vb = null; }, nopick: () => { U.pick = null; vb = null; }, okpick: () => { const p = U.pick; if (!p || !p.sel) return; const k = p.sel; U.pick = null; vb = null; p.on(k); },
+  fit: () => { U.all = vb ? U.all : !U.all; vb = null; }, nopick: () => { U.pick = null; vb = null; }, okpick: () => { const p = U.pick; if (!p || !p.sel) return; const k = p.sel; U.pick = null; vb = null; p.on(k); },
   b: k => { if (k === 'carta') { U.sheet = { k: 'cards' }; send({ t: 'build', k }); return; } const sp = spots(k), e = k === 'camino'; const o = { ask: k === 'camino' ? 'Elige un tramo' : k === 'tropa' ? '¿Dónde reclutas?' : 'Elige el sitio', ok: k === 'tropa' ? 'Reclutar aquí' : 'Construir aquí', on: x => send({ t: 'build', k, at: +x.slice(1) }) }; o[e ? 'edges' : 'verts'] = sp; if (sp.length === 1) o.pre = (e ? 'e' : 'v') + sp[0]; choose(o); if (o.pre) { U.pick.sel = o.pre; } },
   sa: k => { const at = U.sheet.v; U.sheet = null; send({ t: 'build', k, at }); },
   atk: () => { const a = attackers(U.v, me()); if (a.length === 1) pickTarget(a[0]); else choose({ ask: '¿Desde dónde atacas?', verts: a, ok: 'Desde aquí', on: k => pickTarget(+k.slice(1)) }); },
@@ -416,8 +464,9 @@ const CMD = {
 };
 app.addEventListener('click', e => {
   wake(); if (window.VB_AWAKE) awake();
-  if (pop && U.role === 'solo' && !e.target.closest('#act,#top')) { nextPop(); return; }
-  const pk = e.target.closest('[data-pick]'); if (pk) { if (moved || !U.pick) return; U.pick.sel = pk.getAttribute('data-pick'); buzz(15); paint(); return; }
+  if (U.role === 'solo' && running) { show.skip(); if (!e.target.closest('#act,#top,.sheet')) return; }
+  const pk = e.target.closest('[data-pick]'); if (pk) { if (moved || !U.pick) return; const k = pk.getAttribute('data-pick'), sc = $('world').getBoundingClientRect().width / world(U.v)[0]; U.pick.sel = k; buzz(15);
+    if (sc < 33) { const i = +k.slice(1), g = G(U.v), q = k[0] === 'v' ? vpos(U.v, i) : k[0] === 'h' ? hpos(U.v, i) : vpos(U.v, g.edges[i].a); vb = [q.x - 3.2, q.y - 3.2, 6.4, 6.4]; } paint(); return; }
   const st = e.target.closest('[data-s]'); if (st && U.v && U.v.me >= 0) { if (moved || U.pick) return; U.sheet = { k: 'set', v: +st.getAttribute('data-s') }; paint(); return; }
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.getAttribute('data-a'); if (!a) return; const x = a.split(':'), fn = CMD[x[0]]; if (!fn) return;
   if (U.scr === 'home' && a === 'close') { U.sheet = null; $('veil').innerHTML = ''; return; }
@@ -427,7 +476,7 @@ app.addEventListener('click', e => {
 let moved = false;
 function mapGestures(el) {
   const pt = {}; let st = null, raf = 0;
-  const box = () => { const r = el.getBoundingClientRect(), b = vb || mapBox(U.v), s = Math.min(r.width / b[2], r.height / b[3]), w = r.width / s, h = r.height / s; return [b[0] + b[2] / 2 - w / 2, b[1] + b[3] / 2 - h / 2, w, h]; };
+  const box = () => { const r = el.getBoundingClientRect(), b = vb || base(), s = Math.min(r.width / b[2], r.height / b[3]), w = r.width / s, h = r.height / s; return [b[0] + b[2] / 2 - w / 2, b[1] + b[3] / 2 - h / 2, w, h]; };
   const start = () => { st = { vb: box(), p: Object.keys(pt).map(i => pt[i].slice()) }; };
   const draw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; layout(); }); };
   const clamp = () => { const B = mapBox(U.v); let cx = vb[0] + vb[2] / 2, cy = vb[1] + vb[3] / 2; const d = Math.hypot(cx / (B[2] * .42), cy / (B[3] * .4)); if (d > 1) { cx /= d; cy /= d; } vb[0] = cx - vb[2] / 2; vb[1] = cy - vb[3] / 2; };
@@ -444,7 +493,7 @@ function mapGestures(el) {
   let wt = 0; el.addEventListener('wheel', e => { e.preventDefault(); const b = box(), w = lim(b[2] * (e.deltaY > 0 ? 1.12 : .89)), h = w * b[3] / b[2], r = el.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height; vb = [b[0] + (b[2] - w) * fx, b[1] + (b[3] - h) * fy, w, h]; clamp(); moving = true; draw(); clearTimeout(wt); wt = setTimeout(() => { moving = false; layout(); }, 180); }, { passive: false });
 }
 setInterval(() => { const c = $('clk'); if (c && T && T.dl && U.v && U.v.phase !== 'over') c.textContent = '  ' + Math.max(0, Math.ceil((T.dl - Date.now()) / 1000)) + ' s'; else if (c) c.textContent = ''; }, 500);
-window.VB = { U, table: () => T, queue: () => queue.length + (pop ? 1 : 0), send, hint: i => botAct(T.g, i) };
+window.VB = { U, table: () => T, queue: () => queue.length + (pop || running ? 1 : 0), show, send, hint: i => botAct(T.g, i) };
 cssArt(); (document.fonts && document.fonts.load ? Promise.all([document.fonts.load('800 33px "Alegreya Sans"', '8'), document.fonts.load('700 40px "Grenze Gotisch"', 'V')]) : Promise.resolve()).catch(() => {}).then(() => { if (U.v && $('ter')) paintTerrain($('ter'), U.v); });
 home();
 const hot = window.claude && window.claude.hot;

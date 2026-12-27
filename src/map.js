@@ -34,19 +34,25 @@ const f = n => n.toFixed(3);
 export const pj = p => ({ x: p.x, y: p.y * K });
 export const vpos = (s, v) => pj(G(s).verts[v]);
 export const hpos = (s, h) => pj(G(s).hexes[h]);
-const SIZE = { 2: [1304 / 110, 1092 / 110], 3: [1685 / 110, 1362 / 110] }; // tamaño de la isla en unidades
+const SIZE = { 2: [1304 / 110, 1092 / 110], 3: [1685 / 110, 1362 / 110], 4: [2066 / 110, 1632 / 110] }; // tamaño de la isla en unidades
+export function portPos(s, q) { const g = G(s), e = g.edges[q.e], a = pj(g.verts[e.a]), b = pj(g.verts[e.b]), h = pj(g.hexes[e.h[0]]), x = (a.x + b.x) / 2, y = (a.y + b.y) / 2, L = Math.hypot(x - h.x, y - h.y) || 1, nx = (x - h.x) / L, ny = (y - h.y) / L; return { a, b, r: q.r, nx, ny, x: x + nx * .82, y: y + ny * .74 }; }
 export function world(s) { return SIZE[s.R]; }
-export function mapBox(s) { const w = Math.sqrt(3) * (2 * s.R + 1) + .8, h = (3 * s.R + 2) * K + 1.5; return [-w / 2, -h / 2 - .12, w, h]; }
+export function mapBox(s) { const w = Math.sqrt(3) * (2 * s.R + 1) + 1.9, h = (3 * s.R + 2) * K + 2.3; return [-w / 2, -h / 2 - .1, w, h]; }
 
 // Terreno: se compone una sola vez en un lienzo
 export async function paintTerrain(cv, s) {
-  const g = G(s), W = world(s), px = Math.round(Math.min(2300, Math.max(1500, window.innerWidth * (window.devicePixelRatio || 1) * 1.6)) / W[0]);
-  const names = ['isla' + s.R, 'ficha'].concat(s.hexes.map((h, i) => 't_' + h.t + (h.t === 'guarida' ? 0 : (i * 7 + 1) % 3)));
+  const g = G(s), W = world(s), px = Math.round(Math.min(s.R === 4 ? 2700 : 2300, Math.max(1500, window.innerWidth * (window.devicePixelRatio || 1) * 1.6)) / W[0]);
+  const PT = (s.ports || []).map(q => portPos(s, q)), names = ['isla' + s.R, 'ficha', 'a_barco'].concat(s.ports ? ['i_madera', 'i_piedra', 'i_trigo', 'i_hierro', 'i_mana'] : []).concat(s.hexes.map((h, i) => 't_' + h.t + (h.t === 'guarida' ? 0 : (i * 7 + 1) % 3)));
   const im = {}; (await preload(names)).forEach((m, i) => { im[names[i]] = m; });
   cv.width = Math.round(W[0] * px); cv.height = Math.round(W[1] * px); const c = cv.getContext('2d'); c.imageSmoothingQuality = 'high'; c.scale(px, px); c.translate(W[0] / 2, W[1] / 2);
   c.drawImage(im[names[0]], -W[0] / 2, -W[1] / 2, W[0], W[1]);
   c.fillStyle = 'rgba(60,36,14,.38)'; g.hexes.forEach(h => { c.beginPath(); h.v.forEach((v, i) => { const V = g.verts[v]; c[i ? 'lineTo' : 'moveTo'](V.x + .05, V.y * K + .13); }); c.fill(); });
-  g.hexes.forEach((h, i) => c.drawImage(im[names[i + 2]], h.x - 1, h.y * K - .13 * H - 1.25, 2, 2.5));
+  g.hexes.forEach((h, i) => c.drawImage(im['t_' + s.hexes[i].t + (s.hexes[i].t === 'guarida' ? 0 : (i * 7 + 1) % 3)], h.x - 1, h.y * K - .13 * H - 1.25, 2, 2.5));
+  // Puertos: muelles, barco y cartel con el cambio
+  PT.forEach(q => { [q.a, q.b].forEach(v => { const dx = q.x - v.x, dy = q.y - v.y, L = Math.hypot(dx, dy), x0 = v.x + dx * .08, y0 = v.y + dy * .08, k = .74; c.lineCap = 'butt'; c.strokeStyle = 'rgba(8,30,50,.35)'; c.lineWidth = .15; c.beginPath(); c.moveTo(x0 + .03, y0 + .06); c.lineTo(x0 + dx * k + .03, y0 + dy * k + .06); c.stroke(); c.strokeStyle = '#5b3218'; c.lineWidth = .14; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0 + dx * k, y0 + dy * k); c.stroke(); c.strokeStyle = '#b5793f'; c.lineWidth = .11; c.setLineDash([.075, .02]); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0 + dx * k, y0 + dy * k); c.stroke(); c.setLineDash([]); }); });
+  PT.forEach(q => { const f = q.x < 0; c.save(); c.translate(q.x + q.nx * .16, q.y + q.ny * .12 - .16); if (f) c.scale(-1, 1); c.drawImage(im.a_barco, -.56, -.62, 1.12, 1.12); c.restore(); });
+  PT.forEach(q => { const x = q.x + q.nx * .16, y = q.y + q.ny * .12 + .3, w = q.r ? .74 : .5, h = .3; c.fillStyle = '#3a1a10'; c.strokeStyle = '#f0b440'; c.lineWidth = .035; c.beginPath(); c.moveTo(x - w / 2 + .1, y - h / 2); c.arcTo(x + w / 2, y - h / 2, x + w / 2, y + h / 2, .12); c.arcTo(x + w / 2, y + h / 2, x - w / 2, y + h / 2, .12); c.arcTo(x - w / 2, y + h / 2, x - w / 2, y - h / 2, .12); c.arcTo(x - w / 2, y - h / 2, x + w / 2, y - h / 2, .12); c.closePath(); c.fill(); c.stroke();
+    c.save(); c.translate(x + (q.r ? .16 : 0), y); c.scale(.01, .01); c.font = '800 23px "Alegreya Sans",sans-serif'; c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText(q.r ? '2:1' : '3:1', 0, 8); c.restore(); if (q.r) c.drawImage(im['i_' + q.r], x - .39, y - .22, .42, .42); });
   g.hexes.forEach((h, i) => {
     const n = s.hexes[i].n; if (!n) return; const hot = n === 6 || n === 8, p = 6 - Math.abs(7 - n), x = h.x, y = (h.y + .36) * K;
     c.drawImage(im.ficha, x - .4, y - .03 * H - .4, .8, .8); c.fillStyle = hot ? '#c3142d' : '#2a1a10'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
