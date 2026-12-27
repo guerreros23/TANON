@@ -1760,7 +1760,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
   }
 
   // src/relay.js
-  var BROKERS = () => window.VB_RELAYS || ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt", "wss://test.mosquitto.org:8081/mqtt"];
+  var BROKERS = () => window.VB_RELAYS || ["wss://public:public@public.cloud.shiftr.io/mqtt", "wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt", "wss://test.mosquitto.org:8081/mqtt"];
   var enc = new TextEncoder();
   var dec = new TextDecoder();
   var str = (s) => {
@@ -1802,6 +1802,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     };
   }
   function mqtt(url2, topic, on) {
+    const au = url2.match(/\/\/([^:@/]+):([^@/]+)@/), addr = au ? url2.replace(au[1] + ":" + au[2] + "@", "") : url2;
     let ws, up = false, dead = false, buf = new Uint8Array(0), iv = 0, tm = 0;
     const end = () => {
       if (dead) return;
@@ -1815,7 +1816,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       on.close();
     };
     try {
-      ws = new WebSocket(url2, "mqtt");
+      ws = new WebSocket(addr, "mqtt");
     } catch (e) {
       setTimeout(end, 0);
       return { send() {
@@ -1829,7 +1830,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     const put2 = (p) => {
       if (ws.readyState === 1) ws.send(p);
     };
-    ws.onopen = () => put2(packet(16, str("MQTT").concat([4, 2, 0, 60], str("tn" + Math.random().toString(36).slice(2, 14)))));
+    ws.onopen = () => put2(packet(16, str("MQTT").concat([4, au ? 194 : 2, 0, 60], str("tn" + Math.random().toString(36).slice(2, 14)), au ? str(au[1]).concat(str(au[2])) : [])));
     ws.onclose = end;
     ws.onerror = end;
     ws.onmessage = (e) => {

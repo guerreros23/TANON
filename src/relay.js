@@ -1,6 +1,6 @@
 // Camino de reserva: cliente MQTT mínimo sobre WebSocket, para móviles que no pueden hablar directamente con la tele.
-// Usa servidores públicos gratuitos. Lo que viaja va cifrado con una clave sacada del código de la mesa.
-export const BROKERS = () => window.VB_RELAYS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+// Usa servidores públicos gratuitos (el usuario "public" es el de acceso libre del propio servicio). Lo que viaja va cifrado con una clave sacada del código de la mesa.
+export const BROKERS = () => window.VB_RELAYS || ['wss://public:public@public.cloud.shiftr.io/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 const enc = new TextEncoder(), dec = new TextDecoder();
 const str = s => { const b = enc.encode(s); return [b.length >> 8, b.length & 255].concat(Array.from(b)); };
 function packet(type, head, body) {
@@ -16,12 +16,13 @@ export async function secrets(code) {
 }
 // Conexión con un servidor. on: { open(), msg(bytes), close() }
 export function mqtt(url, topic, on) {
+  const au = url.match(/\/\/([^:@/]+):([^@/]+)@/), addr = au ? url.replace(au[1] + ':' + au[2] + '@', '') : url;
   let ws, up = false, dead = false, buf = new Uint8Array(0), iv = 0, tm = 0;
   const end = () => { if (dead) return; dead = true; clearInterval(iv); clearTimeout(tm); try { ws.close(); } catch (e) {} on.close(); };
-  try { ws = new WebSocket(url, 'mqtt'); } catch (e) { setTimeout(end, 0); return { send() {}, close() {}, up: () => false }; }
+  try { ws = new WebSocket(addr, 'mqtt'); } catch (e) { setTimeout(end, 0); return { send() {}, close() {}, up: () => false }; }
   ws.binaryType = 'arraybuffer'; tm = setTimeout(() => { if (!up) end(); }, 9000);
   const put = p => { if (ws.readyState === 1) ws.send(p); };
-  ws.onopen = () => put(packet(0x10, str('MQTT').concat([4, 2, 0, 60], str('tn' + Math.random().toString(36).slice(2, 14)))));
+  ws.onopen = () => put(packet(0x10, str('MQTT').concat([4, au ? 0xC2 : 2, 0, 60], str('tn' + Math.random().toString(36).slice(2, 14)), au ? str(au[1]).concat(str(au[2])) : [])));
   ws.onclose = end; ws.onerror = end;
   ws.onmessage = e => {
     const a = new Uint8Array(e.data), j = new Uint8Array(buf.length + a.length); j.set(buf); j.set(a, buf.length); buf = j;
