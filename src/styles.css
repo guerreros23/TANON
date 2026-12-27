@@ -1,6 +1,6 @@
 :root{color-scheme:dark;--lead:#150d09;--bone:#fbf0d8;--ink:#33200f;--dim:#d3bfa0;--gold:#ffcb5c;--red:#c4252f;--disp:"Grenze Gotisch",Georgia,serif;--body:"Alegreya Sans","Trebuchet MS",sans-serif}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;margin:0}
+html,body{height:100%;margin:0;overscroll-behavior:none}
 body{background:#123c4e;color:var(--bone);font:500 17px/1.35 var(--body);font-variant-numeric:lining-nums;font-feature-settings:'lnum';overflow:hidden;-webkit-user-select:none;user-select:none}
 button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation}img{-webkit-user-drag:none}
 button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
@@ -23,7 +23,7 @@ input[type=text]{width:100%;min-height:54px;border:13px solid transparent;border
 @keyframes drift{from{transform:translateX(-600px)}to{transform:translateX(calc(100vw + 100px))}}
 .home{position:absolute;left:0;top:0;right:0;bottom:0}.home main{position:relative;height:100%;overflow:auto;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:max(5vh,20px) 20px max(4vh,20px)}
 .logo{font-size:84px;letter-spacing:.03em;line-height:.95;filter:drop-shadow(0 3px 0 #3a1408) drop-shadow(0 6px 12px rgba(40,10,0,.6))}.logo span{background:linear-gradient(#fff6cf 18%,#ffcf57 48%,#c97a1c 62%,#ffd978 88%);-webkit-background-clip:text;background-clip:text;color:transparent;padding:0 .08em .08em}
-.menu{width:100%;max-width:400px}.menu .btn{margin-bottom:9px}.menu label{display:block;font-weight:800;margin:4px 0 5px;text-shadow:0 1px 3px #000}.menu form{margin:0}.menu>.lnk{display:block;margin:0 auto}.menu .dim{margin-bottom:10px;text-shadow:0 1px 3px #000}
+.menu{width:100%;max-width:400px}.menu .btn{margin-bottom:9px}.menu label{display:block;font-weight:800;margin:4px 0 5px;text-shadow:0 1px 3px #000}.menu form{margin:0}.menu>.lnk{display:block;margin:0 auto}.menu .dim{margin-bottom:10px;text-shadow:0 1px 3px #000}.menu .say{font-weight:800;font-size:1.15em;line-height:1.25;margin:0 0 14px;text-shadow:0 1px 3px #000}.say.wt{text-align:center;text-wrap:balance}
 /* mando */
 .pad{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;position:relative}
 .top,.riv,.bot,.side{background:#2c1c14 var(--wood) 0 0/512px 256px}

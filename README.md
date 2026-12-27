@@ -17,6 +17,7 @@ Todos necesitan internet, pero no hace falta que estén en la misma wifi. Tambi�
 - `src/`: el código. Las reglas están en `engine.js`, los bots en `bot.js` y las reglas ilustradas en `rules.js`. Las animaciones de la tele están en `show.js`.
 - `assets/`: las imágenes del juego.
 - `art/`: los programas que crean esas imágenes en 3D con Blender.
+- `integrar/`: un apartado listo para meter el juego dentro de otra app web, con su guía.
 
 ## Cambiar algo
 

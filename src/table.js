@@ -5,23 +5,23 @@ const BOTS = ['Aldonza', 'Berengario', 'Cunegunda', 'Drogo', 'Elvira', 'Froilán
 const KEY = 'vb-mesa';
 export function saved(kind) { try { const o = JSON.parse(localStorage.getItem(KEY + kind)); return o && o.g && o.g.phase !== 'over' && Date.now() - o.at < 3 * 864e5 ? o : null; } catch (e) { return null; } }
 
-export function makeTable(o) { // o: kind, code, change(), busy(), old
+export function makeTable(o) { // o: kind, code, change(), busy(), old, fija (código fijo de la mesa)
   const T = { code: o.code, seats: [], opt: { target: 10, timer: 0, size: 0 }, g: null, kind: o.kind, dl: 0 };
-  if (o.old) { T.code = o.old.code; T.seats = o.old.seats; T.opt = o.old.opt; T.g = o.old.g; T.seats.forEach(x => { x.on = false; x.off = Date.now(); }); }
+  if (o.old) { T.code = o.fija || o.old.code; T.seats = o.old.seats; T.opt = o.old.opt; T.g = o.old.g; T.seats.forEach(x => { x.on = false; x.off = Date.now(); }); }
   let lastAct = Date.now(), tradeAt = 0, tradeId = 0, turnKey = '';
   const save = () => { try { localStorage.setItem(KEY + o.kind, JSON.stringify({ code: T.code, seats: T.seats, opt: T.opt, g: T.g, at: Date.now() })); } catch (e) {} };
   const changed = () => { if (T.g) save(); o.change(); };
   const freeColor = () => { for (let c = 0; c < 6; c++) if (!T.seats.some(x => x.color === c)) return c; return 0; };
   T.join = (id, name, color) => {
     const old = T.seats.filter(x => x.id === id)[0];
-    if (old) { old.on = true; if (!T.g) { if (name) old.name = name; } changed(); return T.seats.indexOf(old); }
+    if (old) { old.on = true; if (!T.g) { if (name && !T.seats.some(x => x !== old && x.name === name)) old.name = name; } changed(); return T.seats.indexOf(old); }
     if (!T.g && T.seats.length >= 6) { const g = T.seats.findIndex(x => !x.on && !x.bot); if (g >= 0) T.seats.splice(g, 1); } // un sitio vacío no bloquea a nadie
     if (T.g || T.seats.length >= 6) return -1;
     let n = (name || 'Jugador').slice(0, 12), k = 2; const base = n; while (T.seats.some(x => x.name === n)) n = base.slice(0, 10) + ' ' + k++;
     if (color === undefined || T.seats.some(x => x.color === color)) color = freeColor();
     T.seats.push({ id, name: n, color, bot: false, on: true }); changed(); return T.seats.length - 1;
   };
-  T.take = (i, id) => { const x = T.seats[i]; if (!x || (x.on && !x.bot)) return -1; x.id = id; x.on = true; x.bot = false; if (T.g) T.g.players[i].bot = false; changed(); return i; };
+  T.take = (i, id) => { const x = T.seats[i]; if (x && x.id === id) return T.join(id); if (!x || (x.on && !x.bot)) return -1; x.id = id; x.on = true; x.bot = false; if (T.g) T.g.players[i].bot = false; changed(); return i; };
   T.color = (i, c) => { if (T.g || T.seats.some((x, j) => j !== i && x.color === c)) return; T.seats[i].color = c; changed(); };
   T.addBot = () => { if (T.g || T.seats.length >= 6) return; const n = BOTS.filter(b => !T.seats.some(x => x.name === b))[0]; T.seats.push({ id: 'bot' + Math.random(), name: n, color: freeColor(), bot: true, on: true }); changed(); };
   T.drop = i => { if (T.g || !T.seats[i]) return; T.seats.splice(i, 1); changed(); };

@@ -1,0 +1,92 @@
+<!-- Apartado de TANON para ControlLocal. Se pega tal cual en la página del apartado.
+     Solo hay que rellenar dos datos de la primera etiqueta:
+       data-mesa    4 letras de la A a la Z, siempre las mismas. Es el código de la mesa del local.
+       data-nombre  el nombre de quien ha entrado en la app. Si se deja vacío, el juego lo pregunta.
+     Los colores salen de las variables de la app; si alguna no existe, usa el color de al lado. -->
+<section class="tanon" data-mesa="" data-nombre="" aria-label="TANON">
+  <div class="tanon-portada">
+    <img class="tanon-fondo" src="https://guerreros23.github.io/TANON/integrar/portada.webp" alt="" width="960" height="608">
+    <div class="tanon-pie">
+      <img class="tanon-logo" src="https://guerreros23.github.io/TANON/integrar/logo.webp" alt="TANON" width="640" height="164">
+      <p>La isla se ve en la tele y cada uno juega desde su móvil. De 2 a 6 jugadores.</p>
+    </div>
+  </div>
+  <button type="button" class="tanon-boton tanon-jugar" data-tanon="jugar">Entrar a la mesa</button>
+  <div class="tanon-dos">
+    <button type="button" class="tanon-boton" data-tanon="practicar">Contra bots</button>
+    <button type="button" class="tanon-boton" data-tanon="reglas">Cómo se juega</button>
+  </div>
+  <button type="button" class="tanon-boton tanon-tele" data-tanon="tele">Abrir la mesa en esta pantalla</button>
+  <p class="tanon-aviso" role="status" hidden></p>
+</section>
+
+<style>
+.tanon { max-width: 560px; margin: 0 auto; color: var(--texto, #f1eef8); }
+.tanon *, .tanon-capa * { box-sizing: border-box; }
+.tanon-portada { position: relative; overflow: hidden; margin-bottom: 14px; border: 1px solid var(--borde, rgba(196, 181, 253, .11)); border-radius: 26px; background: var(--superficie, #1b1726); }
+.tanon-fondo { display: block; width: 100%; height: auto; }
+.tanon-pie { position: relative; margin-top: -25%; padding: 24% 18px 18px; background: linear-gradient(rgba(27, 23, 38, 0), var(--superficie, #1b1726) 58%); }
+.tanon-logo { display: block; width: 62%; max-width: 300px; height: auto; margin: -21% 0 10px -4px; }
+.tanon-pie p { margin: 0; color: var(--texto-suave, #a9a1bd); font-size: 15px; line-height: 1.4; }
+.tanon-boton { display: block; width: 100%; min-height: 54px; margin: 0 0 10px; padding: 10px 14px; border: 1px solid var(--borde, rgba(196, 181, 253, .11)); border-radius: 18px; background: var(--superficie-fuerte, #262036); color: inherit; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.tanon-boton:active { transform: scale(.985); }
+.tanon-boton:focus-visible { outline: 2px solid var(--ambar, #fcd34d); outline-offset: 2px; }
+.tanon-dos { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 10px; }
+/* En el móvil lo normal es entrar a jugar; en una pantalla grande, abrir la mesa */
+@media (max-width: 899px) {
+  .tanon-jugar { border: 0; background: var(--degradado-acento, linear-gradient(135deg, #9b7ff5 0%, #7c5cf0 45%, #5a3fd0 100%)); color: #fff; box-shadow: var(--brillo, 0 10px 26px -8px rgba(124, 92, 240, .75)), var(--reflejo, inset 0 1px 0 rgba(255, 255, 255, .22)); }
+  .tanon-tele { min-height: 44px; border: 0; background: none; color: var(--texto-suave, #a9a1bd); font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+}
+@media (min-width: 900px) {
+  .tanon { display: grid; grid-template-columns: 6fr 5fr; grid-column-gap: 24px; align-content: center; max-width: 1040px; }
+  .tanon-portada { grid-row: 1 / 6; margin: 0; }
+  .tanon-tele { border: 0; background: var(--degradado-acento, linear-gradient(135deg, #9b7ff5 0%, #7c5cf0 45%, #5a3fd0 100%)); color: #fff; box-shadow: var(--brillo, 0 10px 26px -8px rgba(124, 92, 240, .75)), var(--reflejo, inset 0 1px 0 rgba(255, 255, 255, .22)); order: -1; }
+  .tanon-aviso { order: 9; }
+}
+.tanon-aviso { margin: 4px 0 0; color: var(--ambar, #fcd34d); font-size: 14px; }
+.tanon-capa { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 2147483000; padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0); background: #1d110b; }
+.tanon-capa iframe { position: relative; display: block; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity .3s; }
+.tanon-capa.lista iframe { opacity: 1; }
+.tanon-capa p { position: absolute; top: 44%; left: 0; right: 0; margin: 0; text-align: center; color: #e9d9b8; font-weight: 700; }
+.tanon-capa.lista p { display: none; }
+.tanon-capa button { position: absolute; top: 54%; left: 50%; min-height: 44px; margin-left: -60px; width: 120px; border: 0; background: none; color: #e9d9b8; font: inherit; text-decoration: underline; }
+.tanon-capa.lista button { display: none; }
+html.tanon-abierto, html.tanon-abierto body { overflow: hidden; overscroll-behavior: none; }
+</style>
+
+<script>
+/* Va en cualquier página o en el JavaScript general de la app: no necesita que el apartado esté ya cargado */
+(function () {
+  if (window.tanonListo) return; window.tanonListo = true;
+  var JUEGO = 'https://guerreros23.github.io/TANON/', capa = null, marco = null;
+  function apartado() { return document.querySelector('.tanon'); }
+
+  // Identifica a este móvil para poder volver a su sitio en la partida. Es al azar: no dice quién eres.
+  function miId() {
+    var v = null; try { v = localStorage.getItem('tanon-id'); } catch (e) {}
+    if (!v) { v = (Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2) + Date.now().toString(36)).slice(0, 32); try { localStorage.setItem('tanon-id', v); } catch (e) {} }
+    return v;
+  }
+  function abrir(modo, sigue) {
+    var s = apartado(); if (capa || !s) return;
+    var mesa = (s.getAttribute('data-mesa') || '').toUpperCase(), aviso = s.querySelector('.tanon-aviso'), conMesa = modo === 'jugar' || modo === 'tele', falta = conMesa && !/^[A-Z]{4}$/.test(mesa), d = '#' + modo;
+    aviso.hidden = !falta; if (falta) { aviso.textContent = 'Falta poner el código de la mesa en la app.'; return; }
+    if (conMesa) d += '&mesa=' + mesa + '&nombre=' + encodeURIComponent(s.getAttribute('data-nombre') || '') + '&id=' + miId();
+    capa = document.createElement('div'); capa.className = 'tanon-capa'; capa.innerHTML = '<p>Cargando TANON…</p><button type="button">Volver</button>';
+    marco = document.createElement('iframe'); marco.title = 'TANON'; marco.allow = 'fullscreen; autoplay; screen-wake-lock'; marco.src = JUEGO + d;
+    marco.onload = function () { if (capa) { capa.classList.add('lista'); marco.focus(); } };
+    capa.appendChild(marco); capa.querySelector('button').onclick = volver;
+    document.body.appendChild(capa); document.documentElement.classList.add('tanon-abierto');
+    if (!sigue) history.pushState({ tanon: modo }, ''); // así el botón Atrás del móvil cierra el juego y no la app
+  }
+  function volver() { if (capa) history.back(); }
+  function cerrar() { if (!capa) return; document.body.removeChild(capa); capa = marco = null; document.documentElement.classList.remove('tanon-abierto'); }
+
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.tanon [data-tanon]'); if (b) abrir(b.getAttribute('data-tanon')); });
+  window.addEventListener('popstate', cerrar);
+  window.addEventListener('message', function (e) { if (marco && e.source === marco.contentWindow && e.data && e.data.tanon === 'salir') volver(); });
+  // Si la página se recarga a media partida, se vuelve a entrar sola
+  function retomar() { if (history.state && history.state.tanon) abrir(history.state.tanon, true); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', retomar); else retomar();
+})();
+</script>

@@ -15,6 +15,16 @@ const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 const $ = id => document.getElementById(id);
 let uid = ls.get('vb-id'); if (!uid) { uid = Math.random().toString(36).slice(2) + Date.now().toString(36); ls.set('vb-id', uid); }
+/* Enlaces directos: otra app, o un favorito de la tele, abre el juego ya colocado (ver integrar/LEEME.md)
+   #jugar&mesa=ABCD&nombre=Ana&id=…   #tele&mesa=ABCD   #practicar   #reglas   #menu */
+const GO = (() => {
+  const p = location.hash.slice(1).split('&'), o = { go: p[0] }; if (DEMO || ['jugar', 'tele', 'practicar', 'reglas', 'menu'].indexOf(o.go) < 0) return null;
+  p.slice(1).forEach(x => { const i = x.indexOf('='); try { if (i > 0) o[x.slice(0, i)] = decodeURIComponent(x.slice(i + 1)); } catch (e) {} });
+  const n = (o.nombre || '').trim().replace(/\s+/g, ' '); o.nombre = n.length > 12 ? n.split(' ')[0].slice(0, 12) : n;
+  o.mesa = /^[A-Za-z]{4}$/.test(o.mesa || '') ? o.mesa.toUpperCase() : ''; return o;
+})();
+const APP = !!GO && window.parent !== window, leave = () => { try { window.parent.postMessage({ tanon: 'salir' }, '*'); } catch (e) {} };
+if (GO && /^[\w-]{12,50}$/.test(GO.id || '')) uid = 'a-' + GO.id;
 
 const U = { scr: 'home', role: null, v: null, lob: null, sheet: null, pick: null, err: '', net: null, fast: ls.get('vb-rap') === '1', nb: 3, len: 10, size: 0, bv: null, all: false };
 let T = null, N = null, conns = [], lastFx = 0, queue = [], pop = null, popT = 0, rises = [], flash = null, slide = 0, cache = {}, prevHand = null, delta = {}, vb = null, boardKey = '', toastT = 0;
@@ -65,14 +75,17 @@ const mist = n => Array.from({ length: n }, (_, i) => '<img class="mist m' + i +
 const logo = t => '<h1 class="logo"><span>' + (t || 'TANON') + '</span></h1>';
 const scene = () => '<div class="hero" style="background-image:url(' + art(window.innerWidth > window.innerHeight ? 'hero_h' : 'hero_v') + ')"></div><div class="mists">' + mist(4) + '</div>';
 function home() {
-  const so = saved('solo'), tv = !DEMO && saved('tv'), code = (location.hash.match(/^#([A-Za-z]{4})$/) || [])[1], wide = window.innerWidth > 900, H = U.home || (code ? 'join' : 'main');
-  const bt = (a, t, c, id) => '<button class="btn wide ' + (c || '') + '" data-a="' + a + '"' + (id ? ' id="' + id + '"' : '') + '>' + t + '</button>', back = '<button class="lnk" data-a="hm:main">Volver</button>';
+  const so = saved('solo'), tv = !DEMO && saved('tv'), code = GO ? GO.mesa : (location.hash.match(/^#([A-Za-z]{4})$/) || [])[1], wide = window.innerWidth > 900, H = U.home || (code && !GO ? 'join' : 'main');
+  const bt = (a, t, c, id) => '<button class="btn wide ' + (c || '') + '" data-a="' + a + '"' + (id ? ' id="' + id + '"' : '') + '>' + t + '</button>', back = '<button class="lnk" data-a="' + (APP && GO.go !== 'menu' ? 'leave' : 'hm:main') + '">Volver</button>';
   let h = '';
   if (H === 'main') {
     if (DEMO) h += (so ? bt('soloold', 'Seguir mi partida, ronda ' + so.g.round, 'go') : '') + bt('hm:solo', so ? 'Partida nueva' : 'Jugar', so ? '' : 'go');
     else h += (tv ? bt('tvold', 'Seguir la mesa ' + esc(tv.code)) : '') + (wide ? bt('tvnew', 'Abrir mesa en esta pantalla', 'go', 'tvb') + bt('hm:join', 'Entrar con un código') : bt('hm:join', 'Entrar en una mesa', 'go') + bt('tvnew', 'Abrir mesa en esta pantalla')) + bt('hm:solo', 'Practicar contra bots');
-    h += bt('help', icon('rollo') + 'Cómo se juega');
+    h += bt('help', icon('rollo') + 'Cómo se juega') + (APP ? '<button class="lnk" data-a="leave">Volver a la app</button>' : '');
   }
+  if (H === 'tele') h = '<p class="say">Hay una partida a medias' + (tv ? ', en la ronda ' + Math.max(1, tv.g.round) : '') + '.</p>' + bt('tvold', 'Seguir la partida', 'go', 'tvb') + bt('tvnew', 'Mesa nueva') + back;
+  if (H === 'park') h = U.park.k === 'cede' ? '<p class="say">La mesa se ha abierto en otra pantalla.</p>' + bt('tvforce', 'Traerla otra vez aquí', 'go', 'tvb') + back
+    : '<p class="say">Ya hay una mesa abierta en otra pantalla' + (U.park.r ? ', con la partida en marcha' : '') + '.</p>' + bt('enter', 'Entrar a jugar', 'go', 'tvb') + bt('tvforce', 'Cerrar aquella y abrir aquí') + back;
   if (H === 'join') h = '<form id="fj"><label for="nom">Tu nombre</label><input type="text" id="nom" maxlength="12" autocomplete="off" value="' + esc(ls.get('vb-nom') || '') + '"><label for="cod">Código de la tele</label><input type="text" id="cod" class="cd" maxlength="4" autocomplete="off" autocapitalize="characters" value="' + esc((code || '').toUpperCase()) + '"><div class="err" role="alert">' + esc(U.err) + '</div><button class="btn go wide">Entrar</button></form>' + back;
   if (H === 'solo') h = '<label>Rivales</label>' + seg('nb', U.nb, [[1, 1], [2, 2], [3, 3], [4, 4], [5, 5]]) + '<label>Puntos para ganar</label>' + seg('len', U.len, [[8, '8, corta'], [10, '10, normal'], [13, '13, larga']]) + '<label>Casillas de la isla</label>' + seg('sz', U.size || autoSize(U.nb + 1), [[2, '19, pequeña'], [3, '37, mediana'], [4, '61, grande']]) + (so ? '<p class="dim">Tienes una partida a medias. Si empiezas otra, se borra.</p>' : '') + bt('solonew', 'Empezar', 'go') + (so ? bt('soloold', 'Seguir la de antes') : '') + back;
   app.innerHTML = '<div class="home">' + scene() + '<main>' + logo() + '<div class="menu">' + h + '</div></main></div><div id="veil"></div>'; if (H !== 'join') { const e = U.err; U.err = ''; if (e) toast(e); }
@@ -91,15 +104,19 @@ function solo(old) {
   }
   U.scr = 'play'; take(copy(T.view(0)));
 }
-function table(old) {
+// Otra pantalla se queda con la mesa: esta se aparta sin tocar la partida guardada
+function park(k, m, old) { quit(); U.home = 'park'; U.park = { k, r: m && m.r, old }; home(); }
+function table(old, force) {
   resetPlay(); U.role = 'tv'; document.documentElement.classList.add('tv'); window.VB_AWAKE = true; awake();
   if (T) T.stop(); conns = [];
-  T = makeTable({ kind: 'tv', code: newCode(), old, pace: 1000, busy, change: () => { sync(); } });
+  T = makeTable({ kind: 'tv', code: (GO && GO.mesa) || newCode(), fija: GO && GO.mesa, old, pace: 1000, busy, change: () => { sync(); } });
   if (old) lastFx = T.g.fxn;
   const seatOf = c => T.seats.findIndex(x => x.id === c.uid);
   N = openTable(T.code, {
-    status: k => { U.net = k; paint(); }, gone: c => { conns = conns.filter(x => x !== c); if (c.uid && !conns.some(x => x.uid === c.uid)) T.leave(c.uid); },
+    force, info: () => ({ n: T ? T.seats.filter(x => !x.bot && x.on).length : 0, r: T && T.g && T.g.phase !== 'over' ? Math.max(1, T.g.round) : 0 }), rival: m => park('rival', m, !!old), cede: () => park('cede', null, true),
+    status: k => { U.net = k; paint(); }, gone: c => { conns = conns.filter(x => x !== c); if (T && c.uid && !conns.some(x => x.uid === c.uid)) T.leave(c.uid); },
     msg: (c, m) => {
+      if (!T) return;
       if (m.t === 'hi') {
         c.uid = String(m.id).slice(0, 60); if (conns.indexOf(c) < 0) conns.push(c);
         let i = typeof m.take === 'number' && T.g ? T.take(m.take, c.uid) : T.join(c.uid, String(m.name || '').trim().slice(0, 12));
@@ -121,15 +138,16 @@ function sync() { // la tele reparte a cada móvil lo que puede ver
   conns.forEach(c => { const i = T.seats.findIndex(x => x.id === c.uid); if (i >= 0 && N) N.send(c, T.g ? { t: 's', v: T.view(i), l: T.lobby(i) } : { t: 'l', l: T.lobby(i) }); });
   U.lob = T.lobby(-1); if (T.g) { U.scr = 'play'; take(copy(T.view(-1))); } else { U.scr = 'lobby'; U.v = null; paint(); }
 }
-function join(takeSeat) {
-  const name = $('nom') ? $('nom').value.trim() : ls.get('vb-nom'), code = $('cod') ? $('cod').value.trim().toUpperCase() : U.code;
-  U.home = 'join'; if (!name) { U.err = 'Pon tu nombre.'; ls.set('vb-nom', ''); return home(); } ls.set('vb-nom', name);
+function join(takeSeat, direct) {
+  const name = direct ? GO.nombre : $('nom') ? $('nom').value.trim() : U.name || ls.get('vb-nom'), code = direct ? GO.mesa : $('cod') ? $('cod').value.trim().toUpperCase() : U.code;
+  U.home = 'join'; if (!name) { U.err = 'Pon tu nombre.'; ls.set('vb-nom', ''); return home(); } U.name = name; ls.set('vb-nom', name);
   if (!/^[A-Z]{4}$/.test(code)) { U.err = 'El código son las 4 letras que salen en la tele.'; return home(); }
-  resetPlay(); U.role = 'pad'; U.code = code; U.err = ''; U.lob = null; U.v = null; U.full = null; U.scr = 'wait'; U.net = 'wait'; history.replaceState(null, '', '#' + code);
-  window.VB_AWAKE = true; awake(); if (N) N.close(); let first = true;
+  resetPlay(); U.role = 'pad'; U.code = code; U.err = ''; U.lob = null; U.v = null; U.full = null; U.scr = 'wait'; U.net = 'wait'; if (!GO) history.replaceState(null, '', '#' + code);
+  if (N) N.close(); let first = true;
   N = joinTable(code, () => ({ t: 'hi', id: uid, name, take: takeSeat }), {
     status: k => { U.net = k; paint(); },
     msg: m => {
+      if (!window.VB_AWAKE) { window.VB_AWAKE = true; awake(); }
       if (m.t === 'l') { if (U.v) resetPlay(); U.lob = m.l; U.v = null; U.scr = 'lobby'; paint(); }
       if (m.t === 's') { U.lob = m.l; U.scr = 'play'; U.full = null; if (first) { lastFx = m.v.fxn; first = false; } take(m.v); }
       if (m.t === 'e') toast(m.m);
@@ -139,7 +157,7 @@ function join(takeSeat) {
   });
   paint();
 }
-function quit() { if (T) { T.stop(); T = null; } if (N) { N.close(); N = null; } conns = []; document.documentElement.classList.remove('tv'); window.VB_AWAKE = false; resetPlay(); U.scr = 'home'; U.role = null; U.v = null; U.lob = null; U.net = null; U.home = null; if (location.hash) history.replaceState(null, '', location.href.split('#')[0]); home(); }
+function quit() { if (T) { T.stop(); T = null; } if (N) { N.close(); N = null; } conns = []; document.documentElement.classList.remove('tv'); window.VB_AWAKE = false; resetPlay(); U.scr = 'home'; U.role = null; U.v = null; U.lob = null; U.net = null; U.home = null; if (location.hash && !GO) history.replaceState(null, '', location.href.split('#')[0]); home(); }
 
 /* ---------- llega un estado nuevo ---------- */
 const ctx = () => { const v = U.v; return [v.cur, v.phase, v.round, v.step, v.sub, v.freeRoads].join('|'); };
@@ -378,7 +396,7 @@ function sheetHTML(s) {
     }
     case 'rival': { const q = v.players[s.i]; return head(sw(q.color) + esc(q.name)) + '<p>' + q.pts + ' puntos a la vista. ' + q.nHand + ' recursos, ' + q.nCards + ' cartas y ' + q.troops + ' tropas.</p><p>Combates ganados: ' + q.wins + '. Camino más largo: ' + q.road + '.</p>' + (q.missions.length ? '<p>Misiones cumplidas: ' + q.missions.map(x => MISSIONS[x.k].n).join(', ') + '.</p>' : '') + (q.on ? '' : '<p class="dim">Está desconectado. Un bot jugará por él hasta que vuelva.</p>'); }
     case 'event': return head(EVENTS[v.event].n) + pic('e_' + v.event, 'ban') + '<p>' + EVENTS[v.event].d + '</p><h3 style="margin:12px 0 8px">Lo último</h3>' + v.log.slice(-8).reverse().map(l => '<p class="dim">' + esc(l.t) + '</p>').join('');
-    case 'menu': return head('Menú') + row('help', 'rollo', 'Cómo se juega', 'Reglas con dibujos y ejemplos.') + row('son', 'son', 'Sonido', snd.on ? 'Activado' : 'Apagado') + (U.role === 'solo' ? row('fast', 'reloj', 'Bots rápidos', U.fast ? 'Activado' : 'Apagado') : '') + (U.role === 'pad' && U.lob && U.lob.me === U.lob.seats.findIndex(x => !x.bot) && !myTurn() ? row('skip', 'reloj', 'Saltar a ' + esc(v.players[v.cur].name), 'Termina su turno si se ha quedado parado.') : '') + row('quit', 'salir', 'Salir', U.role === 'solo' ? 'La partida se guarda.' : 'Puedes volver con el mismo código.');
+    case 'menu': return head('Menú') + row('help', 'rollo', 'Cómo se juega', 'Reglas con dibujos y ejemplos.') + row('son', 'son', 'Sonido', snd.on ? 'Activado' : 'Apagado') + (U.role === 'solo' ? row('fast', 'reloj', 'Bots rápidos', U.fast ? 'Activado' : 'Apagado') : '') + (U.role === 'pad' && U.lob && U.lob.me === U.lob.seats.findIndex(x => !x.bot) && !myTurn() ? row('skip', 'reloj', 'Saltar a ' + esc(v.players[v.cur].name), 'Termina su turno si se ha quedado parado.') : '') + row('quit', 'salir', 'Salir', U.role === 'solo' ? 'La partida se guarda.' : GO ? 'Puedes volver a entrar cuando quieras.' : 'Puedes volver con el mismo código.');
   }
   return '';
 }
@@ -386,8 +404,10 @@ function sheetHTML(s) {
 function waiting() {
   const f = U.full; let h = scene() + '<div class="lob"><h1>Mesa <span class="cd">' + esc(U.code) + '</span></h1>';
   if (f) h += f.started ? '<p>La partida ya ha empezado.' + (f.free.length ? ' Puedes ocupar un sitio libre:' : ' No quedan sitios.') + '</p>' + f.free.map(x => '<button class="btn wide" style="margin-bottom:8px" data-a="seat:' + x.i + '">' + esc(x.name) + '</button>').join('') : '<p>La mesa está llena: ya sois 6.</p>';
-  else h += '<p>' + ({ wait: 'Conectando con la tele… Puede tardar unos segundos.', ok: 'Entrando…', nocode: 'No encuentro esa mesa. Revisa el código y que la tele siga abierta. Sigo probando…', nortc: 'Este navegador no permite la conexión. Prueba con Chrome o Safari.' }[U.net] || 'Conectando…') + '</p>';
-  app.innerHTML = h + '<button class="btn wide" data-a="quit">Volver</button></div>'; cache = {};
+  const say = ({ wait: GO ? 'Buscando la mesa…' : 'Conectando con la tele… Puede tardar unos segundos.', ok: 'Entrando…', nocode: GO ? 'Todavía no hay mesa abierta. En cuanto se abra en la tele, entras sin tocar nada.' : 'No encuentro esa mesa. Revisa el código y que la tele siga abierta. Sigo probando…', nortc: 'Este navegador no permite la conexión. Prueba con Chrome o Safari.' }[U.net] || 'Conectando…');
+  if (GO && !f) { page('<div class="home">' + scene() + '<main>' + logo() + '<div class="menu"><p class="say wt">' + say + '</p><button class="btn wide" data-a="quit">Volver</button></div></main></div>'); cache = {}; return; }
+  if (!f) h += '<p>' + say + '</p>';
+  page(h + '<button class="btn wide" data-a="quit">Volver</button></div>'); cache = {};
 }
 // Solo redibuja la sala si algo ha cambiado: así no se pierden toques ni se mueve la pantalla
 let pgH = '', pgN = null;
@@ -407,8 +427,8 @@ const slideHTML = x => pic(x[0]) + '<span><b>' + x[1] + '</b><small>' + x[2] + '
 setInterval(() => { slide++; const e = $('sld'); if (e) e.innerHTML = slideHTML(SLIDES[slide % SLIDES.length]); }, 7000);
 function lobbyTV() {
   const q = qrcode(0, 'M'); q.addData(link()); q.make(); const n = q.getModuleCount(); let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += 'M' + x + ' ' + y + 'h1v1h-1z';
-  const st = { ok: '', wait: 'Conectando…', off: 'Sin internet. Reintentando…', taken: 'Ese código está ocupado. Recarga la página.', nortc: 'El navegador de esta tele no permite la conexión. Usa un ordenador por HDMI o envía la pantalla.' }[U.net || 'wait'];
-  const sl = SLIDES[slide % SLIDES.length]; const lbH = scene() + '<div class="lobby"><div class="qr"><svg viewBox="-1 -1 ' + (n + 2) + ' ' + (n + 2) + '" shape-rendering="crispEdges"><path d="' + d + '" fill="#1a1512"/></svg><b>' + T.code + '</b></div><div class="rt">' + logo() + '<p>Apunta con la cámara del móvil para entrar.' + (st ? ' <strong style="color:var(--gold)">' + st + '</strong>' : '') + '</p><div class="st">' + [0, 1, 2, 3, 4, 5].map(i => { const x = T.seats[i]; return x ? '<div>' + pic('i_sold' + x.color) + esc(x.name) + '</div>' : '<div class="e">Sitio libre</div>'; }).join('') + '</div><p>' + (T.seats.length < 2 ? 'Hacen falta al menos 2.' : 'El primero en entrar da la salida desde su móvil.') + ' Isla de ' + { 2: 19, 3: 37, 4: 61 }[U.lob.size] + ' casillas, gana quien llegue a ' + T.opt.target + '.</p><div class="sld" id="sld">'; page(lbH + slideHTML(sl) + '</div></div></div>', lbH); cache = {};
+  const st = { ok: '', wait: 'Conectando…', off: 'Sin internet. Reintentando…', taken: 'Otra mesa está usando este código. Ciérrala o recarga la página.', nortc: 'El navegador de esta tele no permite la conexión. Usa un ordenador por HDMI o envía la pantalla.' }[U.net || 'wait'];
+  const sl = SLIDES[slide % SLIDES.length]; const lbH = scene() + '<div class="lobby"><div class="qr"><svg viewBox="-1 -1 ' + (n + 2) + ' ' + (n + 2) + '" shape-rendering="crispEdges"><path d="' + d + '" fill="#1a1512"/></svg><b>' + T.code + '</b></div><div class="rt">' + logo() + '<p>' + (GO ? 'Entra desde la app o apunta con la cámara del móvil.' : 'Apunta con la cámara del móvil para entrar.') + (st ? ' <strong style="color:var(--gold)">' + st + '</strong>' : '') + '</p><div class="st">' + [0, 1, 2, 3, 4, 5].map(i => { const x = T.seats[i]; return x ? '<div>' + pic('i_sold' + x.color) + esc(x.name) + '</div>' : '<div class="e">Sitio libre</div>'; }).join('') + '</div><p>' + (T.seats.length < 2 ? 'Hacen falta al menos 2.' : 'El primero en entrar da la salida desde su móvil.') + ' Isla de ' + { 2: 19, 3: 37, 4: 61 }[U.lob.size] + ' casillas, gana quien llegue a ' + T.opt.target + '.</p><div class="sld" id="sld">'; page(lbH + slideHTML(sl) + '</div>' + (APP ? '<button class="lnk" data-a="quit">Salir</button>' : '') + '</div></div>', lbH); cache = {};
 }
 function paintTV() {
   const R = U.v; if (R.phase === 'over' && !busy() && !queue.length) return finish();
@@ -419,14 +439,14 @@ function paintTV() {
   const plate = i => { const p = v.players[i], n = R.players[i], st = (k, x, on) => '<span class="' + (on ? 'on' : '') + '">' + icon(k) + '<b>' + x + '</b></span>'; return '<div id="pl' + i + '" class="pl ' + (v.cur === i && v.phase !== 'over' ? 'cur ' : '') + (n.on ? '' : 'off') + '" style="--c:' + PCOL[p.color].c + '"><div class="em">' + pic('i_sold' + p.color) + '</div><div class="nm"' + (p.name.length > 7 ? ' style="font-size:' + Math.max(1, 11.6 / p.name.length).toFixed(2) + 'rem"' : '') + '>' + esc(p.name) + (n.on ? '' : ' <small>(sin conexión)</small>') + '</div><div class="vp">' + icon('punto') + '<b>' + p.pts + '</b></div><div class="st5">' + st('madera', p.nHand) + st('carta', p.nCards) + st('tropa', p.troops) + st('camino', p.road, v.titles.calzada === i) + st('espadas', p.wins, v.titles.guerra === i) + '</div></div>'; };
   put('cl', v.order.slice(0, half).map(plate).join('')); put('cr', v.order.slice(half).map(plate).join(''));
   put('lg', v.log.slice(-3).reverse().map(l => '<p' + (l.p !== null && l.p !== undefined ? ' style="--c:' + PCOL[v.players[l.p].color].c + '" class="c"' : '') + '>' + esc(l.t) + '</p>').join(''));
-  put('ft', '<span>' + (v.round ? 'Ronda ' + v.round + ' · ' : '') + v.target + ' puntos</span><span>' + (U.net === 'ok' ? 'Mesa ' + T.code : 'Reconectando…') + '</span><button data-a="son">' + (snd.on ? 'Sonido' : 'Sin sonido') + '</button>');
+  put('ft', '<span>' + (v.round ? 'Ronda ' + v.round + ' · ' : '') + v.target + ' puntos</span><span>' + (U.net === 'ok' ? 'Mesa ' + T.code : 'Reconectando…') + '</span><button data-a="son">' + (snd.on ? 'Sonido' : 'Sin sonido') + '</button>' + (APP ? '<button data-a="bye">' + (Date.now() - (U.bye || 0) < 5000 ? '¿Seguro?' : 'Salir') + '</button>' : ''));
   const t = R.trade; put('ofr', t ? '<div class="of" style="--c:' + PCOL[R.players[t.p].color].c + '">' + pic('i_sold' + R.players[t.p].color, 'sol') + '<div><b>' + esc(R.players[t.p].name) + ' ofrece un trato</b><p>Da ' + show2(t.give) + ' <em>' + icon('trato') + '</em> Pide ' + show2(t.want) + '</p><div class="rs">' + R.players.map((q, i) => (i === t.p ? '' : '<span class="' + (t.ans[i] === undefined ? '' : t.ans[i] ? 'si' : 'no') + '" style="--c:' + PCOL[q.color].c + '">' + esc(q.name) + (t.ans[i] === undefined ? '…' : icon(t.ans[i] ? 'ok' : 'x')) + '</span>')).join('') + '</div></div></div>' : '');
 }
 const show2 = o => RES.filter(r => o[r]).map(r => '<strong>' + o[r] + '</strong>' + icon(r)).join(' ');
 function finish() {
   const v = U.v, L = v.players.map((_, i) => i).sort((a, b) => (b === v.winner) - (a === v.winner) || points(v, b, true).total - points(v, a, true).total);
   const boss = U.role === 'solo' || (U.role === 'pad' && U.lob && U.lob.me === U.lob.seats.findIndex(x => !x.bot));
-  app.innerHTML = scene() + '<div class="fin">' + pic('i_coronaxl', 'cro') + '<h1>' + (v.winner === v.me ? 'Has ganado la corona' : esc(v.players[v.winner].name) + ' gana la corona') + '</h1><table class="tab">' + L.map(i => { const p = points(v, i, true); return '<tr><td>' + sw(v.players[i].color) + esc(v.players[i].name) + '<small>' + [['aldeas', 'aldeas'], ['fortalezas', 'fortalezas'], ['misiones', 'misiones'], ['titulos', 'títulos'], ['templo', 'templo'], ['dragon', 'dragón'], ['reliquias', 'reliquias']].filter(k => p[k[0]]).map(k => k[1] + ' ' + p[k[0]]).join(', ') + '</small></td><td>' + p.total + '</td></tr>'; }).join('') + '</table>' + (boss ? '<button class="btn go" data-a="again">Otra partida</button>' : '') + (U.role !== 'tv' ? '<button class="lnk" data-a="quit">Salir</button>' : '') + '</div>'; cache = {}; boardKey = '';
+  app.innerHTML = scene() + '<div class="fin">' + pic('i_coronaxl', 'cro') + '<h1>' + (v.winner === v.me ? 'Has ganado la corona' : esc(v.players[v.winner].name) + ' gana la corona') + '</h1><table class="tab">' + L.map(i => { const p = points(v, i, true); return '<tr><td>' + sw(v.players[i].color) + esc(v.players[i].name) + '<small>' + [['aldeas', 'aldeas'], ['fortalezas', 'fortalezas'], ['misiones', 'misiones'], ['titulos', 'títulos'], ['templo', 'templo'], ['dragon', 'dragón'], ['reliquias', 'reliquias']].filter(k => p[k[0]]).map(k => k[1] + ' ' + p[k[0]]).join(', ') + '</small></td><td>' + p.total + '</td></tr>'; }).join('') + '</table>' + (boss ? '<button class="btn go" data-a="again">Otra partida</button>' : '') + (U.role !== 'tv' || APP ? '<button class="lnk" data-a="quit">Salir</button>' : '') + '</div>'; cache = {}; boardKey = '';
 }
 
 /* ---------- toques ---------- */
@@ -441,7 +461,7 @@ const CMD = {
   tipok: k => { U.tips.push(k); ls.set('vb-tips', U.tips.join(',')); }, tiprule: (k, c) => { CMD.tipok(k); CMD.help(c); },
   rival: i => { U.sheet = { k: 'rival', i: +i, keep: 1 }; },
   nb: n => { U.nb = +n; home(); return 1; }, len: n => { U.len = +n; home(); return 1; }, sz: n => { U.size = +n; home(); return 1; }, os: n => { N.send({ t: 'opt', size: +n }); }, solonew: () => { solo(); return 1; }, soloold: () => { solo(saved('solo')); return 1; }, tvnew: () => { table(); return 1; }, tvold: () => { table(saved('tv')); return 1; },
-  quit: () => { quit(); return 1; }, seat: i => { join(+i); return 1; },
+  quit: () => { quit(); if (APP) leave(); return 1; }, leave: () => { leave(); return 1; }, bye: () => { if (Date.now() - (U.bye || 0) < 5000) { U.bye = 0; return CMD.quit(); } U.bye = Date.now(); setTimeout(paint, 5100); }, enter: () => { if (GO && GO.nombre) join(undefined, true); else { U.home = 'join'; home(); } return 1; }, tvforce: () => { table(U.park.old ? saved('tv') : null, true); return 1; }, seat: i => { join(+i); return 1; },
   roll: () => { send({ t: 'roll' }); }, end: () => { U.sheet = null; send({ t: 'end' }); },
   fit: () => { U.all = vb ? U.all : !U.all; vb = null; }, nopick: () => { U.pick = null; vb = null; }, okpick: () => { const p = U.pick; if (!p || !p.sel) return; const k = p.sel; U.pick = null; vb = null; p.on(k); },
   b: k => { if (k === 'carta') { U.sheet = { k: 'cards' }; send({ t: 'build', k }); return; } const sp = spots(k), e = k === 'camino'; const o = { ask: k === 'camino' ? 'Elige un tramo' : k === 'tropa' ? '¿Dónde reclutas?' : 'Elige el sitio', ok: k === 'tropa' ? 'Reclutar aquí' : 'Construir aquí', on: x => send({ t: 'build', k, at: +x.slice(1) }) }; o[e ? 'edges' : 'verts'] = sp; if (sp.length === 1) o.pre = (e ? 'e' : 'v') + sp[0]; choose(o); if (o.pre) { U.pick.sel = o.pre; } },
@@ -476,7 +496,7 @@ app.addEventListener('click', e => {
     if (sc < 33) { const i = +k.slice(1), g = G(U.v), q = k[0] === 'v' ? vpos(U.v, i) : k[0] === 'h' ? hpos(U.v, i) : vpos(U.v, g.edges[i].a); vb = [q.x - 3.2, q.y - 3.2, 6.4, 6.4]; } paint(); return; }
   const st = e.target.closest('[data-s]'); if (st && U.v && U.v.me >= 0) { if (moved || U.pick) return; U.sheet = { k: 'set', v: +st.getAttribute('data-s') }; paint(); return; }
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.getAttribute('data-a'); if (!a) return; const x = a.split(':'), fn = CMD[x[0]]; if (!fn) return;
-  if (U.scr === 'home' && a === 'close') { U.sheet = null; $('veil').innerHTML = ''; return; }
+  if (U.scr === 'home' && a === 'close') { if (APP && GO.go === 'reglas') return leave(); U.sheet = null; $('veil').innerHTML = ''; return; }
   play('tap'); if (!fn.apply(null, x.slice(1))) paint();
 });
 /* mover y ampliar el mapa con los dedos */
@@ -502,6 +522,13 @@ function mapGestures(el) {
 setInterval(() => { const c = $('clk'); if (c && T && T.dl && U.v && U.v.phase !== 'over') c.textContent = '  ' + Math.max(0, Math.ceil((T.dl - Date.now()) / 1000)) + ' s'; else if (c) c.textContent = ''; }, 500);
 window.VB = { U, table: () => T, queue: () => queue.length + (pop || running ? 1 : 0), show, send, hint: i => botAct(T.g, i) };
 cssArt(); (document.fonts && document.fonts.load ? Promise.all([document.fonts.load('800 33px "Alegreya Sans"', '8'), document.fonts.load('700 40px "Grenze Gotisch"', 'V')]) : Promise.resolve()).catch(() => {}).then(() => { if (U.v && $('ter')) paintTerrain($('ter'), U.v); });
-home();
+(function open() {
+  if (!GO || GO.go === 'menu') return home();
+  if (GO.go === 'jugar') { if (GO.mesa && GO.nombre) return join(undefined, true); U.home = 'join'; }
+  if (GO.go === 'practicar') U.home = 'solo';
+  if (GO.go === 'reglas') U.sheet = { k: 'help', c: 'meta', keep: 1 };
+  if (GO.go === 'tele') { const old = saved('tv'); if (!old || Date.now() - old.at < 9e5) return table(old); U.home = 'tele'; } // si se acaba de cerrar, sigue sola
+  home();
+})();
 const hot = window.claude && window.claude.hot;
 if (DEMO && hot && hot.snapshot) { hot.snapshot(() => (T && T.g && T.g.phase !== 'over' ? { o: { code: '', seats: T.seats, opt: T.opt, g: T.g } } : {})); const go = d => { if (d && d.o && d.o.g) solo(d.o); }; if (hot.ready) hot.ready(go); else go(hot.data); }
