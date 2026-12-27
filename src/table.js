@@ -15,6 +15,7 @@ export function makeTable(o) { // o: kind, code, change(), busy(), old
   T.join = (id, name, color) => {
     const old = T.seats.filter(x => x.id === id)[0];
     if (old) { old.on = true; if (!T.g) { if (name) old.name = name; } changed(); return T.seats.indexOf(old); }
+    if (!T.g && T.seats.length >= 6) { const g = T.seats.findIndex(x => !x.on && !x.bot); if (g >= 0) T.seats.splice(g, 1); } // un sitio vacío no bloquea a nadie
     if (T.g || T.seats.length >= 6) return -1;
     let n = (name || 'Jugador').slice(0, 12), k = 2; const base = n; while (T.seats.some(x => x.name === n)) n = base.slice(0, 10) + ' ' + k++;
     if (color === undefined || T.seats.some(x => x.color === color)) color = freeColor();
@@ -34,6 +35,7 @@ export function makeTable(o) { // o: kind, code, change(), busy(), old
   T.skip = () => { if (T.g) T.force = T.g.cur + ':' + T.g.round + ':' + T.g.step; };
   const auto = i => { const x = T.seats[i]; return x.bot || (!x.on && Date.now() - (x.off || 0) > 25000); };
   const tick = () => {
+    if (!T.g) { const n = T.seats.length; T.seats = T.seats.filter(x => x.on || x.bot || Date.now() - (x.off || 0) < 40000); if (T.seats.length !== n) changed(); return; }
     const g = T.g; if (!g || g.phase === 'over' || o.busy()) return;
     const key = g.cur + ':' + g.round + ':' + g.step;
     if (key !== turnKey) { turnKey = key; T.dl = T.opt.timer && g.phase !== 'setup' ? Date.now() + T.opt.timer * 1000 : 0; }

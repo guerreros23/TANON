@@ -341,7 +341,7 @@ function sheetHTML(s) {
 function waiting() {
   const f = U.full; let h = scene() + '<div class="lob"><h1>Mesa <span class="cd">' + esc(U.code) + '</span></h1>';
   if (f) h += f.started ? '<p>La partida ya ha empezado.' + (f.free.length ? ' Puedes ocupar un sitio libre:' : ' No quedan sitios.') + '</p>' + f.free.map(x => '<button class="btn wide" style="margin-bottom:8px" data-a="seat:' + x.i + '">' + esc(x.name) + '</button>').join('') : '<p>La mesa está llena: ya sois 6.</p>';
-  else h += '<p>' + ({ wait: 'Conectando con la tele…', ok: 'Entrando…', nocode: 'No encuentro esa mesa. Revisa el código y que la tele siga abierta. Sigo probando…', nortc: 'Este navegador no permite la conexión. Prueba con Chrome o Safari.' }[U.net] || 'Conectando…') + '</p>';
+  else h += '<p>' + ({ wait: 'Conectando con la tele… Puede tardar unos segundos.', ok: 'Entrando…', nocode: 'No encuentro esa mesa. Revisa el código y que la tele siga abierta. Sigo probando…', nortc: 'Este navegador no permite la conexión. Prueba con Chrome o Safari.' }[U.net] || 'Conectando…') + '</p>';
   app.innerHTML = h + '<button class="btn wide" data-a="quit">Volver</button></div>'; cache = {};
 }
 function lobbyPad() {

@@ -2274,6 +2274,10 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
         changed();
         return T2.seats.indexOf(old);
       }
+      if (!T2.g && T2.seats.length >= 6) {
+        const g = T2.seats.findIndex((x) => !x.on && !x.bot);
+        if (g >= 0) T2.seats.splice(g, 1);
+      }
       if (T2.g || T2.seats.length >= 6) return -1;
       let n = (name2 || "Jugador").slice(0, 12), k = 2;
       const base = n;
@@ -2353,6 +2357,12 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       return x.bot || !x.on && Date.now() - (x.off || 0) > 25e3;
     };
     const tick = () => {
+      if (!T2.g) {
+        const n = T2.seats.length;
+        T2.seats = T2.seats.filter((x) => x.on || x.bot || Date.now() - (x.off || 0) < 4e4);
+        if (T2.seats.length !== n) changed();
+        return;
+      }
       const g = T2.g;
       if (!g || g.phase === "over" || o.busy()) return;
       const key = g.cur + ":" + g.round + ":" + g.step;
@@ -2569,7 +2579,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     unpack_string(size) {
       const bytes = this.read(size);
       let i = 0;
-      let str = "";
+      let str2 = "";
       let c;
       let code;
       while (i < size) {
@@ -2587,10 +2597,10 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
           code = (c & 7) << 18 | (bytes[i + 1] & 63) << 12 | (bytes[i + 2] & 63) << 6 | bytes[i + 3] & 63;
           i += 4;
         }
-        str += String.fromCodePoint(code);
+        str2 += String.fromCodePoint(code);
       }
       this.index += size;
-      return str;
+      return str2;
     }
     unpack_array(size) {
       const objects = new Array(size);
@@ -2676,8 +2686,8 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       } else throw new Error("Invalid length");
       this._bufferBuilder.append_buffer(blob);
     }
-    pack_string(str) {
-      const encoded = this._textEncoder.encode(str);
+    pack_string(str2) {
+      const encoded = this._textEncoder.encode(str2);
       const length = encoded.length;
       if (length <= 15) this.pack_uint8(176 + length);
       else if (length <= 65535) {
@@ -6470,6 +6480,122 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
   var $416260bce337df90$export$ecd1fc136c422448 = _$416260bce337df90$export$ecd1fc136c422448;
   var $dd0187d7f28e386f$export$2e2bcd8739ae039 = (0, $416260bce337df90$export$ecd1fc136c422448);
 
+  // src/relay.js
+  var BROKERS = () => window.VB_RELAYS || ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt", "wss://test.mosquitto.org:8081/mqtt"];
+  var enc = new TextEncoder();
+  var dec = new TextDecoder();
+  var str = (s) => {
+    const b = enc.encode(s);
+    return [b.length >> 8, b.length & 255].concat(Array.from(b));
+  };
+  function packet(type, head2, body) {
+    let n = head2.length + (body ? body.length : 0);
+    const len = [];
+    do {
+      let d = n % 128;
+      n = Math.floor(n / 128);
+      if (n) d |= 128;
+      len.push(d);
+    } while (n);
+    const o = new Uint8Array(1 + len.length + head2.length + (body ? body.length : 0));
+    o[0] = type;
+    o.set(len, 1);
+    o.set(head2, 1 + len.length);
+    if (body) o.set(body, 1 + len.length + head2.length);
+    return o;
+  }
+  async function secrets(code) {
+    const S2 = window.crypto && window.crypto.subtle;
+    if (!S2) return null;
+    const h = async (t) => new Uint8Array(await S2.digest("SHA-256", enc.encode("tanon|" + t + "|" + code)));
+    const id = Array.from((await h("sala")).slice(0, 9)).map((b) => b.toString(16).padStart(2, "0")).join(""), key = await S2.importKey("raw", await h("clave"), "AES-GCM", false, ["encrypt", "decrypt"]);
+    return {
+      id,
+      async lock(m) {
+        const iv = window.crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await S2.encrypt({ name: "AES-GCM", iv }, key, enc.encode(JSON.stringify(m)))), o = new Uint8Array(12 + c.length);
+        o.set(iv);
+        o.set(c, 12);
+        return o;
+      },
+      async open(b) {
+        return JSON.parse(dec.decode(await S2.decrypt({ name: "AES-GCM", iv: b.slice(0, 12) }, key, b.slice(12))));
+      }
+    };
+  }
+  function mqtt(url2, topic, on2) {
+    let ws, up = false, dead = false, buf = new Uint8Array(0), iv = 0, tm = 0;
+    const end = () => {
+      if (dead) return;
+      dead = true;
+      clearInterval(iv);
+      clearTimeout(tm);
+      try {
+        ws.close();
+      } catch (e) {
+      }
+      on2.close();
+    };
+    try {
+      ws = new WebSocket(url2, "mqtt");
+    } catch (e) {
+      setTimeout(end, 0);
+      return { send() {
+      }, close() {
+      }, up: () => false };
+    }
+    ws.binaryType = "arraybuffer";
+    tm = setTimeout(() => {
+      if (!up) end();
+    }, 9e3);
+    const put2 = (p) => {
+      if (ws.readyState === 1) ws.send(p);
+    };
+    ws.onopen = () => put2(packet(16, str("MQTT").concat([4, 2, 0, 60], str("tn" + Math.random().toString(36).slice(2, 14)))));
+    ws.onclose = end;
+    ws.onerror = end;
+    ws.onmessage = (e) => {
+      const a = new Uint8Array(e.data), j = new Uint8Array(buf.length + a.length);
+      j.set(buf);
+      j.set(a, buf.length);
+      buf = j;
+      for (; ; ) {
+        if (buf.length < 2) return;
+        let n = 0, m = 1, i = 1, d;
+        do {
+          if (i >= buf.length) return;
+          d = buf[i++];
+          n += (d & 127) * m;
+          m *= 128;
+        } while (d & 128);
+        if (buf.length < i + n) return;
+        const t = buf[0] >> 4, q = buf[0] >> 1 & 3, p = buf.slice(i, i + n);
+        buf = buf.slice(i + n);
+        if (t === 2) {
+          if (p[1]) return end();
+          put2(packet(130, [0, 1].concat(str(topic), [0])));
+        }
+        if (t === 9) {
+          up = true;
+          clearTimeout(tm);
+          iv = setInterval(() => put2(new Uint8Array([192, 0])), 25e3);
+          on2.open();
+        }
+        if (t === 3) on2.msg(p.slice(2 + (p[0] << 8 | p[1]) + (q ? 2 : 0)));
+      }
+    };
+    return { send: (tp, bytes) => {
+      if (up) put2(packet(48, str(tp), bytes));
+    }, close: () => {
+      dead = true;
+      clearInterval(iv);
+      clearTimeout(tm);
+      try {
+        ws.close();
+      } catch (e) {
+      }
+    }, up: () => up && !dead };
+  }
+
   // src/net.js
   var PRE = "tanon-es-";
   var opts = () => window.VB_PEER ? Object.assign({ debug: 0 }, window.VB_PEER) : { debug: 0 };
@@ -6480,44 +6606,60 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     return c;
   };
   function openTable(code, h) {
-    let peer = null, dead = false, tries = 0;
-    const conns2 = [];
+    let peer = null, dead = false, tries = 0, sp = "wait";
+    const conns2 = [], links = [];
+    const relayUp = () => links.some((l) => l.up()), tell = () => {
+      if (!dead) h.status(sp === "ok" || relayUp() ? "ok" : sp);
+    };
+    const got = (c, m) => {
+      c.seen = Date.now();
+      if (!m || typeof m !== "object") return;
+      if (m.t === "ping") return put2(c, { t: "pong" });
+      h.msg(c, m);
+    };
+    const put2 = (c, m) => {
+      if (c.relay) c.relay(m);
+      else {
+        try {
+          if (c.open) c.send(m);
+        } catch (e) {
+        }
+      }
+    };
+    const add = (c) => {
+      c.seen = Date.now();
+      conns2.push(c);
+      c.bye = () => {
+        const i = conns2.indexOf(c);
+        if (i >= 0) {
+          conns2.splice(i, 1);
+          h.gone(c);
+        }
+      };
+    };
     const boot = () => {
       if (dead) return;
-      peer = new $dd0187d7f28e386f$export$2e2bcd8739ae039(PRE + code, opts());
+      try {
+        peer = new $dd0187d7f28e386f$export$2e2bcd8739ae039(PRE + code, opts());
+      } catch (e) {
+        sp = "nortc";
+        return tell();
+      }
       peer.on("open", () => {
         tries = 0;
-        h.status("ok");
+        sp = "ok";
+        tell();
       });
       peer.on("connection", (c) => {
-        c.seen = Date.now();
-        conns2.push(c);
-        c.on("data", (m) => {
-          c.seen = Date.now();
-          if (!m || typeof m !== "object") return;
-          if (m.t === "ping") {
-            try {
-              c.send({ t: "pong" });
-            } catch (e) {
-            }
-            return;
-          }
-          h.msg(c, m);
-        });
-        const bye = () => {
-          const i = conns2.indexOf(c);
-          if (i >= 0) {
-            conns2.splice(i, 1);
-            h.gone(c);
-          }
-        };
-        c.on("close", bye);
-        c.on("error", bye);
-        c.bye = bye;
+        add(c);
+        c.on("data", (m) => got(c, m));
+        c.on("close", () => c.bye());
+        c.on("error", () => c.bye());
       });
       peer.on("disconnected", () => {
         if (!dead && !peer.destroyed) {
-          h.status("wait");
+          sp = "wait";
+          tell();
           setTimeout(() => {
             try {
               if (!dead && peer.disconnected && !peer.destroyed) peer.reconnect();
@@ -6529,15 +6671,19 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       peer.on("error", (e) => {
         if (e.type === "unavailable-id") {
           tries++;
-          h.status(tries > 30 ? "taken" : "wait");
+          sp = tries > 30 ? "taken" : "wait";
+          tell();
           try {
             peer.destroy();
           } catch (x) {
           }
           if (tries <= 30) setTimeout(boot, 2500);
-        } else if (e.type === "browser-incompatible") h.status("nortc");
-        else if (["network", "server-error", "socket-error", "socket-closed"].indexOf(e.type) >= 0) {
-          h.status("off");
+        } else if (e.type === "browser-incompatible") {
+          sp = "nortc";
+          tell();
+        } else if (["network", "server-error", "socket-error", "socket-closed"].indexOf(e.type) >= 0) {
+          sp = "off";
+          tell();
           try {
             peer.destroy();
           } catch (x) {
@@ -6547,23 +6693,76 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       });
     };
     boot();
+    secrets(code).then((K2) => {
+      if (!K2) return;
+      const base = "tanon/" + K2.id;
+      BROKERS().forEach((url2, bi) => {
+        let l = null, wait = 3e3, out = Promise.resolve(), inn = Promise.resolve();
+        const mine2 = {};
+        const run = () => {
+          if (dead) return;
+          l = mqtt(url2, base + "/mesa", {
+            open: () => {
+              wait = 3e3;
+              tell();
+            },
+            close: () => {
+              const i = links.indexOf(l);
+              if (i >= 0) links.splice(i, 1);
+              tell();
+              if (!dead) {
+                setTimeout(run, wait);
+                wait = Math.min(6e4, wait * 2);
+              }
+            },
+            msg: (b) => {
+              inn = inn.then(async () => {
+                let m;
+                try {
+                  m = await K2.open(b);
+                } catch (e) {
+                  return;
+                }
+                if (!m || !m.f || dead) return;
+                const id = String(m.f).slice(0, 60);
+                let c = mine2[id];
+                if (!c || conns2.indexOf(c) < 0) {
+                  c = mine2[id] = { relay: (x) => {
+                    const t = JSON.parse(JSON.stringify(x));
+                    out = out.then(async () => {
+                      const y = await K2.lock(t);
+                      l.send(base + "/" + id, y);
+                    }).catch(() => {
+                    });
+                  } };
+                  add(c);
+                }
+                got(c, m.m);
+              }).catch(() => {
+              });
+            }
+          });
+          links.push(l);
+        };
+        run();
+      });
+    }).catch(() => {
+    });
     const iv = setInterval(() => conns2.slice().forEach((c) => {
-      if (Date.now() - c.seen > 14e3) {
-        try {
-          c.close();
-        } catch (e) {
+      if (Date.now() - c.seen > 16e3) {
+        if (!c.relay) {
+          try {
+            c.close();
+          } catch (e) {
+          }
         }
         c.bye();
       }
     }), 3e3);
-    return { send: (c, m) => {
-      try {
-        if (c.open) c.send(m);
-      } catch (e) {
-      }
-    }, close: () => {
+    return { send: put2, close: () => {
       dead = true;
       clearInterval(iv);
+      links.slice().forEach((l) => l.close());
       try {
         peer.destroy();
       } catch (e) {
@@ -6571,90 +6770,176 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     } };
   }
   function joinTable(code, hello, h) {
-    let peer = null, conn = null, dead = false, last = 0, timer = null, gen = 0, wait = 1e3;
-    const again = (why) => {
-      if (dead) return;
-      h.status(why || "wait");
-      clearTimeout(timer);
-      timer = setTimeout(boot, wait);
-      wait = Math.min(6e3, wait * 1.5);
+    let peer = null, conn = null, via = null, dead = false, last = Date.now(), gen = 0, wait = 1e3, K2 = null, timer = 0, rt = 0;
+    let links = [], me2 = "", inn = Promise.resolve(), out = Promise.resolve();
+    secrets(code).then((k) => {
+      K2 = k;
+    }).catch(() => {
+    });
+    const got = (w, m) => {
+      if (dead || !m) return;
+      if (!via) {
+        via = w;
+        h.via && h.via(w === "peer" ? "peer" : "relay");
+        if (w === "peer") stopRelay();
+        else {
+          stopPeer();
+          links.slice().forEach((l) => {
+            if (l !== w) {
+              l.close();
+              links.splice(links.indexOf(l), 1);
+            }
+          });
+        }
+      }
+      if (via !== w) return;
+      last = Date.now();
+      wait = 1e3;
+      h.status("ok");
+      if (m.t !== "pong") h.msg(m);
     };
-    function boot() {
-      if (dead) return;
-      const my = ++gen;
+    const stopPeer = () => {
+      gen++;
       clearTimeout(timer);
       try {
         if (peer) peer.destroy();
       } catch (e) {
       }
+      peer = conn = null;
+    };
+    const stopRelay = () => {
+      clearTimeout(rt);
+      links.forEach((l) => l.close());
+      links = [];
+    };
+    const goPeer = () => {
+      const my = ++gen;
+      try {
+        if (peer) peer.destroy();
+      } catch (e) {
+      }
       conn = null;
-      last = Date.now();
-      peer = new $dd0187d7f28e386f$export$2e2bcd8739ae039(opts());
+      try {
+        peer = new $dd0187d7f28e386f$export$2e2bcd8739ae039(opts());
+      } catch (e) {
+        return;
+      }
+      const retry = () => {
+        if (my !== gen || dead || via) return;
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          if (!dead && !via) goPeer();
+        }, wait);
+        wait = Math.min(6e3, wait * 1.5);
+      };
       peer.on("open", () => {
         if (my !== gen) return;
         conn = peer.connect(PRE + code, { reliable: true });
-        last = Date.now();
         conn.on("open", () => {
-          if (my !== gen) return;
-          wait = 1e3;
-          last = Date.now();
-          h.status("ok");
-          conn.send(hello());
+          if (my === gen) conn.send(hello());
         });
         conn.on("data", (m) => {
-          last = Date.now();
-          if (my === gen && m && m.t !== "pong") h.msg(m);
+          if (my === gen) got("peer", m);
         });
         conn.on("close", () => {
-          if (my === gen) again();
+          if (my !== gen) return;
+          if (via === "peer") restart();
+          else retry();
         });
       });
       peer.on("error", (e) => {
         if (my !== gen) return;
-        again(e.type === "peer-unavailable" ? "nocode" : e.type === "browser-incompatible" ? "nortc" : "wait");
+        if (e.type === "peer-unavailable" && !via) h.status("nocode");
+        if (via === "peer") return;
+        retry();
       });
-    }
-    boot();
-    const iv = setInterval(() => {
-      if (dead) return;
-      if (conn && conn.open) {
-        try {
-          conn.send({ t: "ping" });
-        } catch (e) {
-        }
-      }
-      if (Date.now() - last > 11e3) {
-        gen++;
-        again();
-        last = Date.now();
-      }
-    }, 3500);
-    const vis = () => {
-      if (!document.hidden && !dead && Date.now() - last > 5e3) {
-        wait = 300;
-        gen++;
-        again();
-        last = Date.now();
-      }
     };
-    document.addEventListener("visibilitychange", vis);
-    return { send: (m) => {
-      if (conn && conn.open) {
-        conn.send(m);
+    const goRelay = () => {
+      if (dead || via) return;
+      if (!K2) {
+        rt = setTimeout(goRelay, 300);
+        return;
+      }
+      const base = "tanon/" + K2.id;
+      me2 = hello().id;
+      BROKERS().forEach((url2) => {
+        const l = mqtt(url2, base + "/" + me2, { open: () => {
+          const hi = () => {
+            if (dead || via && via !== l || !l.up() || links.indexOf(l) < 0) return;
+            if (!via) {
+              say2(l, hello());
+              setTimeout(hi, 2500);
+            }
+          };
+          hi();
+        }, close: () => {
+          const i = links.indexOf(l);
+          if (i >= 0) links.splice(i, 1);
+          if (via === l) restart();
+          else if (!links.length && !via && !dead) {
+            clearTimeout(rt);
+            rt = setTimeout(goRelay, 4e3);
+          }
+        }, msg: (b) => {
+          inn = inn.then(async () => {
+            got(l, await K2.open(b));
+          }).catch(() => {
+          });
+        } });
+        links.push(l);
+      });
+    };
+    const say2 = (l, m) => {
+      out = out.then(async () => {
+        l.send("tanon/" + K2.id + "/mesa", await K2.lock({ f: me2, m }));
+      }).catch(() => {
+      });
+    };
+    const restart = () => {
+      if (dead) return;
+      const was = via;
+      via = null;
+      last = Date.now();
+      h.status("wait");
+      stopPeer();
+      stopRelay();
+      goPeer();
+      rt = setTimeout(goRelay, was && was !== "peer" ? 0 : 3500);
+    };
+    const send2 = (m) => {
+      if (via === "peer") {
+        if (conn && conn.open) {
+          conn.send(m);
+          return true;
+        }
+        return false;
+      }
+      if (via && via.up()) {
+        say2(via, m);
         return true;
       }
       return false;
-    }, close: () => {
-      dead = true;
-      gen++;
-      clearInterval(iv);
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", vis);
-      try {
-        peer.destroy();
-      } catch (e) {
+    };
+    goPeer();
+    rt = setTimeout(goRelay, 3500);
+    const iv = setInterval(() => {
+      if (dead) return;
+      if (via) {
+        send2({ t: "ping" });
+        if (Date.now() - last > 13e3) restart();
       }
-    } };
+    }, 4e3);
+    const vis = () => {
+      if (!document.hidden && !dead && via && Date.now() - last > 6e3) restart();
+    };
+    document.addEventListener("visibilitychange", vis);
+    return { send: send2, close: () => {
+      dead = true;
+      clearInterval(iv);
+      stopRelay();
+      stopPeer();
+      document.removeEventListener("visibilitychange", vis);
+    }, via: () => via === "peer" ? "peer" : via ? "relay" : null };
   }
 
   // src/fx.js
@@ -8203,8 +8488,8 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     };
     return _this;
   };
-  var base64DecodeInputStream = function(str) {
-    const _str = str;
+  var base64DecodeInputStream = function(str2) {
+    const _str = str2;
     let _pos = 0;
     let _buffer = 0;
     let _buflen = 0;
@@ -9126,7 +9411,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     const f2 = U.full;
     let h = scene() + '<div class="lob"><h1>Mesa <span class="cd">' + esc(U.code) + "</span></h1>";
     if (f2) h += f2.started ? "<p>La partida ya ha empezado." + (f2.free.length ? " Puedes ocupar un sitio libre:" : " No quedan sitios.") + "</p>" + f2.free.map((x) => '<button class="btn wide" style="margin-bottom:8px" data-a="seat:' + x.i + '">' + esc(x.name) + "</button>").join("") : "<p>La mesa está llena: ya sois 6.</p>";
-    else h += "<p>" + ({ wait: "Conectando con la tele…", ok: "Entrando…", nocode: "No encuentro esa mesa. Revisa el código y que la tele siga abierta. Sigo probando…", nortc: "Este navegador no permite la conexión. Prueba con Chrome o Safari." }[U.net] || "Conectando…") + "</p>";
+    else h += "<p>" + ({ wait: "Conectando con la tele… Puede tardar unos segundos.", ok: "Entrando…", nocode: "No encuentro esa mesa. Revisa el código y que la tele siga abierta. Sigo probando…", nortc: "Este navegador no permite la conexión. Prueba con Chrome o Safari." }[U.net] || "Conectando…") + "</p>";
     app.innerHTML = h + '<button class="btn wide" data-a="quit">Volver</button></div>';
     cache = {};
   }
