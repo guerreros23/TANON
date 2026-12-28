@@ -87,6 +87,18 @@ def c_reliquia():
     stage('#1a1440','#4a3a80','#4a4468','#38334f','#2a2550','#fff0c0',1,sk=.45,hills=False); st=mat('#8d8aa8',.85,noise_amt=.25,scale=6,bump=.5); [cone(0,.3,i*.1,.72-.13*i,.7-.13*i,.1,st,8,bevel=.015) for i in range(3)]; cone(0,.3,.3,.26,.22,.28,st,8,bevel=.02); g=GOLD(); cone(0,.3,.58,.15,.045,.09,g,28,smooth=True); cone(0,.3,.66,.035,.03,.13,g,16,smooth=True); ball(0,.3,.73,.055,mat('#e0243a',.1,coat=1),3,smooth=True); cone(0,.3,.78,.06,.2,.13,g,32,smooth=True); cone(0,.3,.91,.2,.215,.15,g,32,smooth=True); [ball(math.cos(a)*.212,.3+math.sin(a)*.212,.97,.028,mat(['#2f6bf0','#e0243a'][k%2],.1,coat=1),2,smooth=True) for k,a in enumerate([i*.7-2.6 for i in range(5)])]; ball(0,.3,1.06,.1,mat('#fff2b0',.3,emit=5,col2='#ffe28a'),3); point((0,.0,1.4),30,'#ffe0a0',.1); point((0,-.9,1.3),16,'#ffe8c0',.3)
     for x in (-1.15,1.15): cone(x,1.0,0,.17,.15,2.2,st,12,smooth=True); cone(x,.95,0,.04,.04,0.001,g,6)
     [ball(random.uniform(-.8,.8),random.uniform(-.2,.6),random.uniform(.7,1.6),random.uniform(.008,.02),mat('#ffe27a',.3,emit=5,col2='#ffd24a'),1) for _ in range(26)]; shot('c_reliquia',p=(0,-2.7,1.15),to=(0,.3,.75))
+@sc
+def c_canon():
+    # el cañonazo: primer plano del cañón, fogonazo y un castillo a lo lejos
+    stage('#33408f','#ff9e5a','#6d8a45','#556f36','#6a5a90','#ffc890',3.0,rx=52,ry=-42); castle(1,1.25,4.4,.25,1.75); X,Y=-.42,-.15; canon(X,Y,0,2.05,.30,.40,0,False)
+    for x,y,z in ((.2,-.72,.085),(.38,-.7,.085),(.29,-.7,.235)): ball(x,y,z,.088,mat('#3a3f4a',.3,.7),4,smooth=True)
+    d=Vector((math.cos(.30)*math.cos(.40),math.sin(.30)*math.cos(.40),math.sin(.40))); o=Vector((X,Y,.165*2.05))+d*.56; random.seed(4); R=lambda k:Vector((random.uniform(-1,1),random.uniform(-1,1),random.uniform(-1,1)))*k
+    for i in range(15): # humo, por detras del fuego
+        t=random.uniform(.05,.8); q=o+d*t*.62+Vector((0,.22,.05))+R(.2*(t+.35)); ball(q.x,q.y,q.z,random.uniform(.06,.13),mat(random.choice(['#e8ddd2','#cfc4c0','#f6ece0']),1),3,.18,seed=i,smooth=True)
+    for i in range(9): # llamaradas en abanico
+        a=(i-4)*.17; e=(d+Vector((-d.z*math.sin(a),-.12,d.x*math.sin(a)))).normalized(); L=(.62 if i%2==0 else .42)*(1-abs(i-4)*.09); c=['#ff5a00','#ff8a00','#ffb300'][i%3]; sweep([o,o+e*L*.45,o+e*L],[.05,.062,.004],mat('#2a0800',.6,emit=1.25,col2=c),9)
+    for L,r_,c in ((.36,.075,'#ffc21a'),(.22,.06,'#fff0a0')): sweep([o-d*.02+Vector((0,-.05,0)),o+d*L*.45+Vector((0,-.07,0)),o+d*L+Vector((0,-.05,0))],[r_*.7,r_,.005],mat('#2a0800',.6,emit=1.5,col2=c),10)
+    q=o+d*1.02; ball(q.x,q.y,q.z+.03,.075,mat('#2c3038',.3,.7),4,smooth=True); point((o.x+d.x*.25,o.y-.4,o.z+.15),16,'#ff9a40',.1); soldier(0,-1.02,.5,0,1.6,.5); shot('c_canon',p=(0,-3.0,1.05),to=(.05,.2,.56))
 # ----- eventos -----
 E=dict(w=560,h=300)
 @sc
@@ -96,8 +108,15 @@ def e_sequia(): stage('#8a9a5a','#e8c878','#7a6035','#5c4627','#8a7f58','#ffe0a0
 @sc
 def e_eclipse(): stage('#120c30','#5a2f78','#3d3560','#2c2648','#2a1f4a','#d0b8ff',2.4,sk=.8); circle(); disc(0,8,2.55,.98,'#ffd9a0',3); disc(0,7.8,2.52,.86,'#0a0614',0); shot('e_eclipse',**E,p=(0,-3.6,1.0),to=(0,1,.95),lens=36)
 @sc
-def e_fiebre():
-    stage('#3a5a9a','#ffb870','#a85a38','#84452a','#8a5a60','#ffd0a0',3.2); [rock(x,y,0,s,c,(1,.8,h)) for x,y,s,h,c in [(-1.5,1.6,1.0,1.3,'#a04c33'),(1.6,1.7,1.1,1.2,'#b35c3d'),(0,2.2,1.4,1.3,'#ad5638')]]; box(0,.92,0,.8,.3,.8,DARK()); W=WOOD(); [box(a*.44,.72,0,.12,.14,.88,W) for a in (-1,1)]; box(0,.72,.86,1.15,.15,.14,W); point((0,.75,.45),14,'#ffb050'); [box(a*.15,-.4,0,.035,2.2,.05,mat('#8f8f96',.4,1)) for a in (-1,1)]; [box(0,.6-i*.22,-.01,.46,.09,.035,W) for i in range(10)]; box(0,-.2,.12,.56,.44,.32,mat('#6a6e78',.5,.8,noise_amt=.2),0,.05); [ball(random.uniform(-.2,.2),-.2+random.uniform(-.14,.14),.48+random.uniform(0,.12),.1,mat('#c9d2df',.25,.95),1,.35,seed=i) for i in range(12)]; [crystal(x,y,0,.07,h,mat('#ffa45c',.2,.3,emit=.8,col2='#ff7a2a'),(0,x*.2)) for x,y,h in [(-.95,.3,.45),(-1.15,.1,.3),(1.0,.2,.5),(1.25,.4,.35),(.85,-.2,.24)]]; shot('e_fiebre',**E,to=(0,.3,.55),lens=38)
+def e_corderos():
+    stage('#58aeea','#fff3cf','#8fd04c','#76b83e',hill='#8fc07a'); random.seed(6)
+    for i in range(17):
+        y=random.uniform(-.75,2.1); x=random.uniform(-1.0,1.0)*(1.25+y*.55); oveja(x,y,max(0,(y-1.2)*.075)+.0,random.uniform(2.0,2.5)*(.62 if i%4==0 else 1),random.choice([0,math.pi])+random.uniform(-.6,.6),i%3==0,2,i)
+    W=mat('#a8713f',.8,noise_amt=.25,scale=8)
+    for i in range(13): box(-3.0+i*.5,2.45,0.05,.09,.09,.5,W)
+    for z in (.27,.47): box(0,2.45,z,6.4,.05,.07,W)
+    house(-1.75,3.0,.1,1.0,1.0,.62,mat('#8a5c38',.8,noise_amt=.25,scale=8),.35); [oak(x,y,.1,s,c) for x,y,s,c in [(1.9,3.0,5.4,'#58b43c'),(2.7,3.4,6.0,'#4a9c36'),(.6,3.6,5.0,'#6cc040')]]
+    [flower(random.uniform(-2.2,2.2),random.uniform(-1.1,1.4),random.choice(['#ffffff','#ffd23a','#ff8fc0'])) for _ in range(150)]; shot('e_corderos',**E,p=(0,-3.4,1.35),to=(0,.55,.5),lens=38)
 @sc
 def e_luna(): stage('#1a1a58','#7a5fd0','#4a4488','#37336a','#3a3580','#d8d0ff',3,sk=.9); circle(); disc(1.3,8,2.75,1.1,'#e6dcff',2.6); [ball(random.uniform(-2.4,2.4),random.uniform(-.8,1.6),random.uniform(.1,1.8),random.uniform(.01,.026),mat('#d8c8ff',.3,emit=4,col2='#b9a0ff'),1) for _ in range(50)]; shot('e_luna',**E,p=(0,-3.6,1.0),to=(0,1,.9),lens=36)
 @sc

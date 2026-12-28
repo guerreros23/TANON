@@ -1,6 +1,6 @@
 // Rival automático: decide la siguiente acción, o null si le toca esperar.
 import { RES, TERR, COST, CARDS, EDIF, G, act, mine, total, canPay, rate, legalVillages, legalRoads, legalForts, legalEdif, legalTroop,
-  targets, canHunt, burnable, power, defence, winChance, points, dragonVictims, cap, troops, DRAGON_HP } from './engine.js';
+  targets, canHunt, burnable, power, defence, winChance, points, dragonVictims, cap, troops, DRAGON_HP, reach, shootable, guns, gunNeed, handSize, GUN_REACH, GUN_FULL, GUN_HIT } from './engine.js';
 const pips = n => n ? 6 - Math.abs(7 - n) : 0;
 const R = Math.random;
 const best = (arr, f) => { let b = null, bv = -Infinity; arr.forEach(x => { const v = f(x) + R() * .3; if (v > bv) { bv = v; b = x; } }); return b; };
@@ -20,6 +20,15 @@ function dragonMove(s, p) {
 }
 const missing = (h, c) => { const o = {}; RES.forEach(r => { const d = (c[r] || 0) - h[r]; if (d > 0) o[r] = d; }); return o; };
 
+function gunShot(s, p, bv) {
+  if (s.fired) return null; let b = null; const L = leader(s, p);
+  guns(s, p).forEach(f => shootable(s, f).forEach(v => {
+    const B = s.B[v], need = gunNeed(s, v), hit = (7 - need) / 6, full = need === GUN_HIT ? (7 - GUN_FULL) / 6 : 0;
+    const w = hit * ((B.tr ? 1 : 0) + (handSize(s, B.o) ? 1 : 0)) + full * ((B.tr > 1 ? 1 : 0) + (B.e ? 1.5 : 0)) + (B.o === L ? .2 : 0) + (points(s, B.o).total >= s.target - 3 ? .4 : 0);
+    if (w > bv) { bv = w; b = { t: 'shoot', from: f, to: v }; }
+  }));
+  return b;
+}
 export function botAnswer(s, p) {
   const T = s.trade, P = s.players[p]; if (!T || T.p === p || T.ans[p] !== undefined) return null;
   const good = canPay(P.hand, T.want) && total(T.give) >= total(T.want) && points(s, T.p).total < s.target - 2 &&
@@ -70,6 +79,8 @@ export function botAct(s, p) {
     if (c.k === 'escudo' && points(s, p).total >= s.target - 4) return { t: 'card', id: c.id };
     if (c.k === 'ingenieros' && spot() !== null) return { t: 'card', id: c.id };
   }
+  // primero el cañón, si sobra piedra, y luego el asalto
+  if (h.piedra > 1) { const b = gunShot(s, p, .9); if (b) return b; }
   // ataque
   if (!s.attacked) {
     let b = null, bv = .58;
@@ -88,7 +99,9 @@ export function botAct(s, p) {
   const has = k => mine(s, p).some(v => s.B[v].e === k), want = P.missions.filter(m => !m.done).map(m => m.k);
   if (mine(s, p).length > 2) {
     if (!has('templo') && legalEdif(s, p, 'templo').length) goals.push(['templo', best(legalEdif(s, p, 'templo'), v => s.B[v].lv)]);
-    const ks = ['mercado', 'cuartel', 'torre', 'muralla'].filter(k => !has(k)); if (ks.length && legalEdif(s, p, ks[0]).length > 1) goals.push([ks[0], best(legalEdif(s, p, ks[0]), v => s.B[v].lv)]);
+    // cada rival tiene sus manías: empiezan por un edificio distinto
+    const L = ['mercado', 'canon', 'cuartel', 'torre', 'muralla'], ks = L.map((_, i) => L[(i + p) % 5]).filter(k => !has(k)), near = v => { const d = reach(s, v, GUN_REACH); return Object.keys(d).filter(x => s.B[x] && s.B[x].o !== p).length; };
+    if (ks.length && legalEdif(s, p, ks[0]).length > 1) goals.push([ks[0], best(legalEdif(s, p, ks[0]), v => (ks[0] === 'canon' ? near(v) : s.B[v].lv))]);
   }
   const lt = legalTroop(s, p);
   if (lt.length && (troops(s, p) < 4 || want.indexOf('general') >= 0 || total(h) > 7)) goals.push(['tropa', best(lt, v => s.B[v].tr + targets(s, v).length + (s.B[v].cap ? 0 : 1))]);
@@ -105,5 +118,6 @@ export function botAct(s, p) {
     const s1 = RES.filter(r => h[r] - (c[r] || 0) >= 2);
     if (total(missing(h, c)) === 1 && s1.length && (s.offers || 0) < 1) return { t: 'offer', give: { [best(s1, r => h[r])]: 1 }, want: { [m[0]]: 1 } };
   }
+  if (h.piedra > 0) { const b = gunShot(s, p, .75); if (b) return b; } // con lo que sobra, un cañonazo
   return { t: 'end' };
 }

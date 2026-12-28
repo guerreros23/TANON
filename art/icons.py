@@ -1,4 +1,5 @@
 from pieces import *
+from tiles import oveja
 IE=math.radians(36)
 def ic(name,fn,w=1,cz=.4,px=150,el=IE,shadow=False,cx=0):
     reset(); random.seed(7); world('#c4d6f0',.95); sun(38,-30,3.6); area((1.5,-2,2),(0,0,.3),2,30,'#ffe8c8')
@@ -20,9 +21,10 @@ def trigo():
             for sd in (-1,1):
                 q=top+u*(k*.045-.05)+Vector((sd*.024*(1-k*.12),0,0)); ball(q.x,q.y,q.z,.03,e if (k+i)%2 else e2,1,sc=(.75,.75,1.25),smooth=True)
     cone(0,0,.24,.085,.085,.055,mat('#b5322c',.7),14,bevel=.01)
-def ingot(x,y,z,r): 
-    m=mat('#b9c2d0',.3,.95,noise_amt=.15,scale=9); a,b,c,d,h=.3,.13,.24,.085,.15; obj([(-a,-b,0),(a,-b,0),(a,b,0),(-a,b,0),(-c,-d,h),(c,-d,h),(c,d,h),(-c,d,h)],[(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],m,bevel=.018,loc=(x,y,z),rot=(0,0,r))
-def hierro(): ingot(0,-.17,0,1.57-1.45); ingot(0,.16,0,.12); ingot(.0,0,.155,.95)
+def ovejai():
+    # la misma oveja de los prados, mirando de medio lado
+    oveja(0,0,0,3.05,-.55,False,3,3)
+def canoni(): canon(-.02,.02,0,1.62,-.35,.5,0,True)
 def mana():
     g=mat('#a45bff',.12,emit=.55,col2='#7a2cff',coat=.6); b=mat('#6f7dff',.12,emit=.45,col2='#3d4dff',coat=.6); crystal(0,0,0,.17,.85,g); crystal(-.2,-.05,0,.11,.52,b,(0,-.35)); crystal(.2,-.03,0,.12,.58,g,(0,.32)); crystal(.05,-.2,0,.08,.34,b,(.3,.1)); rock(0,.0,-.02,.24,'#5d5a78',(1.2,1,.35))
 def sword(x,y,z,s,ang,M=None):
@@ -64,11 +66,13 @@ def scroll():
     for i in range(4): box(0,-.014,.62-i*.11,.4-.08*(i==3),.006,.022,mat('#7a5530',.9),bevel=0)
     ball(.17,-.03,.2,.075,mat('#c4232f',.35,coat=.6),2,sc=(1,.45,1),smooth=True)
 def caminoi():
-    st=mat('#c9b891',.85,noise_amt=.25,scale=14,bump=.5); cone(0,0,-.03,.42,.41,.05,mat('#5a9e35',.9,noise_amt=.3,scale=10),36,bevel=.015); cone(0,0,-.1,.4,.42,.07,mat('#7a5636',.9),36)
-    for i in range(13):
-        t=i/12; y=-.36+.72*t; x=math.sin(t*5.2)*.12; a=math.cos(t*5.2)*.6
-        for k in (-1,1): box(x+k*.05*math.cos(a),y+k*.05*math.sin(-a),.015,.092,.052,.022,st,-a+random.uniform(-.1,.1),.008)
-    pine(-.24,.16,.02,1.3); pine(.27,.1,.02,1.1); pine(-.28,-.1,.02,.9); oak(.25,-.16,.02,1)
+    # camino con bordillo, como los del mapa
+    st=[mat('#e01f2d',.6,noise_amt=.1,scale=18),mat('#e01f2d',.6,noise_amt=.22,scale=30)]; cone(0,0,-.03,.43,.42,.05,mat('#7fbf45',.9,noise_amt=.25,scale=10),40,bevel=.015); cone(0,0,-.11,.41,.43,.08,mat('#7a5636',.9),40)
+    P=[(math.sin((i/14)*4.6-.3)*.11,-.37+.74*i/14) for i in range(15)]; sweep([(x,y,.02) for x,y in P],[.135]*15,mat('#fff6de',.8),16,flat=.18,sub=2); sweep([(x,y,.004) for x,y in P],[.158]*15,mat('#3a2012',.9),16,flat=.18,sub=2)
+    for i in range(14):
+        (x0,y0),(x1,y1)=P[i],P[i+1]; a=math.atan2(y1-y0,x1-x0); 
+        for k in (-1,1): x=(x0+x1)/2-math.sin(a)*k*.043; y=(y0+y1)/2+math.cos(a)*k*.043; box(x,y,.03,.047,.076,.03,st[(i+(k>0))%2],a,.009)
+    pine(-.27,.13,.02,1.25); pine(.29,.12,.02,1.05); oak(-.27,-.13,.02,1.1); pine(.27,-.16,.02,.8)
 def dieface(n):
     reset(); world('#e6eefc',1); sun(28,-26,3); random.seed(1); m=mat('#fbf0d6',.35,coat=.4); s=.42; o=box(0,0,-s,2*s,2*s,2*s,m,0,.13); o.modifiers[0].segments=5
     for p in o.data.polygons: p.use_smooth=True
@@ -94,14 +98,14 @@ def btn(face,edge,mt=0):
 if __name__=='__main__':
     A=set(sys.argv[1:]); al=not A
     def w(k): return al or k in A
-    L=[('madera',madera,1.05,.32),('piedra',piedra,1.0,.3),('trigo',trigo,1.02,.44),('hierro',hierro,.92,.18),('mana',mana,1.02,.4),('cuartel',swords,1.05,.42),('corona',crown,1.0,.24),('punto',star,1.0,.45),('carta',cardicon,1.0,.42),('trato',scales,1.02,.42),('rollo',scroll,1.0,.45)]
+    L=[('madera',madera,1.05,.32),('piedra',piedra,1.0,.3),('trigo',trigo,1.02,.44),('oveja',ovejai,1.0,.36),('canon',canoni,1.02,.27),('mana',mana,1.02,.4),('cuartel',swords,1.05,.42),('corona',crown,1.0,.24),('punto',star,1.0,.45),('carta',cardicon,1.0,.42),('trato',scales,1.02,.42),('rollo',scroll,1.0,.45)]
     for n,f,ww,cz in L:
         if w(n): ic(n,f,ww,cz)
     if w('tropa'): ic('tropa',lambda:soldier(0,s=1),.54,.23)
     if 'soldados' in A:
         for c in range(6): ic(f'sold{c}',lambda c=c:soldier(c),.5,.225,190)
-    if w('aldea'): ic('aldea',lambda:village(0),.66,.18)
-    if w('fort'): ic('fortaleza',lambda:castle(1),.95,.36)
+    if w('aldea'): ic('aldea',lambda:village(0,s=1.1),.76,.2)
+    if w('fort'): ic('fortaleza',lambda:castle(1),1.02,.42)
     if w('camino'): ic('camino',lambda:caminoi(),.86,.06)
     if w('dragon'): ic('dragon',lambda:dragon(),2.1,.62)
     for k in ('muralla','mercado','torre','templo'):

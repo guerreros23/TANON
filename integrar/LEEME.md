@@ -75,7 +75,7 @@ El juego usa internet para poner en contacto la tele con los móviles (`0.peerjs
 
 1. Cambia lo que haga falta en `src/` y ejecuta `npm install` y `npm run build`. Eso vuelve a crear `index.html`.
 2. Repite `instalar.sh`.
-3. Suma uno al `?v=1` de `data-juego`, para que los móviles no se queden con la versión anterior.
+3. Suma uno al número de `?v=` de `data-juego`, para que los móviles no se queden con la versión anterior.
 
 ## Comprobarlo
 

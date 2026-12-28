@@ -25,6 +25,7 @@ Todos necesitan internet, pero no hace falta que estén en la misma wifi. Tambi�
 npm install
 npm run build     # vuelve a crear index.html
 npm run simular   # juega partidas entre bots para ver si sigue equilibrado
+npm run reglas    # comprueba una por una las reglas del cañón, los puertos y el reparto
 ```
 
 Si cambias `index.html` a mano, se perderá al volver a crearlo: los cambios van en `src/`.

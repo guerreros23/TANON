@@ -1,8 +1,8 @@
-import { RES, RNAME, TERR, TNAME, COST, EDIF, CARDS, EVENTS, MISSIONS, MISSION_PTS, TRUCE_ROUNDS, REACH, HAND_LIMIT, DRAGON_HP, G, total, canPay, mine, troops, cap, rate, longest,
-  legalVillages, legalRoads, legalForts, legalEdif, legalTroop, targets, canHunt, attackers, burnable, power, defence, winChance, points, dragonVictims, peace, autoSize, myPorts } from './engine.js';
+import { VER, act, RES, RNAME, TERR, TNAME, COST, EDIF, CARDS, EVENTS, MISSIONS, MISSION_PTS, TRUCE_ROUNDS, REACH, HAND_LIMIT, DRAGON_HP, G, total, canPay, mine, troops, cap, rate, longest,
+  legalVillages, legalRoads, legalForts, legalEdif, legalTroop, targets, canHunt, attackers, burnable, power, defence, winChance, points, dragonVictims, peace, autoSize, myPorts, portsLeft, PORT_MAX, TARGETS, guns, shootable, gunNeed, GUN_REACH, GUN_HIT, GUN_FULL } from './engine.js';
 import { makeShow } from './show.js';
 import { icon, die, pic, art, cssArt, preload, paintTerrain, pieces, marks, hexGlow, rise, vpos, hpos, world, mapBox, PCOL } from './map.js';
-import { rules, cardHTML, CHAP, SLIDES, TIPS } from './rules.js';
+import { rules, cardHTML, CHAP, SLIDES, TIPS, shotLine } from './rules.js';
 import { makeTable, saved } from './table.js';
 import { openTable, joinTable, newCode } from './net.js';
 import { botAct } from './bot.js';
@@ -26,7 +26,7 @@ const GO = (() => {
 const APP = !!GO && window.parent !== window, leave = () => { try { window.parent.postMessage({ tanon: 'salir' }, '*'); } catch (e) {} };
 if (GO && /^[\w-]{12,50}$/.test(GO.id || '')) uid = 'a-' + GO.id;
 
-const U = { scr: 'home', role: null, v: null, lob: null, sheet: null, pick: null, err: '', net: null, fast: ls.get('vb-rap') === '1', nb: 3, len: 10, size: 0, bv: null, all: false };
+const U = { scr: 'home', role: null, v: null, lob: null, sheet: null, pick: null, err: '', net: null, fast: ls.get('vb-rap') === '1', nb: 3, len: TARGETS[1], size: 0, bv: null, all: false };
 let T = null, N = null, conns = [], lastFx = 0, queue = [], pop = null, popT = 0, rises = [], flash = null, slide = 0, cache = {}, prevHand = null, delta = {}, vb = null, boardKey = '', toastT = 0;
 const me = () => U.v.me;
 const P = () => U.v.players[me()];
@@ -70,6 +70,7 @@ function send(a) {
 function toast(m) { play('bad'); const t = $('toast'); if (!t) return; t.innerHTML = '<span role="status">' + esc(m) + '</span>'; clearTimeout(toastT); toastT = setTimeout(() => { t.innerHTML = ''; }, 2600); }
 
 /* ---------- portada ---------- */
+const LENS = TARGETS.map((n, i) => [n, n + ', ' + ['corta', 'normal', 'larga'][i]]);
 const seg = (k, val, o) => '<div class="seg" role="group">' + o.map(x => '<button data-a="' + k + ':' + x[0] + '" class="' + (String(val) === String(x[0]) ? 'on' : '') + '" aria-pressed="' + (String(val) === String(x[0])) + '">' + x[1] + '</button>').join('') + '</div>';
 const mist = n => Array.from({ length: n }, (_, i) => '<img class="mist m' + i + '" src="' + art('nube') + '" alt="">').join('');
 const logo = t => '<h1 class="logo"><span>' + (t || 'TANON') + '</span></h1>';
@@ -87,7 +88,7 @@ function home() {
   if (H === 'park') h = U.park.k === 'cede' ? '<p class="say">La mesa se ha abierto en otra pantalla.</p>' + bt('tvforce', 'Traerla otra vez aquí', 'go', 'tvb') + back
     : '<p class="say">Ya hay una mesa abierta en otra pantalla' + (U.park.r ? ', con la partida en marcha' : '') + '.</p>' + bt('enter', 'Entrar a jugar', 'go', 'tvb') + bt('tvforce', 'Cerrar aquella y abrir aquí') + back;
   if (H === 'join') h = '<form id="fj"><label for="nom">Tu nombre</label><input type="text" id="nom" maxlength="12" autocomplete="off" value="' + esc(ls.get('vb-nom') || '') + '"><label for="cod">Código de la tele</label><input type="text" id="cod" class="cd" maxlength="4" autocomplete="off" autocapitalize="characters" value="' + esc((code || '').toUpperCase()) + '"><div class="err" role="alert">' + esc(U.err) + '</div><button class="btn go wide">Entrar</button></form>' + back;
-  if (H === 'solo') h = '<label>Rivales</label>' + seg('nb', U.nb, [[1, 1], [2, 2], [3, 3], [4, 4], [5, 5]]) + '<label>Puntos para ganar</label>' + seg('len', U.len, [[8, '8, corta'], [10, '10, normal'], [13, '13, larga']]) + '<label>Casillas de la isla</label>' + seg('sz', U.size || autoSize(U.nb + 1), [[2, '19, pequeña'], [3, '37, mediana'], [4, '61, grande']]) + (so ? '<p class="dim">Tienes una partida a medias. Si empiezas otra, se borra.</p>' : '') + bt('solonew', 'Empezar', 'go') + (so ? bt('soloold', 'Seguir la de antes') : '') + back;
+  if (H === 'solo') h = '<label>Rivales</label>' + seg('nb', U.nb, [[1, 1], [2, 2], [3, 3], [4, 4], [5, 5]]) + '<label>Puntos para ganar</label>' + seg('len', U.len, LENS) + '<label>Casillas de la isla</label>' + seg('sz', U.size || autoSize(U.nb + 1), [[2, '19, pequeña'], [3, '37, mediana'], [4, '61, grande']]) + (so ? '<p class="dim">Tienes una partida a medias. Si empiezas otra, se borra.</p>' : '') + bt('solonew', 'Empezar', 'go') + (so ? bt('soloold', 'Seguir la de antes') : '') + back;
   app.innerHTML = '<div class="home">' + scene() + '<main>' + logo() + '<div class="menu">' + h + '</div></main></div><div id="veil"></div>'; if (H !== 'join') { const e = U.err; U.err = ''; if (e) toast(e); }
   if (U.sheet) $('veil').innerHTML = wrap(sheetHTML(U.sheet));
   const f = $('fj'); if (f) f.onsubmit = e => { e.preventDefault(); wake(); join(); };
@@ -118,6 +119,7 @@ function table(old, force) {
     msg: (c, m) => {
       if (!T) return;
       if (m.t === 'hi') {
+        if (m.ver !== VER) return N.send(c, m.ver ? { t: 'l', l: T.lobby(-1) } : { t: 'out' }); // ese móvil lleva otra versión del juego
         c.uid = String(m.id).slice(0, 60); if (conns.indexOf(c) < 0) conns.push(c);
         let i = typeof m.take === 'number' && T.g ? T.take(m.take, c.uid) : T.join(c.uid, String(m.name || '').trim().slice(0, 12));
         if (i < 0) N.send(c, { t: 'full', started: !!T.g, free: T.g ? T.seats.map((x, j) => ({ i: j, name: x.name, ok: x.bot || !x.on })).filter(x => x.ok) : [] });
@@ -127,7 +129,7 @@ function table(old, force) {
       try {
         if (m.t === 'a' && m.a) T.act(i, m.a);
         if (m.t === 'color') T.color(i, m.c | 0);
-        if (boss) { if (m.t === 'start') T.start(); if (m.t === 'bot') T.addBot(); if (m.t === 'drop' && m.i !== i) { const x = T.seats[m.i]; T.drop(m.i); conns.filter(y => x && y.uid === x.id).forEach(y => N.send(y, { t: 'out' })); } if (m.t === 'opt') { if ([8, 10, 13].indexOf(m.target) >= 0) T.opt.target = m.target; if ([0, 60, 90].indexOf(m.timer) >= 0) T.opt.timer = m.timer; if ([2, 3, 4].indexOf(m.size) >= 0) T.opt.size = m.size; sync(); } if (m.t === 'skip') T.skip(); if (m.t === 'again') { resetPlay(); T.again(); } }
+        if (boss) { if (m.t === 'start') T.start(); if (m.t === 'bot') T.addBot(); if (m.t === 'drop' && m.i !== i) { const x = T.seats[m.i]; T.drop(m.i); conns.filter(y => x && y.uid === x.id).forEach(y => N.send(y, { t: 'out' })); } if (m.t === 'opt') { if (TARGETS.indexOf(m.target) >= 0) T.opt.target = m.target; if ([0, 60, 90].indexOf(m.timer) >= 0) T.opt.timer = m.timer; if ([2, 3, 4].indexOf(m.size) >= 0) T.opt.size = m.size; sync(); } if (m.t === 'skip') T.skip(); if (m.t === 'again') { resetPlay(); T.again(); } }
       } catch (e) { N.send(c, { t: 'e', m: e.message }); }
     },
   });
@@ -142,12 +144,14 @@ function join(takeSeat, direct) {
   const name = direct ? GO.nombre : $('nom') ? $('nom').value.trim() : U.name || ls.get('vb-nom'), code = direct ? GO.mesa : $('cod') ? $('cod').value.trim().toUpperCase() : U.code;
   U.home = 'join'; if (!name) { U.err = 'Pon tu nombre.'; ls.set('vb-nom', ''); return home(); } U.name = name; ls.set('vb-nom', name);
   if (!/^[A-Z]{4}$/.test(code)) { U.err = 'El código son las 4 letras que salen en la tele.'; return home(); }
-  resetPlay(); U.role = 'pad'; U.code = code; U.err = ''; U.lob = null; U.v = null; U.full = null; U.scr = 'wait'; U.net = 'wait'; if (!GO) history.replaceState(null, '', '#' + code);
+  resetPlay(); U.role = 'pad'; U.code = code; U.err = ''; U.lob = null; U.v = null; U.full = null; U.viejo = false; U.scr = 'wait'; U.net = 'wait'; if (!GO) history.replaceState(null, '', '#' + code);
   if (N) N.close(); let first = true;
-  N = joinTable(code, () => ({ t: 'hi', id: uid, name, take: takeSeat }), {
+  N = joinTable(code, () => ({ t: 'hi', ver: VER, id: uid, name, take: takeSeat }), {
     status: k => { U.net = k; paint(); },
     msg: m => {
       if (!window.VB_AWAKE) { window.VB_AWAKE = true; awake(); }
+      if ((m.t === 'l' || m.t === 's') && (m.l || {}).ver !== VER) { U.v = null; U.lob = null; U.scr = 'wait'; U.viejo = true; return paint(); }
+      if (m.t === 'l' || m.t === 's') U.viejo = false;
       if (m.t === 'l') { if (U.v) resetPlay(); U.lob = m.l; U.v = null; U.scr = 'lobby'; paint(); }
       if (m.t === 's') { U.lob = m.l; U.scr = 'play'; U.full = null; if (first) { lastFx = m.v.fxn; first = false; } take(m.v); }
       if (m.t === 'e') toast(m.m);
@@ -172,7 +176,7 @@ function take(v) {
     if (v.phase === 'discard' && v.need[v.me] && !(old && old.phase === 'discard')) { buzz(150); U.dis = {}; }
     if (v.trade && v.trade.p !== v.me && (!old || !old.trade || old.trade.id !== v.trade.id)) buzz(40);
   }
-  const D = { dice: 1500, event: 4200, combat: 3300, mission: 2600, title: 2400, dragon: 1700, play: 2100, loot: 1700, win: 2600, deal: 1200 };
+  const D = { dice: 1500, event: 4200, combat: 3300, shot: 5600, mission: 2600, title: 2400, dragon: 1700, play: 2100, loot: 1700, win: 2600, deal: 1200 };
   if (staged()) {
     if (!U.bv && old && old.players.length === v.players.length && old.phase !== 'over') U.bv = old;
     v.fx.forEach(f => { if (f.i <= lastFx) return; lastFx = f.i; if (show.has(f.type) && !(f.type === 'turn' && U.role === 'solo' && f.p !== v.me)) queue.push({ f, v }); });
@@ -184,8 +188,9 @@ function take(v) {
     if (f.type === 'gain') { f.hit.forEach(h => { const own = G(v).hexes[h].v.some(x => v.B[x]); rises.push({ h, r: own ? TERR[v.hexes[h].t] : null }); }); }
     if (f.type === 'build') { play('build'); if (f.v !== undefined) { flash = f.v; } }
     if (f.type === 'deal') play('coin');
+    if (f.type === 'start' && f.p === v.me) G(v).verts[f.v].h.forEach(h => { if (TERR[v.hexes[h].t]) rises.push({ h, r: TERR[v.hexes[h].t] }); });
     let show = D[f.type] && f.type !== 'deal';
-    if (U.role === 'pad') show = (f.type === 'combat' && (f.p === v.me || f.def === v.me)) || (f.type === 'mission' && f.p === v.me) || (f.type === 'event');
+    if (U.role === 'pad') show = ((f.type === 'combat' || f.type === 'shot') && (f.p === v.me || f.def === v.me)) || (f.type === 'mission' && f.p === v.me) || (f.type === 'event');
     if (f.type === 'dice' && U.role === 'solo' && U.fast && f.p !== v.me) show = false;
     if (show) queue.push(Object.assign({ ms: D[f.type] * (U.role === 'solo' && U.fast ? .55 : 1) }, f));
   });
@@ -194,8 +199,8 @@ function take(v) {
 }
 function pump() {
   if (pop || !queue.length) return; pop = queue.shift(); const p = pop;
-  play({ dice: 'dice', event: 'event', combat: 'combat', mission: 'coin', title: 'coin', dragon: 'dragon', win: 'win', play: 'event', loot: 'bad' }[p.type]);
-  if (p.type === 'combat' && U.v.me >= 0 && (p.p === U.v.me || p.def === U.v.me)) buzz([80, 40, 80]);
+  play({ dice: 'dice', event: 'event', combat: 'combat', shot: 'boom', mission: 'coin', title: 'coin', dragon: 'dragon', win: 'win', play: 'event', loot: 'bad' }[p.type]);
+  if ((p.type === 'combat' || p.type === 'shot') && U.v.me >= 0 && (p.p === U.v.me || p.def === U.v.me)) buzz([80, 40, 80]);
   clearTimeout(popT); popT = setTimeout(nextPop, p.ms); put('pop', popHTML(p));
 }
 function nextPop() { clearTimeout(popT); pop = null; if (queue.length) pump(); else { put('pop', ''); paint(); } }
@@ -206,6 +211,10 @@ function popHTML(p) {
   if (p.type === 'combat') {
     const A = p.a + p.da, D = p.d + p.dd; c = 'war';
     h = '<h2>' + (p.hunt ? 'Caza del dragón' : '¡Asalto!') + '</h2><div class="cb"><div class="' + (p.win ? 'win' : 'lose') + '">' + sol(p.p) + '<small>' + who(p.p) + '</small><span>' + p.a + ' + ' + die(p.da, 1) + '</span><b>' + A + '</b></div><strong>contra</strong><div class="' + (p.win ? 'lose' : 'win') + '">' + (p.hunt ? pic('dragon', 'sol') : sol(p.def, 'flip')) + '<small>' + (p.hunt ? 'Dragón' : who(p.def)) + '</small><span>' + (p.hunt ? 'Fuerza' : p.d + ' + ' + die(p.dd, 1)) + '</span><b>' + D + '</b></div></div><p class="res">' + (p.win ? (p.hunt ? '¡Dragón vencido! +1 punto' : 'Gana el ataque') : (p.hunt ? 'El dragón aguanta' : A === D ? 'Empate: aguanta la defensa' : 'Aguanta la defensa')) + '</p>' + (p.rob ? '<p class="rob">' + pic('i_saco') + (v.me === (p.win ? p.def : p.p) ? 'Te quitan 1 recurso' : v.me === (p.win ? p.p : p.def) ? 'Le quitas 1 recurso' : '1 recurso para ' + nm(p.win ? p.p : p.def)) + '</p>' : '');
+  }
+  if (p.type === 'shot') {
+    const mio = v.me === p.p, a = v.me === p.def, l = shotLine(p, a); c = 'war gun';
+    h = '<h2>¡Cañonazo!</h2><div class="cb"><div class="' + (p.hit ? 'win' : 'lose') + '">' + pic('i_canon', 'sol') + '<small>' + who(p.p) + '</small></div><div class="dd">' + die(p.die, 1) + '</div><div class="' + (p.hit ? 'lose' : 'win') + '">' + sol(p.def, 'flip') + '<small>' + who(p.def) + '</small></div></div><p class="res">' + (p.hit ? (p.full ? '¡De lleno! ' : '¡Impacto! ') + (l || (p.rob ? '' : 'Pero no había nada que llevarse.')) : p.wall && p.die >= GUN_HIT ? 'La muralla aguanta' : 'Ha fallado') + '</p>' + (p.rob ? '<p class="rob">' + pic('i_saco') + (a ? 'Te quitan 1 recurso' : mio ? 'Le quitas 1 recurso' : '1 recurso para ' + nm(p.p)) + '</p>' : '');
   }
   if (p.type === 'mission') { c = 'par'; h = icon('rollo', 'big med') + '<h2>' + MISSIONS[p.k].n + '</h2><p>' + who(p.p) + ' cumple' + (p.p === v.me ? 's' : '') + ' una misión secreta: +' + MISSION_PTS + ' puntos</p>'; }
   if (p.type === 'title') { c = 'par'; h = icon(p.k === 'Gran calzada' ? 'camino' : 'espadas', 'big') + '<h2>' + p.k + '</h2><p>' + who(p.p) + ': +2 puntos</p>'; }
@@ -251,10 +260,10 @@ function paint() {
   }
   autoPick(); const v = U.v, p = P(), ev = v.event && EVENTS[v.event], pt = points(v, me(), true).total;
   put('top', '<span class="me"><i class="shd" style="background:' + col(me()).c + '"></i>' + esc(p.name) + '</span><button class="pt" data-a="mine" aria-label="Mis puntos y misiones">' + icon('punto') + '<b>' + pt + '</b>/' + v.target + '</button>' + (ev ? '<button class="ev" data-a="event" aria-label="Evento: ' + ev.n + '" style="background-image:url(' + art('e_' + v.event) + ')"><span>' + ev.n + '</span></button>' : '') + '<button data-a="menu" aria-label="Menú">' + icon('menu') + '</button>');
-  put('riv', v.order.filter(i => i !== me()).map(i => { const q = v.players[i]; return '<button id="rv' + i + '" data-a="rival:' + i + '" class="' + (v.cur === i ? 'cur ' : '') + (q.on ? '' : 'off') + '" style="--c:' + PCOL[q.color].c + '"><b>' + esc(q.name) + '</b><span>' + icon('punto') + '<strong>' + q.pts + '</strong>' + icon('madera') + q.nHand + icon('tropa') + q.troops + '</span></button>'; }).join(''));
+  put('riv', v.order.filter(i => i !== me()).map(i => { const q = v.players[i]; return '<button id="rv' + i + '" data-a="rival:' + i + '" class="' + (v.cur === i ? 'cur ' : '') + (q.on ? '' : 'off') + '" style="--c:' + PCOL[q.color].c + '"><b>' + esc(q.name) + '</b><span>' + icon('punto') + '<strong>' + q.pts + '</strong>' + icon('madera') + (q.nHand > HAND_LIMIT ? '<em>' + q.nHand + '</em>' : q.nHand) + icon('tropa') + q.troops + '</span></button>'; }).join(''));
   board();
   const pk = staged() && busy() ? null : U.pick; put('ask', pk ? '<div class="ask"><span>' + pk.ask + '</span>' + (pk.force ? '' : '<button data-a="nopick" aria-label="Cancelar">' + icon('x') + '</button>') + '</div>' : '');
-  put('hand', RES.map(r => '<div class="' + (p.hand[r] ? '' : 'z') + '" aria-label="' + RNAME[r] + ': ' + p.hand[r] + '">' + (delta[r] ? '<em data-n="' + v.fxn + '">+' + delta[r] + '</em>' : '') + icon(r) + '<b>' + p.hand[r] + '</b></div>').join(''));
+  put('hand', RES.map(r => '<div class="' + (p.hand[r] ? '' : 'z') + '" aria-label="' + RNAME[r] + ': ' + p.hand[r] + '">' + (delta[r] ? '<em data-n="' + v.fxn + '">+' + delta[r] + '</em>' : '') + icon(r) + '<b>' + p.hand[r] + '</b></div>').join('') + (v.phase !== 'over' && total(p.hand) > HAND_LIMIT ? '<p>Llevas ' + total(p.hand) + ' recursos. Si sale un 7, pierdes ' + Math.floor(total(p.hand) / 2) + '.</p>' : ''));
   put('act', actions());
   const s = autoSheet() || U.sheet; put('tip', s || busy() ? '' : tipHTML()); layout(); put('veil', s ? wrap(sheetHTML(s), s.lock) : '');
   put('nt', U.role === 'pad' && U.net !== 'ok' ? '<div class="net">Reconectando con la tele…</div>' : '');
@@ -305,7 +314,7 @@ function actions() {
   if (pk) return '<button class="btn go wide" data-a="okpick" ' + (pk.sel ? '' : 'disabled') + '>' + (pk.sel ? pk.ok : 'Toca una marca en el mapa') + '</button>';
   if (v.phase === 'over') return '<div class="wait">Fin de la partida</div>';
   if (v.phase === 'setup') return '<div class="wait">Elige sitio ' + sw(v.players[v.cur].color) + esc(v.players[v.cur].name) + '</div>';
-  const can = ['camino', 'aldea', 'fortaleza', 'muralla', 'mercado', 'torre', 'cuartel', 'templo'].filter(k => canPay(p.hand, COST[k]) && spots(k).length).length, cards = p.cards.filter(c => !c.new && c.k !== 'reliquia').length, act = canAct();
+  const can = ['camino', 'aldea', 'fortaleza'].concat(Object.keys(EDIF)).filter(k => canPay(p.hand, COST[k]) && spots(k).length).length, cards = p.cards.filter(c => !c.new && c.k !== 'reliquia').length, act = canAct();
   const row4 = '<div class="acts' + (act ? '' : ' ver') + '"><button data-a="s:build">' + icon('fortaleza') + 'Construir' + (can ? '<u>' + can + '</u>' : '') + '</button><button data-a="s:army">' + icon('tropa') + 'Tropas</button><button data-a="s:cards">' + icon('carta') + 'Cartas' + (cards && !(act && v.played) ? '<u>' + cards + '</u>' : '') + '</button><button data-a="s:trade">' + icon('trato') + 'Cambiar</button></div>';
   if (!myTurn()) return row4 + '<div class="wait">' + (v.phase === 'discard' && Object.keys(v.need).length ? 'El dragón ruge: hay quien tiene que descartar' : 'Turno de&nbsp;' + sw(v.players[v.cur].color) + esc(v.players[v.cur].name)) + '</div>';
   if (v.phase === 'roll') return row4 + '<button class="btn go wide" data-a="roll">Tirar los dados</button>';
@@ -314,8 +323,14 @@ function actions() {
 }
 function tipHTML() {
   const v = U.v; if (U.tips === undefined) U.tips = (ls.get('vb-tips') || '').split(','); if (U.tips.indexOf('no') >= 0) return '';
-  const c = { v, mine: myTurn(), has: mine(v, me()).length > 0 }, t = TIPS.filter(x => U.tips.indexOf(x[0]) < 0 && x[1](c))[0]; if (!t) return '';
+  const c = { v, mine: myTurn(), has: mine(v, me()).length > 0, gun: v.phase === 'main' && myTurn() && !gunWhy() }, t = TIPS.filter(x => U.tips.indexOf(x[0]) < 0 && x[1](c))[0]; if (!t) return '';
   return '<div class="tip">' + icon('rollo') + '<span>' + t[2] + '</span><div><button data-a="tipok:' + t[0] + '">Vale</button>' + (t[3] ? '<button data-a="tiprule:' + t[0] + ':' + t[3] + '">Ver reglas</button>' : '<button data-a="tipok:no">No quiero consejos</button>') + '</div></div>';
+}
+// Por qué no se puede disparar ahora ('' si se puede)
+function gunWhy(from) {
+  const v = U.v, l = from === undefined ? guns(v, me()) : [from]; if (!l.length) return 'Construye un cañón para disparar a rivales que están lejos.';
+  if (v.fired && myTurn()) return 'Ya has disparado este turno.'; if (peace(v)) return peace(v); if (!l.some(x => shootable(v, x).length)) return 'No hay rivales a ' + GUN_REACH + ' tramos o menos.';
+  return P().hand.piedra < 1 ? 'Te falta 1 de piedra para la bala.' : '';
 }
 const spots = k => { const v = U.v, m = me(); return k === 'camino' ? legalRoads(v, m) : k === 'aldea' ? legalVillages(v, m) : k === 'fortaleza' ? legalForts(v, m) : k === 'tropa' ? legalTroop(v, m) : legalEdif(v, m, k); };
 
@@ -350,13 +365,19 @@ function sheetHTML(s) {
       const at = attackers(v, m), why = v.attacked ? 'Ya has atacado este turno.' : peace(v) && !at.length ? peace(v) : at.length ? 'Alcance: ' + REACH + ' tramos. Uno por turno.' : 'No tienes rivales al alcance de tus tropas.';
       const mv = mine(v, m).filter(x => v.B[x].tr > 0);
       return head('Tropas') + look() + '<p>Tienes <strong>' + troops(v, m) + '</strong> tropas.</p>' + row('b:tropa', 'tropa', 'Reclutar', 'Añade 1 tropa a un asentamiento tuyo.', cost(COST.tropa), !canPay(p.hand, COST.tropa) || !spots('tropa').length, !canAct()) +
-        row('atk', 'espadas', 'Atacar', why, '', v.attacked || !at.length, !canAct()) + row('mv', 'trato', 'Mover', 'Lleva tropas entre tus asentamientos. Gratis.', '', !mv.length || mine(v, m).length < 2, !canAct()) + '<button class="lnk" data-a="help:ataq">Reglas para atacar</button>';
+        row('atk', 'espadas', 'Atacar', why, '', v.attacked || !at.length, !canAct()) + row('gun', 'canon', 'Disparar el cañón', gunWhy() || 'Hasta ' + GUN_REACH + ' tramos. Uno por turno, aparte del ataque.', guns(v, m).length ? cost({ piedra: 1 }) : '', !!gunWhy(), !canAct()) +
+        row('mv', 'trato', 'Mover', 'Lleva tropas entre tus asentamientos. Gratis.', '', !mv.length || mine(v, m).length < 2, !canAct()) + '<button class="lnk" data-a="help:ataq">Reglas para atacar</button>';
     }
     case 'fight': {
       const f = v.B[s.from], n = s.n, a = power(v, s.from, n), d = s.hunt ? DRAGON_HP : defence(v, s.to), w = s.hunt ? Math.max(0, Math.min(1, (7 - (DRAGON_HP - a)) / 6)) : winChance(a, d), pc = Math.round(w * 100), D = s.hunt ? null : v.B[s.to];
       return head(s.hunt ? 'Cazar al dragón' : 'Atacar a ' + nm(D.o)) + '<div class="vs big"><div>' + pic('i_sold' + p.color, 'sol') + 'Tú<b>' + a + '</b>+ dado</div><span>contra</span><div>' + pic(s.hunt ? 'dragon' : (D.lv === 2 ? 'fort' : 'aldea') + v.players[D.o].color, 'sol') + (s.hunt ? 'Dragón' : (D.lv === 2 ? 'Fortaleza' : D.cap ? 'Capital' : 'Aldea')) + '<b>' + d + '</b>' + (s.hunt ? 'o menos pierde' : '+ dado') + '</div></div><div class="bar"><i style="width:' + pc + '%"></i></div><p style="text-align:center;font-weight:800">' + pc + ' % de ganar</p>' +
         '<div class="num"><button class="btn" data-a="fn:-1" aria-label="Menos" ' + (n < 2 ? 'disabled' : '') + '>−</button><span>' + n + (n === 1 ? ' tropa' : ' tropas') + ' de ' + f.tr + '</span><button class="btn" data-a="fn:1" aria-label="Más" ' + (n >= f.tr ? 'disabled' : '') + '>+</button></div>' +
         '<p class="dim">' + (s.hunt ? 'Si ganas: +1 punto y 2 de maná. Si pierdes: mueren la mitad.' : D.cap ? 'La capital se saquea, pero no se conquista.' : D.lv === 2 ? 'Una fortaleza se saquea, pero no se conquista.' : 'Si ganas por 3 o más y te quedan tropas, te quedas la aldea.') + (s.hunt ? '' : ' Quien pierda entrega 1 recurso.') + '</p><button class="btn war wide" data-a="fight">Atacar</button>';
+    }
+    case 'aim': {
+      const D = v.B[s.to], need = gunNeed(v, s.to), pc = Math.round((7 - need) / 6 * 100), wall = need > GUN_HIT, li = (a, b, t) => '<li><span>' + die(a) + (b > a ? '<i>a</i>' + die(b) : '') + '</span>' + t + '</li>', rob = v.players[D.o].nHand > 0;
+      return head('Cañonazo a ' + nm(D.o)) + '<div class="vs big"><div>' + pic('i_canon', 'sol') + 'Tu cañón</div><span>contra</span><div>' + pic((D.lv === 2 ? 'fort' : 'aldea') + v.players[D.o].color, 'sol') + (D.lv === 2 ? 'Fortaleza' : D.cap ? 'Capital' : 'Aldea') + ', ' + D.tr + (D.tr === 1 ? ' tropa' : ' tropas') + '</div></div><div class="bar"><i style="width:' + pc + '%"></i></div><p style="text-align:center;font-weight:800">' + pc + ' % de acertar</p>' +
+        '<ul class="tiro">' + li(1, need - 1, wall ? 'Falla: la muralla resta 2.' : 'Falla.') + li(need, wall ? 6 : GUN_FULL - 1, [D.tr ? 'Cae 1 tropa' : '', rob ? 'le quitas 1 recurso' : ''].filter(Boolean).join(' y ').replace(/^l/, 'L') + (D.tr || rob ? '.' : 'Impacto, pero no tiene nada que perder.')) + (wall ? '' : li(6, 6, 'De lleno' + (D.tr > 1 || D.e ? ': ' + [D.tr > 1 ? 'caen 2 tropas' : '', D.e ? 'se rompe su ' + EDIF[D.e].n.toLowerCase() : ''].filter(Boolean).join(' y ') : '') + '.')) + '</ul><button class="btn war wide" data-a="boom">¡Fuego! ' + '<span class="cost">1' + icon('piedra') + '</span></button>';
     }
     case 'cards': {
       const n = {}; let h = head('Cartas') + look() + row('b:carta', 'carta', 'Robar una carta', 'La juegas a partir de tu próximo turno.', cost(COST.carta), !canPay(p.hand, COST.carta), !canAct());
@@ -367,7 +388,7 @@ function sheetHTML(s) {
     case 'who': return head(s.t) + s.list.map(i => '<button class="it" data-a="who:' + i + '"><i class="sw" style="width:30px;height:30px;margin:auto;background:' + col(i).c + '"></i><span><b>' + nm(i) + '</b><small>' + v.players[i].nHand + ' recursos, ' + v.players[i].pts + ' puntos</small></span><span></span></button>').join('');
     case 'trade': {
       const act = canAct(), rt = r => rate(v, m, r), mp = myPorts(v, m); let h = head('Cambiar') + look() + seg('tt', s.tab, [['j', 'Con jugadores'], ['b', 'Banca y puertos']]);
-      if (s.tab === 'b') h += '<p class="dim">Das</p>' + five(r => '<button data-a="bg:' + r + '" class="' + (s.g === r ? 'on' : '') + '" ' + (p.hand[r] < rt(r) ? 'disabled' : '') + '>' + icon(r) + p.hand[r] + '<small class="rt' + (rt(r) < 4 ? ' ok' : '') + '">' + rt(r) + ':1</small></button>') + '<p class="dim">Recibes 1</p>' + five(r => '<button data-a="bw:' + r + '" class="' + (s.w === r ? 'on' : '') + '" ' + (s.g === r ? 'disabled' : '') + '>' + icon(r) + '</button>') + '<button class="btn go wide" data-a="bank" ' + (act && s.g && s.w && p.hand[s.g] >= rt(s.g) ? '' : 'disabled') + '>' + (s.g && s.w ? 'Dar ' + rt(s.g) + ' y recibir 1' : 'Cambiar') + '</button><p class="dim" style="margin-top:10px">' + (mp.length ? 'Tus puertos: ' + mp.map(q => (q.r ? '2:1 de ' + RNAME[q.r].toLowerCase() : '3:1 de lo que quieras')).join(', ') + '.' : 'No tienes puertos. Funda una aldea junto a un muelle para cambiar más barato.') + '</p>';
+      if (s.tab === 'b') h += '<p class="dim">Das</p>' + five(r => '<button data-a="bg:' + r + '" class="' + (s.g === r ? 'on' : '') + '" ' + (p.hand[r] < rt(r) ? 'disabled' : '') + '>' + icon(r) + p.hand[r] + '<small class="rt' + (rt(r) < 4 ? ' ok' : '') + '">' + rt(r) + ':1</small></button>') + '<p class="dim">Recibes 1</p>' + five(r => '<button data-a="bw:' + r + '" class="' + (s.w === r ? 'on' : '') + '" ' + (s.g === r ? 'disabled' : '') + '>' + icon(r) + '</button>') + '<button class="btn go wide" data-a="bank" ' + (act && s.g && s.w && p.hand[s.g] >= rt(s.g) ? '' : 'disabled') + '>' + (s.g && s.w ? 'Dar ' + rt(s.g) + ' y recibir 1' : 'Cambiar') + '</button><p class="dim" style="margin-top:10px">' + (mp.length ? 'Tus puertos: ' + mp.map(q => (q.r ? '2:1 de ' + RNAME[q.r].toLowerCase() : '3:1 de lo que quieras')).join(', ') + '. ' + (portsLeft(v, m) > 0 ? (portsLeft(v, m) === 1 ? 'Te queda <strong>1 cambio</strong>' : 'Te quedan <strong>' + portsLeft(v, m) + ' cambios</strong>') + ' de puerto esta ronda.' : '<strong>Ya has hecho tus ' + PORT_MAX + ' cambios de puerto esta ronda.</strong> La banca sigue abierta.') : 'No tienes puertos. Funda una aldea junto a un muelle para cambiar más barato.') + '</p>';
       else h += '<p class="dim">Das</p>' + amounts(s.give, p.hand, 'tg') + '<p class="dim">Pides</p>' + amounts(s.want, null, 'tw') + '<button class="btn go wide" data-a="offer" ' + (act && total(s.give) && total(s.want) ? '' : 'disabled') + '>' + (act ? 'Ofrecer a todos' : 'Podrás ofrecerlo en tu turno') + '</button>';
       return h;
     }
@@ -381,10 +402,12 @@ function sheetHTML(s) {
       if (act) {
         h += row('sa:tropa', 'tropa', 'Reclutar aquí', b.tr < cap(b) ? '+1 tropa' : 'No caben más.', cost(COST.tropa), !canPay(p.hand, COST.tropa) || b.tr >= cap(b));
         if (at) h += row('af:' + s.v, 'espadas', 'Atacar desde aquí', 'Elige objetivo en el mapa.');
+        if (b.e === 'canon') h += row('gf:' + s.v, 'canon', 'Disparar el cañón', gunWhy(s.v) || 'Elige a quién en el mapa.', cost({ piedra: 1 }), !!gunWhy(s.v));
         if (b.lv === 1) h += row('sa:fortaleza', 'fortaleza', 'Mejorar a fortaleza', '2 puntos y produce el doble.', cost(COST.fortaleza), !canPay(p.hand, COST.fortaleza));
         if (!b.e) h += Object.keys(EDIF).filter(k => legalEdif(v, m, k).indexOf(s.v) >= 0).map(k => row('sa:' + k, k, EDIF[k].n, EDIF[k].d, cost(COST[k]), !canPay(p.hand, COST[k]))).join('');
-      } else if (!own && myTurn() && v.phase === 'main' && !v.attacked) {
-        const fr = mine(v, m).filter(f => targets(v, f).indexOf(s.v) >= 0); h += fr.length ? row('ao:' + s.v, 'espadas', 'Atacar', 'Desde tu asentamiento con más tropas al alcance.') : '<p class="dim">' + (peace(v) || (v.players[b.o].shield ? 'Le protege un escudo arcano.' : 'No tienes tropas al alcance.')) + '</p>';
+      } else if (!own && myTurn() && v.phase === 'main') {
+        const fr = v.attacked ? [] : mine(v, m).filter(f => targets(v, f).indexOf(s.v) >= 0), gn = guns(v, m).filter(f => shootable(v, f).indexOf(s.v) >= 0); if (gn.length) h += row('gt:' + s.v, 'canon', 'Disparar con tu cañón', gunWhy(gn[0]) || Math.round((7 - gunNeed(v, s.v)) / 6 * 100) + ' % de acertar.', cost({ piedra: 1 }), !!gunWhy(gn[0]));
+        h += fr.length ? row('ao:' + s.v, 'espadas', 'Atacar', 'Desde tu asentamiento con más tropas al alcance.') : '<p class="dim">' + (peace(v) || (v.players[b.o].shield ? 'Le protege un escudo arcano.' : v.attacked ? 'Tus tropas ya han atacado este turno.' : 'No tienes tropas al alcance.')) + '</p>';
       }
       return h;
     }
@@ -404,7 +427,7 @@ function sheetHTML(s) {
 function waiting() {
   const f = U.full; let h = scene() + '<div class="lob"><h1>Mesa <span class="cd">' + esc(U.code) + '</span></h1>';
   if (f) h += f.started ? '<p>La partida ya ha empezado.' + (f.free.length ? ' Puedes ocupar un sitio libre:' : ' No quedan sitios.') + '</p>' + f.free.map(x => '<button class="btn wide" style="margin-bottom:8px" data-a="seat:' + x.i + '">' + esc(x.name) + '</button>').join('') : '<p>La mesa está llena: ya sois 6.</p>';
-  const say = ({ wait: GO ? 'Buscando la mesa…' : 'Conectando con la tele… Puede tardar unos segundos.', ok: 'Entrando…', nocode: GO ? 'Todavía no hay mesa abierta. En cuanto se abra en la tele, entras sin tocar nada.' : 'No encuentro esa mesa. Revisa el código y que la tele siga abierta. Sigo probando…', nortc: 'Este navegador no permite la conexión. Prueba con Chrome o Safari.' }[U.net] || 'Conectando…');
+  const say = ({ wait: GO ? 'Buscando la mesa…' : 'Conectando con la tele… Puede tardar unos segundos.', ok: 'Entrando…', nocode: GO ? 'Todavía no hay mesa abierta. En cuanto se abra en la tele, entras sin tocar nada.' : 'No encuentro esa mesa. Revisa el código y que la tele siga abierta. Sigo probando…', nortc: 'Este navegador no permite la conexión. Prueba con Chrome o Safari.', old: 'La tele y este móvil llevan versiones distintas del juego. Cierra y vuelve a abrir los dos.' }[U.viejo ? 'old' : U.net] || 'Conectando…');
   if (GO && !f) { page('<div class="home">' + scene() + '<main>' + logo() + '<div class="menu"><p class="say wt">' + say + '</p><button class="btn wide" data-a="quit">Volver</button></div></main></div>'); cache = {}; return; }
   if (!f) h += '<p>' + say + '</p>';
   page(h + '<button class="btn wide" data-a="quit">Volver</button></div>'); cache = {};
@@ -420,7 +443,7 @@ function lobbyPad() {
   const l = U.lob, boss = l.me === l.seats.findIndex(x => !x.bot), mc = l.seats[l.me] ? l.seats[l.me].color : -1;
   page(scene() + '<div class="lob"><h1>Mesa <span class="cd">' + esc(l.code) + '</span></h1><p>' + (boss ? 'Tú mandas: empieza cuando estéis todos.' : 'Esperando a que empiece ' + esc((l.seats.filter(x => !x.bot)[0] || {}).name || '') + '.') + '</p><h3>Tu color</h3><div class="cols">' + PCOL.map((c, i) => '<button style="background:' + c.c + '" aria-label="' + c.n + '" data-a="col:' + i + '" class="' + (i === mc ? 'on' : '') + '" ' + (i !== mc && l.seats.some(x => x.color === i) ? 'disabled' : '') + '></button>').join('') + '</div><h3>Jugadores</h3><ul>' +
     l.seats.map((x, i) => '<li>' + sw(x.color) + '<span>' + esc(x.name) + (x.bot ? ' (bot)' : i === l.me ? ' (tú)' : '') + (x.on ? '' : ', sin conexión') + '</span>' + (boss && i !== l.me ? '<button data-a="drop:' + i + '" aria-label="Quitar a ' + esc(x.name) + '">' + icon('x') + '</button>' : '') + '</li>').join('') + '</ul>' +
-    (boss ? '<button class="btn wide" data-a="bot" ' + (l.seats.length > 5 ? 'disabled' : '') + '>Añadir bot</button><h3>Puntos para ganar</h3>' + seg('ot', l.opt.target, [[8, '8, corta'], [10, '10, normal'], [13, '13, larga']]) + '<h3>Casillas de la isla</h3>' + seg('os', l.size || 3, [[2, '19, pequeña'], [3, '37, mediana'], [4, '61, grande']]) + '<h3>Tiempo por turno</h3>' + seg('oc', l.opt.timer, [[0, 'Sin límite'], [60, '60 s'], [90, '90 s']]) + '<button class="btn go wide" data-a="start" ' + (l.seats.length < 2 ? 'disabled' : '') + '>Empezar</button>' : '') + '<button class="btn wide" data-a="help">' + icon('rollo') + 'Cómo se juega</button><div style="text-align:center"><button class="lnk" data-a="quit">Salir</button></div></div><div id="veil">' + (U.sheet ? wrap(sheetHTML(U.sheet)) : '') + '</div>'); cache = {};
+    (boss ? '<button class="btn wide" data-a="bot" ' + (l.seats.length > 5 ? 'disabled' : '') + '>Añadir bot</button><h3>Puntos para ganar</h3>' + seg('ot', l.opt.target, LENS) + '<h3>Casillas de la isla</h3>' + seg('os', l.size || 3, [[2, '19, pequeña'], [3, '37, mediana'], [4, '61, grande']]) + '<h3>Tiempo por turno</h3>' + seg('oc', l.opt.timer, [[0, 'Sin límite'], [60, '60 s'], [90, '90 s']]) + '<button class="btn go wide" data-a="start" ' + (l.seats.length < 2 ? 'disabled' : '') + '>Empezar</button>' : '') + '<button class="btn wide" data-a="help">' + icon('rollo') + 'Cómo se juega</button><div style="text-align:center"><button class="lnk" data-a="quit">Salir</button></div></div><div id="veil">' + (U.sheet ? wrap(sheetHTML(U.sheet)) : '') + '</div>'); cache = {};
 }
 // Dirección para el QR. Si esta pantalla abre el juego como «localhost», un móvil no podría usarla: hace falta &web= o no se enseña
 const WEB = window.VB_URL || (GO && /^https?:\/\//.test(GO.web || '') ? GO.web.split('#')[0] : /^(localhost|127\.|\[::1\])/.test(location.hostname) ? '' : location.href.split('#')[0]);
@@ -437,11 +460,11 @@ function paintTV() {
   if (!$('pcs')) { watch(); cache = {}; boardKey = ''; app.innerHTML = '<div class="tvg">' + MAP + '<div class="col l" id="cl"></div><div class="col r" id="cr"></div><div class="who" id="who"></div><div class="rnd" id="rnd"></div><div class="lg" id="lg"></div><div class="ft" id="ft"></div><div id="ofr"></div></div></div><div id="pop" class="pop"></div>' + OVER + '</div>'; }
   board(); const v = bv(), c = v.players[v.cur], half = Math.ceil(v.order.length / 2);
   put('who', '<i style="background:' + PCOL[c.color].c + '"></i>' + (v.phase === 'setup' ? esc(c.name) + ' elige sitio' : 'Turno de ' + esc(c.name)) + '<span id="clk"></span>');
-  put('rnd', v.phase === 'setup' ? pic('e_levas', 'ban') + '<div><h2>Fundación</h2><p>Dos aldeas por casa. La primera es la capital.</p></div>' : v.event ? pic('e_' + v.event, 'ban') + '<div><h2>' + EVENTS[v.event].n + '</h2><p>' + EVENTS[v.event].d + '</p></div>' : pic('e_humildes', 'ban') + '<div><h2>Primera ronda</h2><p>Los ataques empiezan en la ronda ' + (TRUCE_ROUNDS + 1) + '.</p></div>');
-  const plate = i => { const p = v.players[i], n = R.players[i], st = (k, x, on) => '<span class="' + (on ? 'on' : '') + '">' + icon(k) + '<b>' + x + '</b></span>'; return '<div id="pl' + i + '" class="pl ' + (v.cur === i && v.phase !== 'over' ? 'cur ' : '') + (n.on ? '' : 'off') + '" style="--c:' + PCOL[p.color].c + '"><div class="em">' + pic('i_sold' + p.color) + '</div><div class="nm"' + (p.name.length > 7 ? ' style="font-size:' + Math.max(1, 11.6 / p.name.length).toFixed(2) + 'rem"' : '') + '>' + esc(p.name) + (n.on ? '' : ' <small>(sin conexión)</small>') + '</div><div class="vp">' + icon('punto') + '<b>' + p.pts + '</b></div><div class="st5">' + st('madera', p.nHand) + st('carta', p.nCards) + st('tropa', p.troops) + st('camino', p.road, v.titles.calzada === i) + st('espadas', p.wins, v.titles.guerra === i) + '</div></div>'; };
+  put('rnd', v.phase === 'setup' ? pic('e_levas', 'ban') + '<div><h2>Fundación</h2><p>Dos aldeas por casa, y las dos dan materiales. La primera es la capital.</p></div>' : v.event ? pic('e_' + v.event, 'ban') + '<div><h2>' + EVENTS[v.event].n + '</h2><p>' + EVENTS[v.event].d + '</p></div>' : pic('e_humildes', 'ban') + '<div><h2>Primera ronda</h2><p>Los ataques empiezan en la ronda ' + (TRUCE_ROUNDS + 1) + '.</p></div>');
+  const plate = i => { const p = v.players[i], n = R.players[i], st = (k, x, on, ojo) => '<span class="' + (on ? 'on' : ojo ? 'ojo' : '') + '">' + icon(k) + '<b>' + x + '</b></span>'; return '<div id="pl' + i + '" class="pl ' + (v.cur === i && v.phase !== 'over' ? 'cur ' : '') + (n.on ? '' : 'off') + '" style="--c:' + PCOL[p.color].c + '"><div class="em">' + pic('i_sold' + p.color) + '</div><div class="nm"' + (p.name.length > 7 ? ' style="font-size:' + Math.max(1, 11.6 / p.name.length).toFixed(2) + 'rem"' : '') + '>' + esc(p.name) + (n.on ? '' : ' <small>(sin conexión)</small>') + '</div><div class="vp">' + icon('punto') + '<b>' + p.pts + '</b></div><div class="st5">' + st('madera', p.nHand, 0, p.nHand > HAND_LIMIT) + st('carta', p.nCards) + st('tropa', p.troops) + st('camino', p.road, v.titles.calzada === i) + st('espadas', p.wins, v.titles.guerra === i) + '</div></div>'; };
   put('cl', v.order.slice(0, half).map(plate).join('')); put('cr', v.order.slice(half).map(plate).join(''));
   put('lg', v.log.slice(-3).reverse().map(l => '<p' + (l.p !== null && l.p !== undefined ? ' style="--c:' + PCOL[v.players[l.p].color].c + '" class="c"' : '') + '>' + esc(l.t) + '</p>').join(''));
-  put('ft', '<span>' + (v.round ? 'Ronda ' + v.round + ' · ' : '') + v.target + ' puntos</span><span>' + (U.net === 'ok' ? 'Mesa ' + T.code : 'Reconectando…') + '</span><button data-a="son">' + (snd.on ? 'Sonido' : 'Sin sonido') + '</button>' + (APP ? '<button data-a="bye">' + (Date.now() - (U.bye || 0) < 5000 ? '¿Seguro?' : 'Salir') + '</button>' : ''));
+  put('ft', '<span>' + (v.round ? 'Ronda ' + v.round + ' · ' : '') + 'Gana con ' + v.target + '</span><span>' + (U.net === 'ok' ? 'Mesa ' + T.code : 'Reconectando…') + '</span><button data-a="son">' + (snd.on ? 'Sonido' : 'Sin sonido') + '</button>' + (APP ? '<button data-a="bye">' + (Date.now() - (U.bye || 0) < 5000 ? '¿Seguro?' : 'Salir') + '</button>' : ''));
   const t = R.trade; put('ofr', t ? '<div class="of" style="--c:' + PCOL[R.players[t.p].color].c + '">' + pic('i_sold' + R.players[t.p].color, 'sol') + '<div><b>' + esc(R.players[t.p].name) + ' ofrece un trato</b><p>Da ' + show2(t.give) + ' <em>' + icon('trato') + '</em> Pide ' + show2(t.want) + '</p><div class="rs">' + R.players.map((q, i) => (i === t.p ? '' : '<span class="' + (t.ans[i] === undefined ? '' : t.ans[i] ? 'si' : 'no') + '" style="--c:' + PCOL[q.color].c + '">' + esc(q.name) + (t.ans[i] === undefined ? '…' : icon(t.ans[i] ? 'ok' : 'x')) + '</span>')).join('') + '</div></div></div>' : '');
 }
 const show2 = o => RES.filter(r => o[r]).map(r => '<strong>' + o[r] + '</strong>' + icon(r)).join(' ');
@@ -457,6 +480,8 @@ function pickTarget(from) {
   const v = U.v, vs = targets(v, from), hx = canHunt(v, from) ? [v.dragon] : [];
   choose({ ask: 'Elige a quién atacas', verts: vs, hexes: hx, ok: 'Atacar aquí', on: k => k[0] === 'h' ? fight(from, null, true) : fight(from, +k.slice(1)) });
 }
+const aim = (from, to) => { U.pick = null; U.sheet = { k: 'aim', from, to }; paint(); };
+const gunTarget = from => choose({ ask: '¿A quién disparas?', verts: shootable(U.v, from), ok: 'Apuntar aquí', on: k => aim(from, +k.slice(1)) });
 const CMD = {
   close: () => { U.sheet = null; }, noturn: () => { toast(myTurn() ? 'Primero tira los dados.' : 'Todavía no es tu turno.'); }, s: k => { U.sheet = k === 'trade' ? { k, tab: 'j', give: {}, want: {}, g: null, w: null } : { k }; }, mine: () => { U.sheet = { k: 'mine', keep: 1 }; }, menu: () => { U.sheet = { k: 'menu', keep: 1 }; }, event: () => { U.sheet = { k: 'event', keep: 1 }; }, help: c => { U.sheet = { k: 'help', c: c || 'meta', keep: 1 }; if (U.scr === 'home') { $('veil').innerHTML = wrap(sheetHTML(U.sheet)); return 1; } },
   chap: c => { U.sheet.c = c; if (U.scr === 'home') $('veil').innerHTML = wrap(sheetHTML(U.sheet)); else paint(); const q = document.querySelector('.sheet'); if (q) q.scrollTop = 0; const o = document.querySelector('.chap .on'); if (o && o.parentNode.scrollTo) o.parentNode.scrollTo(o.offsetLeft - 60, 0); return 1; }, hm: k => { U.home = k; home(); return 1; },
@@ -471,6 +496,7 @@ const CMD = {
   atk: () => { const a = attackers(U.v, me()); if (a.length === 1) pickTarget(a[0]); else choose({ ask: '¿Desde dónde atacas?', verts: a, ok: 'Desde aquí', on: k => pickTarget(+k.slice(1)) }); },
   af: v => { pickTarget(+v); }, ao: v => { const f = mine(U.v, me()).filter(x => targets(U.v, x).indexOf(+v) >= 0).sort((a, b) => power(U.v, b, U.v.B[b].tr) - power(U.v, a, U.v.B[a].tr))[0]; if (f !== undefined) fight(f, +v); },
   fn: d => { U.sheet.n = Math.max(1, Math.min(U.v.B[U.sheet.from].tr, U.sheet.n + +d)); }, fight: () => { const s = U.sheet; U.sheet = null; send(s.hunt ? { t: 'hunt', from: s.from, n: s.n } : { t: 'attack', from: s.from, to: s.to, n: s.n }); },
+  gun: () => { const l = guns(U.v, me()).filter(x => shootable(U.v, x).length); if (l.length === 1) gunTarget(l[0]); else choose({ ask: '¿Qué cañón disparas?', verts: l, ok: 'Este', on: k => gunTarget(+k.slice(1)) }); }, gf: v => { gunTarget(+v); }, gt: v => { const f = guns(U.v, me()).filter(x => shootable(U.v, x).indexOf(+v) >= 0)[0]; if (f !== undefined) aim(f, +v); }, boom: () => { const s = U.sheet; U.sheet = null; send({ t: 'shoot', from: s.from, to: s.to }); },
   mv: () => { const v = U.v, m = me(); choose({ ask: '¿De dónde sale la tropa?', verts: mine(v, m).filter(x => v.B[x].tr), ok: 'Desde aquí', on: a => { const from = +a.slice(1), go = () => choose({ ask: 'Quedan ' + U.v.B[from].tr + '. ¿A dónde va?', verts: legalTroop(U.v, m).filter(x => x !== from), ok: 'Mover 1 tropa', on: b => { send({ t: 'move', from, to: +b.slice(1) }); if (U.role === 'solo' && U.v.B[from].tr && legalTroop(U.v, m).some(x => x !== from)) go(); } }); go(); } }); },
   card: id => {
     const v = U.v, m = me(), c = P().cards.filter(x => x.id === +id)[0]; if (!c) return; const go = o => { U.sheet = null; send(Object.assign({ t: 'card', id: c.id }, o)); };
@@ -522,7 +548,7 @@ function mapGestures(el) {
   let wt = 0; el.addEventListener('wheel', e => { e.preventDefault(); const b = box(), w = lim(b[2] * (e.deltaY > 0 ? 1.12 : .89)), h = w * b[3] / b[2], r = el.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height; vb = [b[0] + (b[2] - w) * fx, b[1] + (b[3] - h) * fy, w, h]; clamp(); moving = true; draw(); clearTimeout(wt); wt = setTimeout(() => { moving = false; layout(); }, 180); }, { passive: false });
 }
 setInterval(() => { const c = $('clk'); if (c && T && T.dl && U.v && U.v.phase !== 'over') c.textContent = '  ' + Math.max(0, Math.ceil((T.dl - Date.now()) / 1000)) + ' s'; else if (c) c.textContent = ''; }, 500);
-window.VB = { U, table: () => T, queue: () => queue.length + (pop || running ? 1 : 0), show, send, hint: i => botAct(T.g, i) };
+window.VB = { U, act, table: () => T, queue: () => queue.length + (pop || running ? 1 : 0), show, send, hint: i => botAct(T.g, i) };
 cssArt(); (document.fonts && document.fonts.load ? Promise.all([document.fonts.load('800 33px "Alegreya Sans"', '8'), document.fonts.load('700 40px "Grenze Gotisch"', 'V')]) : Promise.resolve()).catch(() => {}).then(() => { if (U.v && $('ter')) paintTerrain($('ter'), U.v); });
 (function open() {
   if (!GO || GO.go === 'menu') return home();

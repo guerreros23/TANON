@@ -15,6 +15,10 @@ const S = {
   coin: () => { tone(988, 0, .09, 'square', .05); tone(1319, .08, .2, 'square', .05); },
   tap: () => { noise(0, .03, .16, 2200); },
   bad: () => tone(200, 0, .2, 'sawtooth', .07, 120),
+  fuse: () => { for (let i = 0; i < 9; i++) noise(i * .1, .11, .1 + i * .008, 5200 + (i % 3) * 500); },
+  boom: () => { noise(0, .9, 1.1, 90); noise(0, .35, .8, 420); noise(0, .12, .5, 1800); tone(110, 0, .7, 'sine', .55, 32); },
+  whistle: () => tone(1500, .05, .9, 'sine', .045, 520),
+  thud: () => { noise(0, .3, .7, 160); tone(90, 0, .25, 'sine', .3, 40); },
 };
 export function play(k) { if (!snd.on || !ac || !S[k]) return; try { S[k](); } catch (e) {} }
 export function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }

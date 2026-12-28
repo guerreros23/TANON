@@ -1,25 +1,29 @@
 // Motor de reglas de TANON. Sin pantalla ni red: solo estado + acciones.
-export const RES = ['madera', 'piedra', 'trigo', 'hierro', 'mana'];
-export const RNAME = { madera: 'Madera', piedra: 'Piedra', trigo: 'Trigo', hierro: 'Hierro', mana: 'Maná' };
-export const TERR = { bosque: 'madera', cantera: 'piedra', campo: 'trigo', mina: 'hierro', circulo: 'mana', guarida: null };
-export const TNAME = { bosque: 'Bosque', cantera: 'Cantera', campo: 'Campos', mina: 'Mina', circulo: 'Círculo arcano', guarida: 'Guarida' };
+export const VER = 2; // súbelo si cambian las reglas o los recursos: tele y móviles tienen que llevar la misma
+export const RES = ['madera', 'piedra', 'trigo', 'oveja', 'mana'];
+export const RNAME = { madera: 'Madera', piedra: 'Piedra', trigo: 'Trigo', oveja: 'Ovejas', mana: 'Maná' };
+export const cuanto = (n, r) => (r === 'oveja' ? n + (n === 1 ? ' oveja' : ' ovejas') : n + ' de ' + RNAME[r].toLowerCase());
+export const TERR = { bosque: 'madera', cantera: 'piedra', campo: 'trigo', prado: 'oveja', circulo: 'mana', guarida: null };
+export const TNAME = { bosque: 'Bosque', cantera: 'Cantera', campo: 'Campos', prado: 'Prado', circulo: 'Círculo arcano', guarida: 'Guarida' };
 export const COST = {
   camino: { madera: 1, piedra: 1 },
   aldea: { madera: 1, piedra: 1, trigo: 2 },
-  fortaleza: { trigo: 1, piedra: 2, hierro: 2 },
-  tropa: { trigo: 1, hierro: 1 },
+  fortaleza: { trigo: 1, piedra: 2, oveja: 2 },
+  tropa: { trigo: 1, oveja: 1 },
   carta: { madera: 1, trigo: 1, mana: 1 },
   muralla: { madera: 1, piedra: 2 },
   mercado: { madera: 2, trigo: 1 },
   torre: { piedra: 1, mana: 2 },
-  cuartel: { madera: 1, hierro: 2 },
-  templo: { piedra: 2, hierro: 1, mana: 2 },
+  cuartel: { madera: 1, oveja: 2 },
+  canon: { madera: 1, piedra: 2, mana: 1 },
+  templo: { piedra: 2, oveja: 1, mana: 2 },
 };
 export const EDIF = {
   muralla: { n: 'Muralla', d: '+2 al defender este asentamiento.' },
   mercado: { n: 'Mercado', d: 'Cambias con la banca 3 a 1. Con dos mercados, 2 a 1.' },
   torre: { n: 'Torre arcana', d: 'Ganas 1 de maná al empezar cada turno tuyo.' },
   cuartel: { n: 'Cuartel', d: '+1 al atacar desde aquí y caben 2 tropas más.' },
+  canon: { n: 'Cañón', d: 'Dispara a rivales que están lejos. Cada disparo gasta 1 de piedra.' },
   templo: { n: 'Gran templo', d: '+1 punto. Solo puedes tener uno.' },
 };
 export const CARDS = {
@@ -37,7 +41,7 @@ export const EVENTS = {
   tormenta: { n: 'Tormenta', d: 'Los bosques no producen esta ronda.', no: 'madera' },
   sequia: { n: 'Plaga en los campos', d: 'Los campos no producen esta ronda.', no: 'trigo' },
   eclipse: { n: 'Eclipse', d: 'Los círculos arcanos no producen esta ronda.', no: 'mana' },
-  fiebre: { n: 'Veta de hierro', d: 'Las minas producen el doble esta ronda.', x2: 'hierro' },
+  corderos: { n: 'Año de corderos', d: 'Los prados producen el doble esta ronda.', x2: 'oveja' },
   luna: { n: 'Luna de maná', d: 'Los círculos arcanos producen el doble esta ronda.', x2: 'mana' },
   granero: { n: 'Año de bienes', d: 'Los campos producen el doble esta ronda.', x2: 'trigo' },
   feria: { n: 'Feria real', d: 'Todos cambian con la banca 2 a 1 esta ronda.' },
@@ -65,7 +69,11 @@ export const MISSIONS = {
 export const MISSION_PTS = 2;
 export const TRUCE_ROUNDS = 2;     // rondas iniciales sin ataques
 export const REACH = 3;            // alcance de un ataque, en tramos de camino
-export const HAND_LIMIT = 9;
+export const GUN_REACH = 6;         // alcance del cañón, en tramos: el doble que las tropas
+export const GUN_HIT = 3, GUN_FULL = 6, GUN_WALL = 2; // con un dado: acierta, da de lleno y lo que resta la muralla
+export const HAND_LIMIT = 8;       // con más, al salir un 7 se descarta la mitad
+export const PORT_MAX = 2;         // cambios en puertos por turno
+export const TARGETS = [10, 15, 20]; // puntos para ganar: corta, normal y larga
 export const DRAGON_HP = 7;
 export const LIMITS = { camino: 26, aldea: 8, fortaleza: 6 };
 // Radio de la isla según jugadores: 2 = 19 casillas, 3 = 37, 4 = 61
@@ -118,21 +126,21 @@ export function newGame(players, opt) {
   opt = opt || {};
   const s = {
     rng: (opt.seed === undefined ? Math.floor(Math.random() * 2 ** 31) : opt.seed) | 0,
-    R: [2, 3, 4].indexOf(opt.size) >= 0 ? opt.size : autoSize(players.length), target: opt.target || 10, timer: opt.timer || 0,
+    R: [2, 3, 4].indexOf(opt.size) >= 0 ? opt.size : autoSize(players.length), target: opt.target || TARGETS[1], timer: opt.timer || 0,
     phase: 'setup', round: 0, turn: 0, step: 0, order: [], event: null, dice: null,
     hexes: [], dragon: 0, B: {}, E: {}, log: [], fx: [], fxn: 0, trade: null, pend: null, need: {},
     attacked: false, played: false, freeRoads: 0, titles: { guerra: null, calzada: null }, winner: null, cid: 1, evDeck: [],
   };
   s.players = players.map((p, i) => ({
     id: p.id, name: p.name, color: p.color === undefined ? i : p.color, bot: !!p.bot,
-    hand: { madera: 0, piedra: 0, trigo: 0, hierro: 0, mana: 0 }, cards: [], missions: [],
+    hand: { madera: 0, piedra: 0, trigo: 0, oveja: 0, mana: 0 }, cards: [], missions: [],
     wins: 0, conq: 0, scales: 0, played: 0, deals: 0, shield: false,
   }));
   const g = geo(s.R), center = g.hexes.findIndex(h => h.q === 0 && h.r === 0);
   const TT = { 2: [4, 4, 4, 3, 3], 3: [8, 7, 8, 7, 6], 4: [13, 12, 13, 11, 11] }[s.R], NN = { 2: [1, 2, 2, 2, 2, 2, 2, 2, 2, 1], 3: [2, 4, 4, 4, 4, 4, 4, 4, 4, 2], 4: [3, 7, 7, 7, 6, 6, 7, 7, 7, 3] }[s.R];
   const land = shuffle(s, g.hexes.map((_, i) => i).filter(i => i !== center));
   // Terrenos: se cambian de sitio hasta que no quedan manchas grandes del mismo tipo
-  const bagT = []; ['bosque', 'cantera', 'campo', 'mina', 'circulo'].forEach((t, k) => { for (let i = 0; i < TT[k]; i++) bagT.push(t); }); shuffle(s, bagT);
+  const bagT = []; ['bosque', 'cantera', 'campo', 'prado', 'circulo'].forEach((t, k) => { for (let i = 0; i < TT[k]; i++) bagT.push(t); }); shuffle(s, bagT);
   const T = {}; land.forEach((h, k) => { T[h] = bagT[k]; });
   const same = i => g.hexes[i].n.filter(j => T[j] === T[i]).length, sq = i => same(i) * same(i);
   for (let k = 0; k < land.length * 60; k++) {
@@ -173,13 +181,12 @@ export const mine = (s, p) => Object.keys(s.B).map(Number).filter(v => s.B[v].o 
 export const troops = (s, p) => mine(s, p).reduce((a, v) => a + s.B[v].tr, 0);
 export const cap = b => (b.lv === 2 ? 5 : 3) + (b.e === 'cuartel' ? 2 : 0);
 export const myPorts = (s, p) => (s.ports || []).filter(q => { const e = G(s).edges[q.e]; return (s.B[e.a] && s.B[e.a].o === p) || (s.B[e.b] && s.B[e.b].o === p); });
-// Cuántos iguales pide la banca por 1. Depende del recurso, por los puertos
-export function rate(s, p, res) {
-  if (s.event === 'feria') return 2;
-  const m = mine(s, p).filter(v => s.B[v].e === 'mercado').length; if (m >= 2) return 2;
-  const q = myPorts(s, p); if (res && q.some(x => x.r === res)) return 2;
-  return m === 1 || q.some(x => !x.r) ? 3 : 4;
-}
+// Cuántos iguales pide la banca por 1. Depende del recurso, por los puertos, que solo sirven unas veces por turno
+export const portsLeft = (s, p) => PORT_MAX - (s.cur === p ? s.ported || 0 : 0);
+const bankRate = (s, p) => { if (s.event === 'feria') return 2; const m = mine(s, p).filter(v => s.B[v].e === 'mercado').length; return m >= 2 ? 2 : m === 1 ? 3 : 4; };
+const portRate = (s, p, res) => { const q = portsLeft(s, p) > 0 ? myPorts(s, p) : []; return res && q.some(x => x.r === res) ? 2 : q.some(x => !x.r) ? 3 : 4; };
+export const byPort = (s, p, res) => portRate(s, p, res) < bankRate(s, p);
+export const rate = (s, p, res) => Math.min(portRate(s, p, res), bankRate(s, p));
 function takeRandom(s, from, n) {
   const got = {};
   for (let i = 0; i < n; i++) {
@@ -213,9 +220,9 @@ export function legalRoads(s, p) {
 export const legalForts = (s, p) => mine(s, p).filter(v => s.B[v].lv === 1);
 export const legalEdif = (s, p, k) => (k === 'templo' && mine(s, p).some(v => s.B[v].e === 'templo')) ? [] : mine(s, p).filter(v => !s.B[v].e);
 export const legalTroop = (s, p) => mine(s, p).filter(v => s.B[v].tr < cap(s.B[v]));
-export function reach(s, from) {
+export function reach(s, from, max) {
   const g = G(s), d = { [from]: 0 }; let q = [from];
-  for (let k = 1; k <= REACH; k++) { const nx = []; q.forEach(v => g.verts[v].n.forEach(w => { if (d[w] === undefined) { d[w] = k; nx.push(w); } })); q = nx; }
+  for (let k = 1; k <= (max || REACH); k++) { const nx = []; q.forEach(v => g.verts[v].n.forEach(w => { if (d[w] === undefined) { d[w] = k; nx.push(w); } })); q = nx; }
   return d;
 }
 export function peace(s, p) {
@@ -227,6 +234,13 @@ export function targets(s, from) {
   const b = s.B[from]; if (!b || b.tr < 1 || peace(s)) return [];
   return Object.keys(reach(s, from)).map(Number).filter(v => s.B[v] && s.B[v].o !== b.o && !s.players[s.B[v].o].shield);
 }
+// Cañón: a quién llega y qué puede pasar
+export function shootable(s, from) {
+  const b = s.B[from]; if (!b || b.e !== 'canon' || peace(s)) return [];
+  return Object.keys(reach(s, from, GUN_REACH)).map(Number).filter(v => s.B[v] && s.B[v].o !== b.o && !s.players[s.B[v].o].shield);
+}
+export const guns = (s, p) => mine(s, p).filter(v => s.B[v].e === 'canon');
+export const gunNeed = (s, v) => GUN_HIT + (s.B[v].e === 'muralla' ? GUN_WALL : 0); // lo que hay que sacar para acertar
 export const canHunt = (s, from) => s.B[from] && s.B[from].tr > 0 && s.hexes[s.dragon].t !== 'guarida' && G(s).hexes[s.dragon].v.indexOf(from) >= 0;
 export const attackers = (s, p) => mine(s, p).filter(v => s.B[v].tr > 0 && (targets(s, v).length || canHunt(s, v)));
 export function burnable(s, p) {
@@ -304,11 +318,12 @@ function refresh(s, endTurn) {
 }
 const name = (s, p) => s.players[p].name;
 const err = m => { throw new Error(m); };
-const listRes = o => RES.filter(r => o[r]).map(r => o[r] + ' de ' + RNAME[r].toLowerCase()).join(' y ');
+const lista = a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1]);
+const listRes = o => lista(RES.filter(r => o[r]).map(r => cuanto(o[r], r)));
 
 /* ---------- rondas y turnos ---------- */
 function startTurn(s) {
-  s.phase = 'roll'; s.dice = null; s.attacked = false; s.played = false; s.freeRoads = 0; s.trade = null; s.offers = 0;
+  s.phase = 'roll'; s.dice = null; s.attacked = false; s.played = false; s.freeRoads = 0; s.trade = null; s.offers = 0; s.ported = 0; s.fired = false;
   const P = s.players[s.cur]; P.shield = false;
   const t = mine(s, s.cur).filter(v => s.B[v].e === 'torre').length;
   if (t) P.hand.mana += t;
@@ -387,8 +402,8 @@ export function act(s, p, a) {
         if (legalVillages(s, p).indexOf(a.v) < 0) err('Ahí no se puede fundar.');
         const first = mine(s, p).length === 0;
         s.B[a.v] = { o: p, lv: 1, e: null, tr: 1, cap: first }; s.last = a.v; s.sub = 'camino';
-        if (!first) { const got = {}; G(s).verts[a.v].h.forEach(h => { const r = TERR[s.hexes[h].t]; if (r) got[r] = (got[r] || 0) + 1; }); give(P, got); }
-        say(s, P.name + (first ? ' funda su capital.' : ' funda su segunda aldea.'), p); fx(s, 'build', { p, k: 'aldea', v: a.v });
+        { const got = {}; G(s).verts[a.v].h.forEach(h => { const r = TERR[s.hexes[h].t]; if (r) got[r] = (got[r] || 0) + 1; }); give(P, got); }
+        say(s, P.name + (first ? ' funda su capital.' : ' funda su segunda aldea.'), p); fx(s, 'build', { p, k: 'aldea', v: a.v }); fx(s, 'start', { p, v: a.v });
       } else {
         if (legalRoads(s, p).indexOf(a.e) < 0) err('El camino debe salir de la aldea.');
         s.E[a.e] = p; s.last = null; s.sub = 'aldea'; s.step++; fx(s, 'build', { p, k: 'camino', e: a.e });
@@ -492,6 +507,19 @@ export function act(s, p, a) {
       }
       return done(s);
     }
+    case 'shoot': { // el cañón: de lejos, sin tropas de por medio y sin conquistar
+      if (s.fired) err('Solo un cañonazo por turno.');
+      const A = s.B[a.from], B = s.B[a.to]; if (!A || A.o !== p || A.e !== 'canon') err('Ahí no tienes un cañón.');
+      if (shootable(s, a.from).indexOf(a.to) < 0) err(peace(s) || 'Ese objetivo no está al alcance del cañón.');
+      if (P.hand.piedra < 1) err('Te falta 1 de piedra para la bala.');
+      P.hand.piedra--; s.fired = true;
+      const D = s.players[B.o], def = B.o, d = 1 + ri(s, 6), wall = B.e === 'muralla', r = d - (wall ? GUN_WALL : 0), hit = r >= GUN_HIT, full = r >= GUN_FULL, had = B.tr;
+      const kill = hit ? Math.min(B.tr, full ? 2 : 1) : 0, broke = full && B.e ? B.e : null; B.tr -= kill; if (broke) B.e = null;
+      const prize = hit ? takeRandom(s, D, 1) : {}, rob = total(prize); give(P, prize);
+      const bits = [kill ? 'cae' + (kill > 1 ? 'n ' : ' ') + kill + (kill > 1 ? ' tropas' : ' tropa') : '', broke ? 'se rompe su ' + EDIF[broke].n.toLowerCase() : '', rob ? 'le quita 1 recurso' : ''].filter(Boolean);
+      say(s, P.name + (hit ? ' acierta un cañonazo a ' : ' dispara el cañón a ') + D.name + (hit ? (bits.length ? ': ' + lista(bits) : '') : ' y falla') + '.', p);
+      fx(s, 'shot', { p, def, from: a.from, v: a.to, die: d, wall, hit, full, kill, broke, rob, m: had }); return done(s);
+    }
     case 'card': {
       const i = P.cards.findIndex(c => c.id === a.id), c = P.cards[i]; if (!c) err('No tienes esa carta.');
       if (c.k === 'reliquia') err('La reliquia no se juega: ya cuenta.');
@@ -513,8 +541,8 @@ export function act(s, p, a) {
     }
     case 'bank': {
       const r = rate(s, p, a.give); if (RES.indexOf(a.give) < 0 || RES.indexOf(a.get) < 0 || a.give === a.get) err('Elige recursos distintos.');
-      if (P.hand[a.give] < r) err('Necesitas ' + r + ' iguales.'); P.hand[a.give] -= r; P.hand[a.get]++;
-      say(s, P.name + ' cambia ' + r + ' de ' + RNAME[a.give].toLowerCase() + ' por 1 de ' + RNAME[a.get].toLowerCase() + '.', p); fx(s, 'bank', { p, give: a.give, n: r, get: a.get }); return done(s);
+      if (P.hand[a.give] < r) err('Necesitas ' + r + ' iguales.'); const port = byPort(s, p, a.give); if (port) s.ported = (s.ported || 0) + 1; P.hand[a.give] -= r; P.hand[a.get]++;
+      say(s, P.name + ' cambia ' + cuanto(r, a.give) + ' por ' + cuanto(1, a.get) + (port ? ' en el puerto' : '') + '.', p); fx(s, 'bank', { p, give: a.give, n: r, get: a.get }); return done(s);
     }
     case 'offer': {
       const ok = o => o && RES.every(r => (o[r] || 0) >= 0 && (o[r] || 0) % 1 === 0) && total(o) > 0;
@@ -544,4 +572,12 @@ export function view(s, me) {
     return q;
   });
   return o;
+}
+
+/* ---------- partidas guardadas de antes de las ovejas ---------- */
+export function migrate(s) {
+  const f = o => { if (o && o.hierro !== undefined) { o.oveja = (o.oveja || 0) + o.hierro; delete o.hierro; } };
+  s.players.forEach(p => f(p.hand)); if (s.trade) { f(s.trade.give); f(s.trade.want); }
+  s.hexes.forEach(h => { if (h.t === 'mina') h.t = 'prado'; }); (s.ports || []).forEach(q => { if (q.r === 'hierro') q.r = 'oveja'; });
+  if (s.event === 'fiebre') s.event = 'corderos'; s.evDeck = (s.evDeck || []).map(k => (k === 'fiebre' ? 'corderos' : k)); s.fx = (s.fx || []).filter(x => JSON.stringify(x).indexOf('hierro') < 0 && x.k !== 'fiebre'); return s;
 }
