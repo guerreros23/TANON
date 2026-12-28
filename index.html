@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><title>TANON</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-g1JBm4fwvsnBejN0LnSQfrN76ywZz8SqZFnPuOjdNZc=' 'sha256-t2rT8WLXbQ0VcxenenfTqTxDVxuuZM7ZU8+tO9KKpm8=' 'sha256-dQaLjMKmqr1eTrCZABoab4TBKYZ0yfBtrNwSkNkL1ko='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src https://0.peerjs.com wss://0.peerjs.com wss://public.cloud.shiftr.io wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://test.mosquitto.org:8081; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta name="theme-color" content="#2c1c14"><meta name="mobile-web-app-capable" content="yes">
 <style>
 @font-face{font-family:"Grenze Gotisch";font-weight:700;font-display:swap;src:url(data:font/woff2;base64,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) format("woff2")}
@@ -161,6 +162,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
 /* teles con poca potencia */
 .lite .mist{display:none}.lite .sea div,.lite .breath{animation:none}.lite .flyr,.lite .tv .vp .i,.lite.tv .pl .vp .i,.lite .cro,.lite .logo{filter:none}.lite.tv .pl,.lite.tv .pl.cur{box-shadow:0 0 0 .13rem #8a5c25}.lite.tv .pl.cur{box-shadow:0 0 0 .22rem var(--gold)}.lite.tv .world{transition-duration:.6s}
 .rob{animation:pp .3s 1.8s both;display:flex;align-items:center;justify-content:center;font-weight:800;margin-top:4px}.rob img{width:2.4em;height:2.4em;object-fit:contain;margin:-.5em .3em -.3em 0}
+.qr.noqr svg{display:none}.qr.noqr img{display:block;width:100%;height:auto;object-fit:contain}
 </style></head><body><div id="app"></div>
 <script>window.VB_DEMO=false;</script>
 <script>window.VB_ART={
@@ -313,6 +315,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
   var __typeError = (msg) => {
     throw TypeError(msg);
   };
+  var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
   var __commonJS = (cb, mod) => function __require() {
     try {
       return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
@@ -340,6 +343,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
     mod
   ));
+  var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
   var __privateAdd = (obj, member, value) => member.has(obj) ? __typeError("Cannot add the same private member more than once") : member instanceof WeakSet ? member.add(obj) : member.set(obj, value);
 
   // node_modules/sdp/sdp.js
@@ -2274,16 +2278,17 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     };
     let V = null;
     const W = () => world(V), at = (p) => [(p.x + W()[0] / 2) * X.unit(), (p.y + W()[1] / 2) * X.unit()];
+    const box = (e) => e ? e.getBoundingClientRect() : { left: 0, top: 0, width: 1, height: 1 };
     const scr = (p) => {
-      const r = $("world").getBoundingClientRect(), w = W();
+      const r = box($("world")), w = W();
       return { x: r.left + (p.x + w[0] / 2) / w[0] * r.width, y: r.top + (p.y + w[1] / 2) / w[1] * r.height, u: r.width / w[0] };
     };
     const mid = (el) => {
-      const r = el.getBoundingClientRect();
+      const r = box(el);
       return { x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height };
     };
     const mapMid = (k) => {
-      const r = $("map").getBoundingClientRect();
+      const r = box($("map"));
       return { x: r.left + r.width / 2, y: r.top + r.height * (k || 0.5) };
     };
     function actor(img, p, w, o) {
@@ -2971,7 +2976,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
         try {
           await SC[f2.type](f2, old, v, c);
         } catch (e) {
-          console.warn("escena", f2.type, e);
+          if ($("world")) console.warn("escena", f2.type, e);
         } finally {
           Array.from(live).forEach((e) => {
             if (!e.classList.contains("rib")) drop(e);
@@ -7521,6 +7526,1247 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
   var $416260bce337df90$export$ecd1fc136c422448 = _$416260bce337df90$export$ecd1fc136c422448;
   var $dd0187d7f28e386f$export$2e2bcd8739ae039 = (0, $416260bce337df90$export$ecd1fc136c422448);
 
+  // node_modules/@noble/ciphers/utils.js
+  function isBytes(a) {
+    return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array" && "BYTES_PER_ELEMENT" in a && a.BYTES_PER_ELEMENT === 1;
+  }
+  var atitle = (title) => title ? `"${title}" ` : "";
+  function anumber(n, title = "") {
+    if (typeof n !== "number")
+      throw new TypeError(atitle(title) + "expected number, got " + typeof n);
+    if (!Number.isSafeInteger(n) || n < 0)
+      throw new RangeError(atitle(title) + "expected integer >= 0, got " + n);
+    return n;
+  }
+  function abytes(value, length, title = "") {
+    if (isBytes(value) && (length === void 0 || value.length === length))
+      return value;
+    if (length !== void 0)
+      anumber(length, "length");
+    const bytes = isBytes(value);
+    const ofLen = length !== void 0 ? ` of length ${length}` : "";
+    const got = bytes ? `length=${value.length}` : `type=${typeof value}`;
+    const message = atitle(title) + "expected Uint8Array" + ofLen + ", got " + got;
+    if (!bytes)
+      throw new TypeError(message);
+    throw new RangeError(message);
+  }
+  function clean(...arrays) {
+    for (let i = 0; i < arrays.length; i++) {
+      arrays[i].fill(0);
+    }
+  }
+  var isLE = /* @__PURE__ */ (() => new Uint8Array(new Uint32Array([287454020]).buffer)[0] === 68)();
+  function byteSwap(word) {
+    return word << 24 & 4278190080 | word << 8 & 16711680 | word >>> 8 & 65280 | word >>> 24 & 255;
+  }
+  function equalBytes(a, b) {
+    a = abytes(a);
+    b = abytes(b);
+    if (a.length !== b.length)
+      return false;
+    let diff = 0;
+    for (let i = 0; i < a.length; i++)
+      diff |= a[i] ^ b[i];
+    return diff === 0;
+  }
+  function _checkExtraAAD(args, withAAD, start = 0) {
+    for (let i = start; i < args.length; i++) {
+      if (isBytes(args[i]))
+        throw new TypeError(withAAD ? "AAD expected as a single argument" : "AAD not supported");
+    }
+  }
+  function _consumeEncryption(consumed) {
+    if (!consumed)
+      return true;
+    const error = new Error("cannot encrypt() twice with same key + nonce");
+    Object.defineProperty(error, "code", { value: "ERR_CIPHER_ENCRYPT_TWICE" });
+    throw error;
+  }
+  var wrapCipher = /* @__NO_SIDE_EFFECTS__ */ (params, constructor) => {
+    function wrappedCipher(key, ...args) {
+      abytes(key, void 0, "key");
+      if (params.nonceLength !== void 0) {
+        const nonce = args[0];
+        abytes(nonce, params.varSizeNonce ? void 0 : params.nonceLength, "nonce");
+        args[0] = copyBytes(nonce);
+      }
+      const tagl = params.tagLength;
+      const aadStart = params.nonceLength !== void 0 ? 1 : 0;
+      if (!params.withAAD)
+        _checkExtraAAD(args, false, aadStart);
+      if (params.withAAD && args[aadStart] !== void 0)
+        abytes(args[aadStart], void 0, "AAD");
+      const cipher = constructor(key, ...args);
+      const checkOutput = (fnLength, output) => {
+        if (output !== void 0) {
+          if (fnLength !== 2)
+            throw new TypeError("cipher output not supported");
+          abytes(output, void 0, "output");
+        }
+      };
+      let consumed = false;
+      const wrCipher = {
+        encrypt(data, output) {
+          consumed = _consumeEncryption(consumed);
+          abytes(data, void 0, "data");
+          checkOutput(cipher.encrypt.length, output);
+          return cipher.encrypt(data, output);
+        },
+        decrypt(data, output) {
+          abytes(data, void 0, "data");
+          if (tagl && data.length < tagl)
+            throw new Error('"ciphertext" expected length >= tagLength=' + tagl);
+          checkOutput(cipher.decrypt.length, output);
+          return cipher.decrypt(data, output);
+        }
+      };
+      return wrCipher;
+    }
+    Object.assign(wrappedCipher, params);
+    return wrappedCipher;
+  };
+  function copyBytes(bytes) {
+    abytes(bytes);
+    const res = new Uint8Array(bytes.length);
+    res.set(bytes);
+    return res;
+  }
+
+  // node_modules/@noble/ciphers/_polyval.js
+  var BLOCK_SIZE = 16;
+  var BIG_THRESHOLD = 512;
+  var R8 = /* @__PURE__ */ (() => {
+    const t = new Int32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let r = 0;
+      for (let b = 0; b < 8; b++)
+        if (i & 1 << b)
+          r ^= 3774873600 >>> 7 - b;
+      t[i] = r;
+    }
+    return t;
+  })();
+  var W0 = /* @__PURE__ */ new Int32Array(1024);
+  var W1 = /* @__PURE__ */ new Int32Array(1024);
+  var W2 = /* @__PURE__ */ new Int32Array(1024);
+  var W3 = /* @__PURE__ */ new Int32Array(1024);
+  var ST = /* @__PURE__ */ new Int32Array(4);
+  var PAD = /* @__PURE__ */ new Uint8Array(BLOCK_SIZE);
+  var be32 = (b, i) => b[i] << 24 | b[i + 1] << 16 | b[i + 2] << 8 | b[i + 3];
+  var rbe32 = (b, i) => b[i + 3] << 24 | b[i + 2] << 16 | b[i + 1] << 8 | b[i];
+  var putBE32 = (o, off, v) => {
+    o[off] = v >>> 24;
+    o[off + 1] = v >>> 16;
+    o[off + 2] = v >>> 8;
+    o[off + 3] = v;
+  };
+  function fillTables(w0, w1, w2, w3, tables, bits, h0, h1, h2, h3) {
+    const n = 1 << bits;
+    for (let t = 0; t < tables; t++) {
+      const off = t * n;
+      w0[off] = 0;
+      w1[off] = 0;
+      w2[off] = 0;
+      w3[off] = 0;
+      for (let bit = n >>> 1; bit >= 1; bit >>>= 1) {
+        const idx = off + bit;
+        w0[idx] = h0;
+        w1[idx] = h1;
+        w2[idx] = h2;
+        w3[idx] = h3;
+        const m = -(h3 & 1);
+        h3 = h3 >>> 1 | h2 << 31;
+        h2 = h2 >>> 1 | h1 << 31;
+        h1 = h1 >>> 1 | h0 << 31;
+        h0 = h0 >>> 1 ^ 3774873600 & m;
+      }
+      for (let i = 2; i < n; i <<= 1) {
+        const bi = off + i;
+        const b0 = w0[bi];
+        const b1 = w1[bi];
+        const b2 = w2[bi];
+        const b3 = w3[bi];
+        for (let j = 1; j < i; j++) {
+          const ji = off + j;
+          const di = bi + j;
+          w0[di] = b0 ^ w0[ji];
+          w1[di] = b1 ^ w1[ji];
+          w2[di] = b2 ^ w2[ji];
+          w3[di] = b3 ^ w3[ji];
+        }
+      }
+    }
+  }
+  function mulBlock(w0, w1, w2, w3, big, s0, s1, s2, s3) {
+    let z0 = 0;
+    let z1 = 0;
+    let z2 = 0;
+    let z3 = 0;
+    for (let wi = 3; wi >= 0; wi--) {
+      let w = wi === 3 ? s3 : wi === 2 ? s2 : wi === 1 ? s1 : s0;
+      if (big) {
+        if (wi < 3) {
+          const a = z3;
+          z3 = z2;
+          z2 = z1;
+          z1 = z0 ^ a << 31 ^ a << 30 ^ a << 25;
+          z0 = a ^ a >>> 1 ^ a >>> 2 ^ a >>> 7;
+        }
+        const i0 = w >>> 24;
+        const i1 = (w >>> 16 & 255) + 256;
+        const i2 = (w >>> 8 & 255) + 512;
+        const i3 = (w & 255) + 768;
+        z0 ^= w0[i0] ^ w0[i1] ^ w0[i2] ^ w0[i3];
+        z1 ^= w1[i0] ^ w1[i1] ^ w1[i2] ^ w1[i3];
+        z2 ^= w2[i0] ^ w2[i1] ^ w2[i2] ^ w2[i3];
+        z3 ^= w3[i0] ^ w3[i1] ^ w3[i2] ^ w3[i3];
+      } else {
+        for (let k = 0; k < 4; k++) {
+          const r = R8[z3 & 255];
+          z3 = z3 >>> 8 | z2 << 24;
+          z2 = z2 >>> 8 | z1 << 24;
+          z1 = z1 >>> 8 | z0 << 24;
+          z0 = z0 >>> 8 ^ r;
+          const hi = w >>> 4 & 15;
+          const lo = (w & 15) + 16;
+          z0 ^= w0[hi] ^ w0[lo];
+          z1 ^= w1[hi] ^ w1[lo];
+          z2 ^= w2[hi] ^ w2[lo];
+          z3 ^= w3[hi] ^ w3[lo];
+          w >>>= 8;
+        }
+      }
+    }
+    ST[0] = z0;
+    ST[1] = z1;
+    ST[2] = z2;
+    ST[3] = z3;
+  }
+  function qm8ScratchBlocks(data, fullBytes, rev) {
+    let s0 = ST[0], s1 = ST[1], s2 = ST[2], s3 = ST[3];
+    if (!rev) {
+      for (let p = 0; p < fullBytes; p += 16) {
+        let i0 = s3 >>> 24 ^ data[p + 12], i1 = ((s3 >>> 16 ^ data[p + 13]) & 255) + 256;
+        let i2 = ((s3 >>> 8 ^ data[p + 14]) & 255) + 512, i3 = ((s3 ^ data[p + 15]) & 255) + 768;
+        let z0 = W0[i0] ^ W0[i1] ^ W0[i2] ^ W0[i3], z1 = W1[i0] ^ W1[i1] ^ W1[i2] ^ W1[i3];
+        let z2 = W2[i0] ^ W2[i1] ^ W2[i2] ^ W2[i3], z3 = W3[i0] ^ W3[i1] ^ W3[i2] ^ W3[i3];
+        let a = z3;
+        z3 = z2;
+        z2 = z1;
+        z1 = z0 ^ a << 31 ^ a << 30 ^ a << 25;
+        z0 = a ^ a >>> 1 ^ a >>> 2 ^ a >>> 7;
+        i0 = s2 >>> 24 ^ data[p + 8];
+        i1 = ((s2 >>> 16 ^ data[p + 9]) & 255) + 256;
+        i2 = ((s2 >>> 8 ^ data[p + 10]) & 255) + 512;
+        i3 = ((s2 ^ data[p + 11]) & 255) + 768;
+        z0 ^= W0[i0] ^ W0[i1] ^ W0[i2] ^ W0[i3];
+        z1 ^= W1[i0] ^ W1[i1] ^ W1[i2] ^ W1[i3];
+        z2 ^= W2[i0] ^ W2[i1] ^ W2[i2] ^ W2[i3];
+        z3 ^= W3[i0] ^ W3[i1] ^ W3[i2] ^ W3[i3];
+        a = z3;
+        z3 = z2;
+        z2 = z1;
+        z1 = z0 ^ a << 31 ^ a << 30 ^ a << 25;
+        z0 = a ^ a >>> 1 ^ a >>> 2 ^ a >>> 7;
+        i0 = s1 >>> 24 ^ data[p + 4];
+        i1 = ((s1 >>> 16 ^ data[p + 5]) & 255) + 256;
+        i2 = ((s1 >>> 8 ^ data[p + 6]) & 255) + 512;
+        i3 = ((s1 ^ data[p + 7]) & 255) + 768;
+        z0 ^= W0[i0] ^ W0[i1] ^ W0[i2] ^ W0[i3];
+        z1 ^= W1[i0] ^ W1[i1] ^ W1[i2] ^ W1[i3];
+        z2 ^= W2[i0] ^ W2[i1] ^ W2[i2] ^ W2[i3];
+        z3 ^= W3[i0] ^ W3[i1] ^ W3[i2] ^ W3[i3];
+        a = z3;
+        z3 = z2;
+        z2 = z1;
+        z1 = z0 ^ a << 31 ^ a << 30 ^ a << 25;
+        z0 = a ^ a >>> 1 ^ a >>> 2 ^ a >>> 7;
+        i0 = s0 >>> 24 ^ data[p];
+        i1 = ((s0 >>> 16 ^ data[p + 1]) & 255) + 256;
+        i2 = ((s0 >>> 8 ^ data[p + 2]) & 255) + 512;
+        i3 = ((s0 ^ data[p + 3]) & 255) + 768;
+        s0 = z0 ^ W0[i0] ^ W0[i1] ^ W0[i2] ^ W0[i3];
+        s1 = z1 ^ W1[i0] ^ W1[i1] ^ W1[i2] ^ W1[i3];
+        s2 = z2 ^ W2[i0] ^ W2[i1] ^ W2[i2] ^ W2[i3];
+        s3 = z3 ^ W3[i0] ^ W3[i1] ^ W3[i2] ^ W3[i3];
+      }
+    } else {
+      for (let p = 0; p < fullBytes; p += 16) {
+        let i0 = s3 >>> 24 ^ data[p + 3], i1 = ((s3 >>> 16 ^ data[p + 2]) & 255) + 256;
+        let i2 = ((s3 >>> 8 ^ data[p + 1]) & 255) + 512, i3 = ((s3 ^ data[p]) & 255) + 768;
+        let z0 = W0[i0] ^ W0[i1] ^ W0[i2] ^ W0[i3], z1 = W1[i0] ^ W1[i1] ^ W1[i2] ^ W1[i3];
+        let z2 = W2[i0] ^ W2[i1] ^ W2[i2] ^ W2[i3], z3 = W3[i0] ^ W3[i1] ^ W3[i2] ^ W3[i3];
+        let a = z3;
+        z3 = z2;
+        z2 = z1;
+        z1 = z0 ^ a << 31 ^ a << 30 ^ a << 25;
+        z0 = a ^ a >>> 1 ^ a >>> 2 ^ a >>> 7;
+        i0 = s2 >>> 24 ^ data[p + 7];
+        i1 = ((s2 >>> 16 ^ data[p + 6]) & 255) + 256;
+        i2 = ((s2 >>> 8 ^ data[p + 5]) & 255) + 512;
+        i3 = ((s2 ^ data[p + 4]) & 255) + 768;
+        z0 ^= W0[i0] ^ W0[i1] ^ W0[i2] ^ W0[i3];
+        z1 ^= W1[i0] ^ W1[i1] ^ W1[i2] ^ W1[i3];
+        z2 ^= W2[i0] ^ W2[i1] ^ W2[i2] ^ W2[i3];
+        z3 ^= W3[i0] ^ W3[i1] ^ W3[i2] ^ W3[i3];
+        a = z3;
+        z3 = z2;
+        z2 = z1;
+        z1 = z0 ^ a << 31 ^ a << 30 ^ a << 25;
+        z0 = a ^ a >>> 1 ^ a >>> 2 ^ a >>> 7;
+        i0 = s1 >>> 24 ^ data[p + 11];
+        i1 = ((s1 >>> 16 ^ data[p + 10]) & 255) + 256;
+        i2 = ((s1 >>> 8 ^ data[p + 9]) & 255) + 512;
+        i3 = ((s1 ^ data[p + 8]) & 255) + 768;
+        z0 ^= W0[i0] ^ W0[i1] ^ W0[i2] ^ W0[i3];
+        z1 ^= W1[i0] ^ W1[i1] ^ W1[i2] ^ W1[i3];
+        z2 ^= W2[i0] ^ W2[i1] ^ W2[i2] ^ W2[i3];
+        z3 ^= W3[i0] ^ W3[i1] ^ W3[i2] ^ W3[i3];
+        a = z3;
+        z3 = z2;
+        z2 = z1;
+        z1 = z0 ^ a << 31 ^ a << 30 ^ a << 25;
+        z0 = a ^ a >>> 1 ^ a >>> 2 ^ a >>> 7;
+        i0 = s0 >>> 24 ^ data[p + 15];
+        i1 = ((s0 >>> 16 ^ data[p + 14]) & 255) + 256;
+        i2 = ((s0 >>> 8 ^ data[p + 13]) & 255) + 512;
+        i3 = ((s0 ^ data[p + 12]) & 255) + 768;
+        s0 = z0 ^ W0[i0] ^ W0[i1] ^ W0[i2] ^ W0[i3];
+        s1 = z1 ^ W1[i0] ^ W1[i1] ^ W1[i2] ^ W1[i3];
+        s2 = z2 ^ W2[i0] ^ W2[i1] ^ W2[i2] ^ W2[i3];
+        s3 = z3 ^ W3[i0] ^ W3[i1] ^ W3[i2] ^ W3[i3];
+      }
+    }
+    ST[0] = s0;
+    ST[1] = s1;
+    ST[2] = s2;
+    ST[3] = s3;
+  }
+  function _ghashScratchInit(h0, h1, h2, h3, totalLen) {
+    ST[0] = 0;
+    ST[1] = 0;
+    ST[2] = 0;
+    ST[3] = 0;
+    const big = totalLen > BIG_THRESHOLD;
+    fillTables(W0, W1, W2, W3, big ? 4 : 2, big ? 8 : 4, h0, h1, h2, h3);
+    return big ? 1024 : 32;
+  }
+  function _ghashScratchReset() {
+    ST[0] = 0;
+    ST[1] = 0;
+    ST[2] = 0;
+    ST[3] = 0;
+  }
+  function _ghashScratchUpdate(wipeLen, data, rev) {
+    const len = data.length;
+    const full = len - len % BLOCK_SIZE;
+    if (full > 0) {
+      if (wipeLen === 1024) {
+        qm8ScratchBlocks(data, full, rev);
+      } else {
+        for (let p = 0; p < full; p += BLOCK_SIZE) {
+          if (!rev) {
+            mulBlock(W0, W1, W2, W3, false, ST[0] ^ be32(data, p), ST[1] ^ be32(data, p + 4), ST[2] ^ be32(data, p + 8), ST[3] ^ be32(data, p + 12));
+          } else {
+            mulBlock(W0, W1, W2, W3, false, ST[0] ^ rbe32(data, p + 12), ST[1] ^ rbe32(data, p + 8), ST[2] ^ rbe32(data, p + 4), ST[3] ^ rbe32(data, p));
+          }
+        }
+      }
+    }
+    if (full < len) {
+      PAD.fill(0);
+      PAD.set(data.subarray(full));
+      try {
+        if (wipeLen === 1024)
+          qm8ScratchBlocks(PAD, BLOCK_SIZE, rev);
+        else if (!rev)
+          mulBlock(W0, W1, W2, W3, false, ST[0] ^ be32(PAD, 0), ST[1] ^ be32(PAD, 4), ST[2] ^ be32(PAD, 8), ST[3] ^ be32(PAD, 12));
+        else
+          mulBlock(W0, W1, W2, W3, false, ST[0] ^ rbe32(PAD, 12), ST[1] ^ rbe32(PAD, 8), ST[2] ^ rbe32(PAD, 4), ST[3] ^ rbe32(PAD, 0));
+      } finally {
+        PAD.fill(0);
+      }
+    }
+  }
+  function _ghashScratchWord(wipeLen, w0, w1, w2, w3) {
+    mulBlock(W0, W1, W2, W3, wipeLen === 1024, ST[0] ^ w0, ST[1] ^ w1, ST[2] ^ w2, ST[3] ^ w3);
+  }
+  function _ghashScratchState() {
+    return ST;
+  }
+  function _ghashScratchDigest(out, off, m0, m1, m2, m3, rev) {
+    putBE32(out, off, ST[0] ^ m0);
+    putBE32(out, off + 4, ST[1] ^ m1);
+    putBE32(out, off + 8, ST[2] ^ m2);
+    putBE32(out, off + 12, ST[3] ^ m3);
+    if (rev)
+      out.subarray(off, off + BLOCK_SIZE).reverse();
+  }
+  function _ghashScratchWipe(wipeLen) {
+    ST.fill(0);
+    PAD.fill(0);
+    W0.fill(0, 0, wipeLen);
+    W1.fill(0, 0, wipeLen);
+    W2.fill(0, 0, wipeLen);
+    W3.fill(0, 0, wipeLen);
+  }
+
+  // node_modules/@noble/ciphers/aes.js
+  var BLOCK_SIZE2 = 16;
+  var POLY = 283;
+  function validateKeyLength(key) {
+    if (![16, 24, 32].includes(key.length))
+      throw new Error('"aes key" expected Uint8Array of length 16/24/32, got length=' + key.length);
+  }
+  function mul2(n) {
+    return n << 1 ^ POLY & -(n >> 7);
+  }
+  function mul(a, b) {
+    let res = 0;
+    for (; b > 0; b >>= 1) {
+      res ^= a & -(b & 1);
+      a = mul2(a);
+    }
+    return res;
+  }
+  var sbox = /* @__PURE__ */ (() => {
+    const t = new Uint8Array(256);
+    for (let i = 0, x = 1; i < 256; i++, x ^= mul2(x))
+      t[i] = x;
+    const box = new Uint8Array(256);
+    box[0] = 99;
+    for (let i = 0; i < 255; i++) {
+      let x = t[255 - i];
+      x |= x << 8;
+      box[t[i]] = (x ^ x >> 4 ^ x >> 5 ^ x >> 6 ^ x >> 7 ^ 99) & 255;
+    }
+    clean(t);
+    return box;
+  })();
+  var rotr32_8 = (n) => n << 24 | n >>> 8;
+  var rotl32_8 = (n) => n << 8 | n >>> 24;
+  var genEncT = (shift) => {
+    const t = new Int32Array(256);
+    for (let i = 0; i < 256; i++) {
+      const s = sbox[i];
+      let v = mul(s, 3) << 24 | s << 16 | s << 8 | mul(s, 2);
+      for (let k = 0; k < shift; k++)
+        v = rotl32_8(v);
+      t[i] = v;
+    }
+    return t;
+  };
+  var TE0 = /* @__PURE__ */ genEncT(0);
+  var TE1 = /* @__PURE__ */ genEncT(1);
+  var TE2 = /* @__PURE__ */ genEncT(2);
+  var TE3 = /* @__PURE__ */ genEncT(3);
+  var xPowers = /* @__PURE__ */ (() => {
+    const p = new Uint8Array(16);
+    for (let i = 0, x = 1; i < 16; i++, x = mul2(x))
+      p[i] = x;
+    return p;
+  })();
+  var XK = /* @__PURE__ */ new Int32Array(60);
+  var BLK = /* @__PURE__ */ new Int32Array(4);
+  var IO_CHUNK = /* @__PURE__ */ new Int32Array(1024);
+  var CTR_TAIL = /* @__PURE__ */ new Uint8Array(BLOCK_SIZE2);
+  var AEAD_TAG = /* @__PURE__ */ new Uint8Array(BLOCK_SIZE2);
+  var le32 = (b, i) => b[i] | b[i + 1] << 8 | b[i + 2] << 16 | b[i + 3] << 24;
+  var putLE32 = (o, i, v) => {
+    o[i] = v;
+    o[i + 1] = v >>> 8;
+    o[i + 2] = v >>> 16;
+    o[i + 3] = v >>> 24;
+  };
+  var subWord = (w) => sbox[w & 255] | sbox[w >>> 8 & 255] << 8 | sbox[w >>> 16 & 255] << 16 | sbox[w >>> 24] << 24;
+  function expandKeyInto(key, out) {
+    abytes(key, void 0, "aes key");
+    validateKeyLength(key);
+    const len = key.length;
+    const nk = len >>> 2;
+    const totalWords = len + 28;
+    for (let i = 0, p = 0; i < nk; i++, p += 4)
+      out[i] = le32(key, p);
+    for (let i = nk; i < totalWords; i++) {
+      let t = out[i - 1];
+      if (i % nk === 0)
+        t = subWord(rotr32_8(t)) ^ xPowers[i / nk - 1];
+      else if (nk > 6 && (i & 7) === 4)
+        t = subWord(t);
+      out[i] = out[i - nk] ^ t;
+    }
+    return totalWords;
+  }
+  function aesEncBlockXK(s0, s1, s2, s3, totalWords) {
+    const rkEnd = totalWords - 4;
+    s0 ^= XK[0];
+    s1 ^= XK[1];
+    s2 ^= XK[2];
+    s3 ^= XK[3];
+    let t0 = 0, t1 = 0, t2 = 0, t3 = 0;
+    for (let k = 4; k < rkEnd - 4; k += 8) {
+      t0 = TE0[s0 & 255] ^ TE1[s1 >>> 8 & 255] ^ TE2[s2 >>> 16 & 255] ^ TE3[s3 >>> 24] ^ XK[k];
+      t1 = TE0[s1 & 255] ^ TE1[s2 >>> 8 & 255] ^ TE2[s3 >>> 16 & 255] ^ TE3[s0 >>> 24] ^ XK[k + 1];
+      t2 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ XK[k + 2];
+      t3 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ XK[k + 3];
+      s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t2 >>> 16 & 255] ^ TE3[t3 >>> 24] ^ XK[k + 4];
+      s1 = TE0[t1 & 255] ^ TE1[t2 >>> 8 & 255] ^ TE2[t3 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ XK[k + 5];
+      s2 = TE0[t2 & 255] ^ TE1[t3 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ XK[k + 6];
+      s3 = TE0[t3 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t2 >>> 24] ^ XK[k + 7];
+    }
+    t0 = TE0[s0 & 255] ^ TE1[s1 >>> 8 & 255] ^ TE2[s2 >>> 16 & 255] ^ TE3[s3 >>> 24] ^ XK[rkEnd - 4];
+    t1 = TE0[s1 & 255] ^ TE1[s2 >>> 8 & 255] ^ TE2[s3 >>> 16 & 255] ^ TE3[s0 >>> 24] ^ XK[rkEnd - 3];
+    t2 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ XK[rkEnd - 2];
+    t3 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ XK[rkEnd - 1];
+    BLK[0] = (sbox[t0 & 255] | sbox[t1 >>> 8 & 255] << 8 | sbox[t2 >>> 16 & 255] << 16 | sbox[t3 >>> 24] << 24) ^ XK[rkEnd];
+    BLK[1] = (sbox[t1 & 255] | sbox[t2 >>> 8 & 255] << 8 | sbox[t3 >>> 16 & 255] << 16 | sbox[t0 >>> 24] << 24) ^ XK[rkEnd + 1];
+    BLK[2] = (sbox[t2 & 255] | sbox[t3 >>> 8 & 255] << 8 | sbox[t0 >>> 16 & 255] << 16 | sbox[t1 >>> 24] << 24) ^ XK[rkEnd + 2];
+    BLK[3] = (sbox[t3 & 255] | sbox[t0 >>> 8 & 255] << 8 | sbox[t1 >>> 16 & 255] << 16 | sbox[t2 >>> 24] << 24) ^ XK[rkEnd + 3];
+  }
+  function ctrChunkR12Univ(r1_t0_base, u0_base, u1_base, u2_base, u3_base, lo, kb, isCtrLE, src32, dst32, p, end, o) {
+    const m0 = XK[o], m1 = XK[o + 1], m2 = XK[o + 2], m3 = XK[o + 3];
+    const m4 = XK[o + 4], m5 = XK[o + 5], m6 = XK[o + 6], m7 = XK[o + 7];
+    const m8 = XK[o + 8], m9 = XK[o + 9], m10 = XK[o + 10], m11 = XK[o + 11];
+    const m12 = XK[o + 12], m13 = XK[o + 13], m14 = XK[o + 14], m15 = XK[o + 15];
+    const m16 = XK[o + 16], m17 = XK[o + 17], m18 = XK[o + 18], m19 = XK[o + 19];
+    const m20 = XK[o + 20], m21 = XK[o + 21], m22 = XK[o + 22], m23 = XK[o + 23];
+    const m24 = XK[o + 24], m25 = XK[o + 25], m26 = XK[o + 26], m27 = XK[o + 27];
+    const m28 = XK[o + 28], m29 = XK[o + 29], m30 = XK[o + 30], m31 = XK[o + 31];
+    const k12 = XK[12], k13 = XK[13], k14 = XK[14], k15 = XK[15];
+    const k16 = XK[16], k17 = XK[17], k18 = XK[18], k19 = XK[19];
+    const k20 = XK[20], k21 = XK[21], k22 = XK[22], k23 = XK[23];
+    const k24 = XK[24], k25 = XK[25], k26 = XK[26], k27 = XK[27];
+    for (; p < end; p += 4, lo++) {
+      const rt0 = r1_t0_base ^ (isCtrLE ? TE0[lo ^ kb] : TE3[lo ^ kb]);
+      let s0 = u0_base ^ TE0[rt0 & 255];
+      let s1 = u1_base ^ TE3[rt0 >>> 24];
+      let s2 = u2_base ^ TE2[rt0 >>> 16 & 255];
+      let s3 = u3_base ^ TE1[rt0 >>> 8 & 255];
+      let t0 = 0, t1 = 0, t2 = 0, t3 = 0;
+      if (o > 12) {
+        t0 = TE0[s0 & 255] ^ TE1[s1 >>> 8 & 255] ^ TE2[s2 >>> 16 & 255] ^ TE3[s3 >>> 24] ^ k12;
+        t1 = TE0[s1 & 255] ^ TE1[s2 >>> 8 & 255] ^ TE2[s3 >>> 16 & 255] ^ TE3[s0 >>> 24] ^ k13;
+        t2 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ k14;
+        t3 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ k15;
+        s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t2 >>> 16 & 255] ^ TE3[t3 >>> 24] ^ k16;
+        s1 = TE0[t1 & 255] ^ TE1[t2 >>> 8 & 255] ^ TE2[t3 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ k17;
+        s2 = TE0[t2 & 255] ^ TE1[t3 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ k18;
+        s3 = TE0[t3 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t2 >>> 24] ^ k19;
+        if (o > 20) {
+          t0 = TE0[s0 & 255] ^ TE1[s1 >>> 8 & 255] ^ TE2[s2 >>> 16 & 255] ^ TE3[s3 >>> 24] ^ k20;
+          t1 = TE0[s1 & 255] ^ TE1[s2 >>> 8 & 255] ^ TE2[s3 >>> 16 & 255] ^ TE3[s0 >>> 24] ^ k21;
+          t2 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ k22;
+          t3 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ k23;
+          s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t2 >>> 16 & 255] ^ TE3[t3 >>> 24] ^ k24;
+          s1 = TE0[t1 & 255] ^ TE1[t2 >>> 8 & 255] ^ TE2[t3 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ k25;
+          s2 = TE0[t2 & 255] ^ TE1[t3 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ k26;
+          s3 = TE0[t3 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t2 >>> 24] ^ k27;
+        }
+      }
+      t0 = TE0[s0 & 255] ^ TE1[s1 >>> 8 & 255] ^ TE2[s2 >>> 16 & 255] ^ TE3[s3 >>> 24] ^ m0;
+      t1 = TE0[s1 & 255] ^ TE1[s2 >>> 8 & 255] ^ TE2[s3 >>> 16 & 255] ^ TE3[s0 >>> 24] ^ m1;
+      t2 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ m2;
+      t3 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ m3;
+      s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t2 >>> 16 & 255] ^ TE3[t3 >>> 24] ^ m4;
+      s1 = TE0[t1 & 255] ^ TE1[t2 >>> 8 & 255] ^ TE2[t3 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ m5;
+      s2 = TE0[t2 & 255] ^ TE1[t3 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ m6;
+      s3 = TE0[t3 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t2 >>> 24] ^ m7;
+      t0 = TE0[s0 & 255] ^ TE1[s1 >>> 8 & 255] ^ TE2[s2 >>> 16 & 255] ^ TE3[s3 >>> 24] ^ m8;
+      t1 = TE0[s1 & 255] ^ TE1[s2 >>> 8 & 255] ^ TE2[s3 >>> 16 & 255] ^ TE3[s0 >>> 24] ^ m9;
+      t2 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ m10;
+      t3 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ m11;
+      s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t2 >>> 16 & 255] ^ TE3[t3 >>> 24] ^ m12;
+      s1 = TE0[t1 & 255] ^ TE1[t2 >>> 8 & 255] ^ TE2[t3 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ m13;
+      s2 = TE0[t2 & 255] ^ TE1[t3 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ m14;
+      s3 = TE0[t3 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t2 >>> 24] ^ m15;
+      t0 = TE0[s0 & 255] ^ TE1[s1 >>> 8 & 255] ^ TE2[s2 >>> 16 & 255] ^ TE3[s3 >>> 24] ^ m16;
+      t1 = TE0[s1 & 255] ^ TE1[s2 >>> 8 & 255] ^ TE2[s3 >>> 16 & 255] ^ TE3[s0 >>> 24] ^ m17;
+      t2 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ m18;
+      t3 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ m19;
+      s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t2 >>> 16 & 255] ^ TE3[t3 >>> 24] ^ m20;
+      s1 = TE0[t1 & 255] ^ TE1[t2 >>> 8 & 255] ^ TE2[t3 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ m21;
+      s2 = TE0[t2 & 255] ^ TE1[t3 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ m22;
+      s3 = TE0[t3 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t2 >>> 24] ^ m23;
+      t0 = TE0[s0 & 255] ^ TE1[s1 >>> 8 & 255] ^ TE2[s2 >>> 16 & 255] ^ TE3[s3 >>> 24] ^ m24;
+      t1 = TE0[s1 & 255] ^ TE1[s2 >>> 8 & 255] ^ TE2[s3 >>> 16 & 255] ^ TE3[s0 >>> 24] ^ m25;
+      t2 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ m26;
+      t3 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ m27;
+      dst32[p] = src32[p] ^ (sbox[t0 & 255] | sbox[t1 >>> 8 & 255] << 8 | sbox[t2 >>> 16 & 255] << 16 | sbox[t3 >>> 24] << 24) ^ m28;
+      dst32[p + 1] = src32[p + 1] ^ (sbox[t1 & 255] | sbox[t2 >>> 8 & 255] << 8 | sbox[t3 >>> 16 & 255] << 16 | sbox[t0 >>> 24] << 24) ^ m29;
+      dst32[p + 2] = src32[p + 2] ^ (sbox[t2 & 255] | sbox[t3 >>> 8 & 255] << 8 | sbox[t0 >>> 16 & 255] << 16 | sbox[t1 >>> 24] << 24) ^ m30;
+      dst32[p + 3] = src32[p + 3] ^ (sbox[t3 & 255] | sbox[t0 >>> 8 & 255] << 8 | sbox[t1 >>> 16 & 255] << 16 | sbox[t2 >>> 24] << 24) ^ m31;
+    }
+  }
+  function ctrWordsXK(totalWords, isCtrLE, isCtr32, c0, c1, c2, c3, src32, dst32, n32) {
+    let ctrNum = (isCtrLE ? c0 : byteSwap(c3)) >>> 0;
+    if (n32 <= 8) {
+      for (let p2 = 0; p2 < n32; p2 += 4) {
+        if (isCtrLE)
+          c0 = ctrNum;
+        else
+          c3 = byteSwap(ctrNum);
+        aesEncBlockXK(c0, c1, c2, c3, totalWords);
+        dst32[p2] = src32[p2] ^ BLK[0];
+        dst32[p2 + 1] = src32[p2 + 1] ^ BLK[1];
+        dst32[p2 + 2] = src32[p2 + 2] ^ BLK[2];
+        dst32[p2 + 3] = src32[p2 + 3] ^ BLK[3];
+        ctrNum = ctrNum + 1 >>> 0;
+        if (!isCtr32 && !isCtrLE && ctrNum === 0) {
+          const w2 = byteSwap(c2) + 1 >>> 0;
+          c2 = byteSwap(w2);
+          if (w2 === 0) {
+            const w1 = byteSwap(c1) + 1 >>> 0;
+            c1 = byteSwap(w1);
+            if (w1 === 0)
+              c0 = byteSwap(byteSwap(c0) + 1 >>> 0);
+          }
+        }
+      }
+      if (isCtrLE)
+        c0 = ctrNum;
+      else
+        c3 = byteSwap(ctrNum);
+      BLK[0] = c0;
+      BLK[1] = c1;
+      BLK[2] = c2;
+      BLK[3] = c3;
+      return;
+    }
+    const k0 = XK[0], k1 = XK[1], k2 = XK[2], k3 = XK[3];
+    const k4 = XK[4], k5 = XK[5], k6 = XK[6], k7 = XK[7];
+    const k8 = XK[8], k9 = XK[9], k10 = XK[10], k11 = XK[11];
+    const o = totalWords - 32;
+    const kb = isCtrLE ? k0 & 255 : k3 >>> 24;
+    let r1_t0_base, r1_t1_part, r1_t2_part, r1_t3_part;
+    if (isCtrLE) {
+      const s1c = c1 ^ k1, s2c = c2 ^ k2, s3c = c3 ^ k3;
+      r1_t0_base = TE1[s1c >>> 8 & 255] ^ TE2[s2c >>> 16 & 255] ^ TE3[s3c >>> 24] ^ k4;
+      r1_t1_part = TE0[s1c & 255] ^ TE1[s2c >>> 8 & 255] ^ TE2[s3c >>> 16 & 255] ^ k5;
+      r1_t2_part = TE0[s2c & 255] ^ TE1[s3c >>> 8 & 255] ^ TE3[s1c >>> 24] ^ k6;
+      r1_t3_part = TE0[s3c & 255] ^ TE2[s1c >>> 16 & 255] ^ TE3[s2c >>> 24] ^ k7;
+    } else {
+      const s0c = c0 ^ k0, s1c = c1 ^ k1, s2c = c2 ^ k2;
+      r1_t0_base = TE0[s0c & 255] ^ TE1[s1c >>> 8 & 255] ^ TE2[s2c >>> 16 & 255] ^ k4;
+      r1_t1_part = TE0[s1c & 255] ^ TE1[s2c >>> 8 & 255] ^ TE3[s0c >>> 24] ^ k5;
+      r1_t2_part = TE0[s2c & 255] ^ TE2[s0c >>> 16 & 255] ^ TE3[s1c >>> 24] ^ k6;
+      r1_t3_part = TE1[s0c >>> 8 & 255] ^ TE2[s1c >>> 16 & 255] ^ TE3[s2c >>> 24] ^ k7;
+    }
+    let p = 0;
+    while (p < n32) {
+      const lo = ctrNum & 255;
+      const remWords = 256 - lo << 2;
+      const end = p + remWords < n32 ? p + remWords : n32;
+      let t1i, t2i, t3i;
+      if (isCtrLE) {
+        const s0i = ctrNum ^ k0;
+        t1i = r1_t1_part ^ TE3[s0i >>> 24];
+        t2i = r1_t2_part ^ TE2[s0i >>> 16 & 255];
+        t3i = r1_t3_part ^ TE1[s0i >>> 8 & 255];
+      } else {
+        const s3i = byteSwap(ctrNum) ^ k3;
+        t1i = r1_t1_part ^ TE2[s3i >>> 16 & 255];
+        t2i = r1_t2_part ^ TE1[s3i >>> 8 & 255];
+        t3i = r1_t3_part ^ TE0[s3i & 255];
+      }
+      const u0_base = TE1[t1i >>> 8 & 255] ^ TE2[t2i >>> 16 & 255] ^ TE3[t3i >>> 24] ^ k8;
+      const u1_base = TE0[t1i & 255] ^ TE1[t2i >>> 8 & 255] ^ TE2[t3i >>> 16 & 255] ^ k9;
+      const u2_base = TE0[t2i & 255] ^ TE1[t3i >>> 8 & 255] ^ TE3[t1i >>> 24] ^ k10;
+      const u3_base = TE0[t3i & 255] ^ TE2[t1i >>> 16 & 255] ^ TE3[t2i >>> 24] ^ k11;
+      ctrChunkR12Univ(r1_t0_base, u0_base, u1_base, u2_base, u3_base, lo, kb, isCtrLE, src32, dst32, p, end, o);
+      const blocksDone = end - p >>> 2;
+      const nextCtr = ctrNum + blocksDone >>> 0;
+      if (!isCtr32 && !isCtrLE && nextCtr < ctrNum) {
+        const w2 = byteSwap(c2) + 1 >>> 0;
+        c2 = byteSwap(w2);
+        if (w2 === 0) {
+          const w1 = byteSwap(c1) + 1 >>> 0;
+          c1 = byteSwap(w1);
+          if (w1 === 0)
+            c0 = byteSwap(byteSwap(c0) + 1 >>> 0);
+        }
+        const s0c = c0 ^ k0, s1c = c1 ^ k1, s2c = c2 ^ k2;
+        r1_t0_base = TE0[s0c & 255] ^ TE1[s1c >>> 8 & 255] ^ TE2[s2c >>> 16 & 255] ^ k4;
+        r1_t1_part = TE0[s1c & 255] ^ TE1[s2c >>> 8 & 255] ^ TE3[s0c >>> 24] ^ k5;
+        r1_t2_part = TE0[s2c & 255] ^ TE2[s0c >>> 16 & 255] ^ TE3[s1c >>> 24] ^ k6;
+        r1_t3_part = TE1[s0c >>> 8 & 255] ^ TE2[s1c >>> 16 & 255] ^ TE3[s2c >>> 24] ^ k7;
+      }
+      ctrNum = nextCtr;
+      p = end;
+    }
+    if (isCtrLE)
+      c0 = ctrNum;
+    else
+      c3 = byteSwap(ctrNum);
+    BLK[0] = c0;
+    BLK[1] = c1;
+    BLK[2] = c2;
+    BLK[3] = c3;
+  }
+  var MAX_ALIGNED_CHUNK = 1073741824;
+  function ctrCoreXK(totalWords, isCtrLE, isCtr32, c0, c1, c2, c3, src, dst) {
+    const len = src.length;
+    const full = len - len % BLOCK_SIZE2;
+    if (full > 0) {
+      if (isLE && ((src.byteOffset | dst.byteOffset) & 3) === 0) {
+        let off = 0;
+        while (off < full) {
+          const chunk = full - off > MAX_ALIGNED_CHUNK ? MAX_ALIGNED_CHUNK : full - off;
+          const n32 = chunk >>> 2;
+          const s32 = new Int32Array(src.buffer, src.byteOffset + off, n32);
+          const d32 = new Int32Array(dst.buffer, dst.byteOffset + off, n32);
+          ctrWordsXK(totalWords, isCtrLE, isCtr32, c0, c1, c2, c3, s32, d32, n32);
+          c0 = BLK[0];
+          c1 = BLK[1];
+          c2 = BLK[2];
+          c3 = BLK[3];
+          off += chunk;
+        }
+      } else {
+        try {
+          let off = 0;
+          while (off < full) {
+            const chunk = full - off > 4096 ? 4096 : full - off;
+            const n32 = chunk >>> 2;
+            for (let i = 0, p = off; i < n32; i++, p += 4)
+              IO_CHUNK[i] = le32(src, p);
+            ctrWordsXK(totalWords, isCtrLE, isCtr32, c0, c1, c2, c3, IO_CHUNK, IO_CHUNK, n32);
+            c0 = BLK[0];
+            c1 = BLK[1];
+            c2 = BLK[2];
+            c3 = BLK[3];
+            for (let i = 0, p = off; i < n32; i++, p += 4)
+              putLE32(dst, p, IO_CHUNK[i]);
+            off += chunk;
+          }
+        } finally {
+          IO_CHUNK.fill(0);
+        }
+      }
+    }
+    if (full < len) {
+      aesEncBlockXK(c0, c1, c2, c3, totalWords);
+      try {
+        putLE32(CTR_TAIL, 0, BLK[0]);
+        putLE32(CTR_TAIL, 4, BLK[1]);
+        putLE32(CTR_TAIL, 8, BLK[2]);
+        putLE32(CTR_TAIL, 12, BLK[3]);
+        for (let i = full, pos = 0; i < len; i++, pos++)
+          dst[i] = src[i] ^ CTR_TAIL[pos];
+      } finally {
+        CTR_TAIL.fill(0);
+      }
+    }
+    BLK[0] = c0;
+    BLK[1] = c1;
+    BLK[2] = c2;
+    BLK[3] = c3;
+  }
+  function feedAeadLengths(wipeLen, aadLen, dataLen, rev) {
+    const aBits = aadLen * 8;
+    const dBits = dataLen * 8;
+    const ahi = Math.floor(aBits / 4294967296) | 0;
+    const alo = aBits | 0;
+    const dhi = Math.floor(dBits / 4294967296) | 0;
+    const dlo = dBits | 0;
+    if (rev)
+      _ghashScratchWord(wipeLen, dhi, dlo, ahi, alo);
+    else
+      _ghashScratchWord(wipeLen, ahi, alo, dhi, dlo);
+  }
+  var gcm = /* @__PURE__ */ wrapCipher({ blockSize: 16, nonceLength: 12, tagLength: 16, withAAD: true, varSizeNonce: true }, function aesgcm(key, nonce, AAD, ...extra) {
+    _checkExtraAAD(extra, true);
+    if (nonce.length < 8)
+      throw new Error("aes/gcm: invalid nonce length");
+    const tagLength = 16;
+    const is96 = nonce.length === 12;
+    function initGcm(tw, dataLen) {
+      const aadLen = AAD ? AAD.length : 0;
+      aesEncBlockXK(0, 0, 0, 0, tw);
+      const macLen = is96 ? dataLen + aadLen : dataLen + aadLen + nonce.length;
+      const wipeLen = _ghashScratchInit(byteSwap(BLK[0]), byteSwap(BLK[1]), byteSwap(BLK[2]), byteSwap(BLK[3]), macLen);
+      let j0;
+      let j1;
+      let j2;
+      let j3;
+      if (is96) {
+        j0 = le32(nonce, 0);
+        j1 = le32(nonce, 4);
+        j2 = le32(nonce, 8);
+        j3 = 16777216;
+      } else {
+        _ghashScratchUpdate(wipeLen, nonce, false);
+        const nb = nonce.length * 8;
+        _ghashScratchWord(wipeLen, 0, 0, Math.floor(nb / 4294967296) | 0, nb | 0);
+        const st2 = _ghashScratchState();
+        j0 = byteSwap(st2[0]);
+        j1 = byteSwap(st2[1]);
+        j2 = byteSwap(st2[2]);
+        j3 = byteSwap(st2[3]);
+        _ghashScratchReset();
+      }
+      aesEncBlockXK(j0, j1, j2, j3, tw);
+      const tm0 = byteSwap(BLK[0]);
+      const tm1 = byteSwap(BLK[1]);
+      const tm2 = byteSwap(BLK[2]);
+      const tm3 = byteSwap(BLK[3]);
+      const c3 = byteSwap(byteSwap(j3) + 1 >>> 0);
+      return { wipeLen, aadLen, j0, j1, j2, c3, tm0, tm1, tm2, tm3 };
+    }
+    return {
+      encrypt(plaintext) {
+        const len = plaintext.length;
+        let wipeLen = 0;
+        try {
+          const tw = expandKeyInto(key, XK);
+          const out = new Uint8Array(len + tagLength);
+          const g = initGcm(tw, len);
+          wipeLen = g.wipeLen;
+          const ct = out.subarray(0, len);
+          ctrCoreXK(tw, false, true, g.j0, g.j1, g.j2, g.c3, plaintext, ct);
+          if (AAD && g.aadLen)
+            _ghashScratchUpdate(wipeLen, AAD, false);
+          if (len)
+            _ghashScratchUpdate(wipeLen, ct, false);
+          feedAeadLengths(wipeLen, g.aadLen, len, false);
+          _ghashScratchDigest(out, len, g.tm0, g.tm1, g.tm2, g.tm3, false);
+          return out;
+        } finally {
+          XK.fill(0);
+          BLK.fill(0);
+          if (wipeLen)
+            _ghashScratchWipe(wipeLen);
+        }
+      },
+      decrypt(ciphertext) {
+        const data = ciphertext.subarray(0, -tagLength);
+        const passedTag = ciphertext.subarray(-tagLength);
+        const len = data.length;
+        let wipeLen = 0;
+        try {
+          const tw = expandKeyInto(key, XK);
+          const g = initGcm(tw, len);
+          wipeLen = g.wipeLen;
+          if (AAD && g.aadLen)
+            _ghashScratchUpdate(wipeLen, AAD, false);
+          if (len)
+            _ghashScratchUpdate(wipeLen, data, false);
+          feedAeadLengths(wipeLen, g.aadLen, len, false);
+          _ghashScratchDigest(AEAD_TAG, 0, g.tm0, g.tm1, g.tm2, g.tm3, false);
+          if (!equalBytes(AEAD_TAG, passedTag))
+            throw new Error("aes-gcm: invalid tag");
+          const out = new Uint8Array(len);
+          ctrCoreXK(tw, false, true, g.j0, g.j1, g.j2, g.c3, data, out);
+          return out;
+        } finally {
+          XK.fill(0);
+          BLK.fill(0);
+          AEAD_TAG.fill(0);
+          if (wipeLen)
+            _ghashScratchWipe(wipeLen);
+        }
+      }
+    };
+  });
+
+  // node_modules/@noble/hashes/_u64.js
+  var fromNumH = (n) => n / 2 ** 32 | 0;
+  var fromNumL = (n) => n >>> 0;
+  function setU64FromNum(view2, byteOffset, n, isLE2) {
+    const h = fromNumH(n);
+    const l = fromNumL(n);
+    view2.setUint32(byteOffset, isLE2 ? l : h, isLE2);
+    view2.setUint32(byteOffset + 4, isLE2 ? h : l, isLE2);
+  }
+
+  // node_modules/@noble/hashes/utils.js
+  function isBytes2(a) {
+    return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array" && "BYTES_PER_ELEMENT" in a && a.BYTES_PER_ELEMENT === 1;
+  }
+  var atitle2 = (title) => title ? `"${title}" ` : "";
+  function anumber2(n, title = "") {
+    if (typeof n !== "number")
+      throw new TypeError(atitle2(title) + "expected number, got " + typeof n);
+    if (!Number.isSafeInteger(n) || n < 0)
+      throw new RangeError(atitle2(title) + "expected integer >= 0, got " + n);
+    return n;
+  }
+  function abool2(value, title = "") {
+    if (typeof value !== "boolean")
+      throw new TypeError(atitle2(title) + "expected boolean, got type=" + typeof value);
+    return value;
+  }
+  function abytes2(value, length, title = "") {
+    if (isBytes2(value) && (length === void 0 || value.length === length))
+      return value;
+    if (length !== void 0)
+      anumber2(length, "length");
+    const bytes = isBytes2(value);
+    const ofLen = length !== void 0 ? ` of length ${length}` : "";
+    const got = bytes ? `length=${value.length}` : `type=${typeof value}`;
+    const message = atitle2(title) + "expected Uint8Array" + ofLen + ", got " + got;
+    if (!bytes)
+      throw new TypeError(message);
+    throw new RangeError(message);
+  }
+  function aexists2(instance, checkFinished = true) {
+    if (checkFinished !== true && checkFinished !== false)
+      throw new TypeError('"checkFinished" expected boolean, got type=' + typeof checkFinished);
+    if (instance.destroyed)
+      throw new Error("hash was destroyed");
+    if (checkFinished && instance.finished)
+      throw new Error("digest() was already called");
+  }
+  function aoutput(out, instance) {
+    abytes2(out, void 0, "output");
+    const min = instance.outputLen;
+    if (!(out.length >= min)) {
+      throw new RangeError('"output" expected length >= ' + min);
+    }
+  }
+  function createView(arr) {
+    return new DataView(arr.buffer, arr.byteOffset, arr.byteLength);
+  }
+  function _wrapShortHash(stateful, maxLen, direct, onlyDefaultOpts = false) {
+    const U8_PROTOTYPE = Uint8Array.prototype;
+    const GET_PROTOTYPE = Object.getPrototypeOf;
+    const IS_VIEW = ArrayBuffer.isView;
+    const HAS_OWN = Object.prototype.hasOwnProperty;
+    const GET_TAG = Object.getOwnPropertyDescriptor(GET_PROTOTYPE(U8_PROTOTYPE), Symbol.toStringTag).get;
+    const oneShot = (msg, opts2) => (
+      // These intrinsic checks cannot invoke input-controlled code: Proxies fail isView before
+      // getPrototypeOf, while subclasses, Buffer, cross-realm views, and forged metadata stay on the
+      // stateful path. Passing all checks guarantees a plain Uint8Array, so abytes(msg) is skipped.
+      onlyDefaultOpts && opts2 !== void 0 || !IS_VIEW(msg) || GET_PROTOTYPE(msg) !== U8_PROTOTYPE || GET_TAG.call(msg) !== "Uint8Array" || HAS_OWN.call(msg, "length") || HAS_OWN.call(msg, "buffer") || HAS_OWN.call(msg, "byteOffset") || HAS_OWN.call(msg, "byteLength") || msg.length > maxLen ? stateful(msg, opts2) : direct(msg, msg.length)
+    );
+    return Object.freeze(Object.assign(oneShot, stateful));
+  }
+  function _initHasher(hashC, hashCons, info) {
+    const tmp = hashCons(void 0);
+    hashC.outputLen = tmp.outputLen;
+    hashC.blockLen = tmp.blockLen;
+    hashC.canXOF = tmp.canXOF;
+    hashC.create = (opts2) => hashCons(opts2);
+    if (info)
+      Object.assign(hashC, info);
+    return Object.freeze(hashC);
+  }
+  function _createHasher(hashCons, info) {
+    const hashC = (msg, opts2) => {
+      const h = hashCons(opts2);
+      try {
+        return h.update(msg).digest();
+      } catch (error) {
+        h.destroy();
+        throw error;
+      }
+    };
+    return _initHasher(hashC, hashCons, info);
+  }
+  var oidNist = (suffix) => ({
+    // Current NIST hashAlgs suffixes used here fit in one DER subidentifier octet.
+    // Larger suffix values would need base-128 OID encoding and a different length byte.
+    oid: Uint8Array.from([6, 9, 96, 134, 72, 1, 101, 3, 4, 2, suffix])
+  });
+
+  // node_modules/@noble/hashes/_md.js
+  var HashMD = class {
+    constructor(blockLen, outputLen, padOffset, isLE2) {
+      __publicField(this, "blockLen");
+      __publicField(this, "outputLen");
+      __publicField(this, "canXOF", false);
+      __publicField(this, "padOffset");
+      __publicField(this, "isLE");
+      // For partial updates less than block size
+      __publicField(this, "buffer");
+      __publicField(this, "view");
+      __publicField(this, "finished", false);
+      __publicField(this, "length", 0);
+      __publicField(this, "pos", 0);
+      __publicField(this, "destroyed", false);
+      anumber2(blockLen, "blockLen");
+      anumber2(outputLen, "outputLen");
+      anumber2(padOffset, "padOffset");
+      abool2(isLE2, "isLE");
+      this.blockLen = blockLen;
+      this.outputLen = outputLen;
+      this.padOffset = padOffset;
+      this.isLE = isLE2;
+      this.buffer = new Uint8Array(blockLen);
+      this.view = createView(this.buffer);
+    }
+    update(data) {
+      aexists2(this);
+      abytes2(data);
+      const { view: view2, buffer, blockLen } = this;
+      const len = data.length;
+      let processed = false;
+      for (let pos = 0; pos < len; ) {
+        const take2 = Math.min(blockLen - this.pos, len - pos);
+        if (take2 === blockLen) {
+          if (len - pos < 2 * blockLen && data.byteLength - pos >= blockLen) {
+            buffer.set(len === blockLen ? data : data.subarray(pos, pos + blockLen));
+            this.process(view2, 0);
+            buffer.fill(0);
+            pos += blockLen;
+            processed = true;
+            continue;
+          }
+          const dataView = createView(data);
+          for (; blockLen <= len - pos; pos += blockLen)
+            this.process(dataView, pos);
+          processed = true;
+          continue;
+        }
+        buffer.set(pos === 0 && take2 === len ? data : data.subarray(pos, pos + take2), this.pos);
+        this.pos += take2;
+        pos += take2;
+        if (this.pos === blockLen) {
+          this.process(view2, 0);
+          this.pos = 0;
+          processed = true;
+        }
+      }
+      this.length += data.length;
+      if (processed)
+        this.roundClean();
+      return this;
+    }
+    digestInto(out) {
+      aexists2(this);
+      aoutput(out, this);
+      this.finished = true;
+      const { buffer, view: view2, blockLen, isLE: isLE2 } = this;
+      let { pos } = this;
+      buffer[pos++] = 128;
+      buffer.fill(0, pos);
+      if (this.padOffset > blockLen - pos) {
+        this.process(view2, 0);
+        buffer.fill(0);
+      }
+      setU64FromNum(view2, blockLen - 8, this.length * 8, isLE2);
+      this.process(view2, 0);
+      this.roundClean();
+      const len = this.outputLen;
+      const outLen = len / 4;
+      const state = this.get();
+      if (len % 4 || outLen > state.length)
+        throw new Error("invalid outputLen");
+      for (let i = 0, p = 0; i < outLen; i++, p += 4) {
+        const w = state[i];
+        if (isLE2) {
+          out[p] = w;
+          out[p + 1] = w >>> 8;
+          out[p + 2] = w >>> 16;
+          out[p + 3] = w >>> 24;
+        } else {
+          out[p] = w >>> 24;
+          out[p + 1] = w >>> 16;
+          out[p + 2] = w >>> 8;
+          out[p + 3] = w;
+        }
+      }
+    }
+    digest() {
+      const { buffer, outputLen } = this;
+      this.digestInto(buffer);
+      const res = buffer.slice(0, outputLen);
+      this.destroy();
+      return res;
+    }
+    _cloneIntoMeta(to) {
+      const { buffer, length, finished, destroyed, pos } = this;
+      to.destroyed = destroyed;
+      to.finished = finished;
+      to.length = length;
+      to.pos = pos;
+      if (pos)
+        to.buffer.set(buffer);
+      return to;
+    }
+    clone() {
+      return this._cloneInto();
+    }
+  };
+  function _primeRoots(out, fn, check) {
+    let h = 0;
+    for (let p = 2, i = 0; i < out.length; p++) {
+      let d = 2;
+      while (p % d)
+        d++;
+      if (d === p) {
+        const w = fn(p) % 1 * 2 ** 32 | 0;
+        out[i++] = w;
+        h = (h << 5) - h + w | 0;
+      }
+    }
+    if (h !== check)
+      throw new Error("invalid SHA2 constants");
+    return out;
+  }
+  var SHA256_IV = /* @__PURE__ */ _primeRoots(
+    /* @__PURE__ */ new Uint32Array(8),
+    Math.sqrt,
+    -1516613119
+  );
+
+  // node_modules/@noble/hashes/sha2.js
+  var SHA256_K = /* @__PURE__ */ _primeRoots(
+    /* @__PURE__ */ new Int32Array(64),
+    Math.cbrt,
+    -366505483
+  );
+  var SHA256_W = /* @__PURE__ */ new Int32Array(/* @__PURE__ */ new ArrayBuffer(64));
+  var sha256OneShotBusy = false;
+  function setBig32(out, pos, word) {
+    out[pos] = word >>> 24;
+    out[pos + 1] = word >>> 16;
+    out[pos + 2] = word >>> 8;
+    out[pos + 3] = word;
+  }
+  var SHA256_S = /* @__PURE__ */ new Int32Array(8);
+  function sha256Compress(S2, W) {
+    let A = S2[0], B = S2[1], C = S2[2], D = S2[3], E = S2[4], F = S2[5], G2 = S2[6], H2 = S2[7];
+    let T1 = 0, T2 = 0;
+    for (let i = 0; i < 64; i += 2) {
+      const j = i & 15;
+      let w0 = W[j];
+      if (i >= 16) {
+        const W15 = W[j + 1 & 15], W22 = W[j + 14 & 15];
+        w0 = (w0 + ((W15 >>> 7 | W15 << 25) ^ (W15 >>> 18 | W15 << 14) ^ W15 >>> 3) | 0) + (W[j + 9 & 15] + ((W22 >>> 17 | W22 << 15) ^ (W22 >>> 19 | W22 << 13) ^ W22 >>> 10) | 0) | 0;
+        W[j] = w0;
+      }
+      T1 = ((H2 + SHA256_K[i] | 0) + w0 | 0) + (G2 ^ E & (F ^ G2)) | 0;
+      T1 = T1 + ((E >>> 6 | E << 26) ^ (E >>> 11 | E << 21) ^ (E >>> 25 | E << 7)) | 0;
+      T2 = ((A >>> 2 | A << 30) ^ (A >>> 13 | A << 19) ^ (A >>> 22 | A << 10)) + (A & B ^ C & (A ^ B)) | 0;
+      H2 = G2;
+      G2 = F;
+      F = E;
+      E = D + T1 | 0;
+      D = C;
+      C = B;
+      B = A;
+      A = T1 + T2 | 0;
+      const j1 = i + 1 & 15;
+      let w1 = W[j1];
+      if (i >= 16) {
+        const W15 = W[j1 + 1 & 15], W22 = W[j1 + 14 & 15];
+        w1 = (w1 + ((W15 >>> 7 | W15 << 25) ^ (W15 >>> 18 | W15 << 14) ^ W15 >>> 3) | 0) + (W[j1 + 9 & 15] + ((W22 >>> 17 | W22 << 15) ^ (W22 >>> 19 | W22 << 13) ^ W22 >>> 10) | 0) | 0;
+        W[j1] = w1;
+      }
+      T1 = ((H2 + SHA256_K[i + 1] | 0) + w1 | 0) + (G2 ^ E & (F ^ G2)) | 0;
+      T1 = T1 + ((E >>> 6 | E << 26) ^ (E >>> 11 | E << 21) ^ (E >>> 25 | E << 7)) | 0;
+      T2 = ((A >>> 2 | A << 30) ^ (A >>> 13 | A << 19) ^ (A >>> 22 | A << 10)) + (A & B ^ C & (A ^ B)) | 0;
+      H2 = G2;
+      G2 = F;
+      F = E;
+      E = D + T1 | 0;
+      D = C;
+      C = B;
+      B = A;
+      A = T1 + T2 | 0;
+    }
+    S2[0] = A + S2[0] | 0;
+    S2[1] = B + S2[1] | 0;
+    S2[2] = C + S2[2] | 0;
+    S2[3] = D + S2[3] | 0;
+    S2[4] = E + S2[4] | 0;
+    S2[5] = F + S2[5] | 0;
+    S2[6] = G2 + S2[6] | 0;
+    S2[7] = H2 + S2[7] | 0;
+  }
+  function sha256OneShotCore(input, len, IV, outputLen, W, S2) {
+    S2.set(IV);
+    for (let start = 0; ; start += 64) {
+      const blockLen = Math.min(64, Math.max(0, len - start));
+      let pos = 0;
+      for (; pos + 4 <= blockLen; pos += 4) {
+        const offset = start + pos;
+        W[pos >>> 2] = input[offset] << 24 | input[offset + 1] << 16 | input[offset + 2] << 8 | input[offset + 3];
+      }
+      for (let i = pos >>> 2; i < 16; i++)
+        W[i] = 0;
+      let word = 0;
+      let shift = 24;
+      for (; pos < blockLen; pos++, shift -= 8)
+        word |= input[start + pos] << shift;
+      if (len >= start && blockLen < 64)
+        W[pos >>> 2] = word | 128 << shift;
+      const last = len - start < 56;
+      if (last)
+        W[15] = len * 8;
+      sha256Compress(S2, W);
+      if (last)
+        break;
+    }
+    const out = new Uint8Array(outputLen);
+    for (let pos = 0; pos < outputLen; pos += 4)
+      setBig32(out, pos, S2[pos >>> 2]);
+    return out;
+  }
+  function sha256HashOneShot(input, len, IV, outputLen) {
+    const shared = !sha256OneShotBusy;
+    const W = shared ? SHA256_W : new Int32Array(16);
+    const S2 = shared ? SHA256_S : new Int32Array(8);
+    if (shared)
+      sha256OneShotBusy = true;
+    try {
+      return sha256OneShotCore(input, len, IV, outputLen, W, S2);
+    } finally {
+      for (let i = 0; i < 16; i++)
+        W[i] = 0;
+      for (let i = 0; i < 8; i++)
+        S2[i] = 0;
+      if (shared)
+        sha256OneShotBusy = false;
+    }
+  }
+  function sha256Wrap(stateful, IV) {
+    const outputLen = stateful.outputLen;
+    return _wrapShortHash(stateful, 119, (input, len) => sha256HashOneShot(input, len, IV, outputLen));
+  }
+  var SHA2_32B = class extends HashMD {
+    constructor(outputLen, IV) {
+      super(64, outputLen, 8, false);
+      // Chaining value in one Int32Array(8), updated in place by the shared sha256Compress().
+      __publicField(this, "S");
+      const S2 = new Int32Array(8);
+      S2.set(IV);
+      this.S = S2;
+    }
+    get() {
+      return this.S;
+    }
+    _cloneInto(to) {
+      (to || (to = new this.constructor())).S.set(this.S);
+      return this._cloneIntoMeta(to);
+    }
+    process(view2, offset) {
+      for (let i = 0; i < 16; i++, offset += 4)
+        SHA256_W[i] = view2.getInt32(offset, false);
+      sha256Compress(this.S, SHA256_W);
+    }
+    roundClean() {
+      for (let i = 0; i < 16; i++)
+        SHA256_W[i] = 0;
+    }
+    destroy() {
+      this.destroyed = true;
+      this.buffer.fill(0);
+      for (let i = 0; i < 8; i++)
+        this.S[i] = 0;
+    }
+  };
+  var _SHA256 = class extends SHA2_32B {
+    constructor() {
+      super(32, SHA256_IV);
+    }
+  };
+  var sha256 = /* @__PURE__ */ sha256Wrap(
+    /* @__PURE__ */ _createHasher(() => new _SHA256(), /* @__PURE__ */ oidNist(1)),
+    SHA256_IV
+  );
+
   // src/relay.js
   var BROKERS = () => window.VB_RELAYS || ["wss://public:public@public.cloud.shiftr.io/mqtt", "wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt", "wss://test.mosquitto.org:8081/mqtt"];
   var enc = new TextEncoder();
@@ -7546,20 +8792,19 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     return o;
   }
   async function secrets(code) {
-    const S2 = window.crypto && window.crypto.subtle;
-    if (!S2) return null;
-    const h = async (t) => new Uint8Array(await S2.digest("SHA-256", enc.encode("tanon|" + t + "|" + code)));
-    const id = Array.from((await h("sala")).slice(0, 9)).map((b) => b.toString(16).padStart(2, "0")).join(""), key = await S2.importKey("raw", await h("clave"), "AES-GCM", false, ["encrypt", "decrypt"]);
+    const S2 = window.crypto && window.crypto.subtle, txt = (t) => enc.encode("tanon|" + t + "|" + code), h = async (t) => S2 ? new Uint8Array(await S2.digest("SHA-256", txt(t))) : sha256(txt(t));
+    const id = Array.from((await h("sala")).slice(0, 9)).map((b) => b.toString(16).padStart(2, "0")).join(""), raw = await h("clave"), key = S2 && await S2.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+    const shut = async (iv, b) => S2 ? new Uint8Array(await S2.encrypt({ name: "AES-GCM", iv }, key, b)) : gcm(raw, iv).encrypt(b), unshut = async (iv, b) => S2 ? new Uint8Array(await S2.decrypt({ name: "AES-GCM", iv }, key, b)) : gcm(raw, iv).decrypt(b);
     return {
       id,
       async lock(m) {
-        const iv = window.crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await S2.encrypt({ name: "AES-GCM", iv }, key, enc.encode(JSON.stringify(m)))), o = new Uint8Array(12 + c.length);
+        const iv = window.crypto.getRandomValues(new Uint8Array(12)), c = await shut(iv, enc.encode(JSON.stringify(m))), o = new Uint8Array(12 + c.length);
         o.set(iv);
         o.set(c, 12);
         return o;
       },
       async open(b) {
-        return JSON.parse(dec.decode(await S2.decrypt({ name: "AES-GCM", iv: b.slice(0, 12) }, key, b.slice(12))));
+        return JSON.parse(dec.decode(await unshut(b.slice(0, 12), b.slice(12))));
       }
     };
   }
@@ -10612,7 +11857,8 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     page(scene() + '<div class="lob"><h1>Mesa <span class="cd">' + esc(l.code) + "</span></h1><p>" + (boss ? "Tú mandas: empieza cuando estéis todos." : "Esperando a que empiece " + esc((l.seats.filter((x) => !x.bot)[0] || {}).name || "") + ".") + '</p><h3>Tu color</h3><div class="cols">' + PCOL.map((c, i) => '<button style="background:' + c.c + '" aria-label="' + c.n + '" data-a="col:' + i + '" class="' + (i === mc ? "on" : "") + '" ' + (i !== mc && l.seats.some((x) => x.color === i) ? "disabled" : "") + "></button>").join("") + "</div><h3>Jugadores</h3><ul>" + l.seats.map((x, i) => "<li>" + sw(x.color) + "<span>" + esc(x.name) + (x.bot ? " (bot)" : i === l.me ? " (tú)" : "") + (x.on ? "" : ", sin conexión") + "</span>" + (boss && i !== l.me ? '<button data-a="drop:' + i + '" aria-label="Quitar a ' + esc(x.name) + '">' + icon("x") + "</button>" : "") + "</li>").join("") + "</ul>" + (boss ? '<button class="btn wide" data-a="bot" ' + (l.seats.length > 5 ? "disabled" : "") + ">Añadir bot</button><h3>Puntos para ganar</h3>" + seg("ot", l.opt.target, [[8, "8, corta"], [10, "10, normal"], [13, "13, larga"]]) + "<h3>Casillas de la isla</h3>" + seg("os", l.size || 3, [[2, "19, pequeña"], [3, "37, mediana"], [4, "61, grande"]]) + "<h3>Tiempo por turno</h3>" + seg("oc", l.opt.timer, [[0, "Sin límite"], [60, "60 s"], [90, "90 s"]]) + '<button class="btn go wide" data-a="start" ' + (l.seats.length < 2 ? "disabled" : "") + ">Empezar</button>" : "") + '<button class="btn wide" data-a="help">' + icon("rollo") + 'Cómo se juega</button><div style="text-align:center"><button class="lnk" data-a="quit">Salir</button></div></div><div id="veil">' + (U.sheet ? wrap(sheetHTML(U.sheet)) : "") + "</div>");
     cache = {};
   }
-  var link = () => (window.VB_URL || location.href.split("#")[0]) + "#" + T.code;
+  var WEB = window.VB_URL || (GO && /^https?:\/\//.test(GO.web || "") ? GO.web.split("#")[0] : /^(localhost|127\.|\[::1\])/.test(location.hostname) ? "" : location.href.split("#")[0]);
+  var link = () => WEB + "#" + T.code;
   var slideHTML = (x) => pic(x[0]) + "<span><b>" + x[1] + "</b><small>" + x[2] + "</small></span>";
   setInterval(() => {
     slide++;
@@ -10628,7 +11874,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += "M" + x + " " + y + "h1v1h-1z";
     const st2 = { ok: "", wait: "Conectando…", off: "Sin internet. Reintentando…", taken: "Otra mesa está usando este código. Ciérrala o recarga la página.", nortc: "El navegador de esta tele no permite la conexión. Usa un ordenador por HDMI o envía la pantalla." }[U.net || "wait"];
     const sl = SLIDES[slide % SLIDES.length];
-    const lbH = scene() + '<div class="lobby"><div class="qr"><svg viewBox="-1 -1 ' + (n + 2) + " " + (n + 2) + '" shape-rendering="crispEdges"><path d="' + d + '" fill="#1a1512"/></svg><b>' + T.code + '</b></div><div class="rt">' + logo() + "<p>" + (GO ? "Entra desde la app o apunta con la cámara del móvil." : "Apunta con la cámara del móvil para entrar.") + (st2 ? ' <strong style="color:var(--gold)">' + st2 + "</strong>" : "") + '</p><div class="st">' + [0, 1, 2, 3, 4, 5].map((i) => {
+    const lbH = scene() + '<div class="lobby"><div class="qr' + (WEB ? "" : " noqr") + '">' + (WEB ? "" : pic("fort0")) + '<svg viewBox="-1 -1 ' + (n + 2) + " " + (n + 2) + '" shape-rendering="crispEdges"><path d="' + d + '" fill="#1a1512"/></svg><b>' + T.code + '</b></div><div class="rt">' + logo() + "<p>" + (!WEB ? "Entra desde la app." : GO ? "Entra desde la app o apunta con la cámara del móvil." : "Apunta con la cámara del móvil para entrar.") + (st2 ? ' <strong style="color:var(--gold)">' + st2 + "</strong>" : "") + '</p><div class="st">' + [0, 1, 2, 3, 4, 5].map((i) => {
       const x = T.seats[i];
       return x ? "<div>" + pic("i_sold" + x.color) + esc(x.name) + "</div>" : '<div class="e">Sitio libre</div>';
     }).join("") + "</div><p>" + (T.seats.length < 2 ? "Hacen falta al menos 2." : "El primero en entrar da la salida desde su móvil.") + " Isla de " + { 2: 19, 3: 37, 4: 61 }[U.lob.size] + " casillas, gana quien llegue a " + T.opt.target + '.</p><div class="sld" id="sld">';

@@ -19,9 +19,10 @@ export function makeShow(X) { // X: unit, speed, cam, anchor, name, col, pop, ca
 
   /* ---- coordenadas ---- */
   let V = null; const W = () => world(V), at = p => [(p.x + W()[0] / 2) * X.unit(), (p.y + W()[1] / 2) * X.unit()];
-  const scr = p => { const r = $('world').getBoundingClientRect(), w = W(); return { x: r.left + (p.x + w[0] / 2) / w[0] * r.width, y: r.top + (p.y + w[1] / 2) / w[1] * r.height, u: r.width / w[0] }; };
-  const mid = el => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height }; };
-  const mapMid = k => { const r = $('map').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * (k || .5) }; };
+  const box = e => (e ? e.getBoundingClientRect() : { left: 0, top: 0, width: 1, height: 1 }); // si se sale a mitad de una escena, ya no hay mapa
+  const scr = p => { const r = box($('world')), w = W(); return { x: r.left + (p.x + w[0] / 2) / w[0] * r.width, y: r.top + (p.y + w[1] / 2) / w[1] * r.height, u: r.width / w[0] }; };
+  const mid = el => { const r = box(el); return { x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height }; };
+  const mapMid = k => { const r = box($('map')); return { x: r.left + r.width / 2, y: r.top + r.height * (k || .5) }; };
 
   /* ---- figuras sobre el mapa ---- */
   function actor(img, p, w, o) {
@@ -180,7 +181,7 @@ export function makeShow(X) { // X: unit, speed, cam, anchor, name, col, pop, ca
   };
   return {
     has: t => !!SC[t], preload: () => preload(['a_drag0', 'a_drag1', 'a_drag2', 'a_orco', 'a_carro', 'a_espia', 'i_saco', 'i_carta', 'i_dragon'].concat([0, 1, 2, 3, 4, 5].map(i => 'i_sold' + i), ['madera', 'piedra', 'trigo', 'hierro', 'mana'].map(r => 'i_' + r))),
-    async run(f, old, v, commit) { skip = false; V = v; let done = false; const c = () => { if (!done) { done = true; commit(); } }; try { await SC[f.type](f, old, v, c); } catch (e) { console.warn('escena', f.type, e); } finally { Array.from(live).forEach(e => { if (!e.classList.contains('rib')) drop(e); }); nohud(); X.pop(''); X.dragon(true); skip = false; } return done; },
+    async run(f, old, v, commit) { skip = false; V = v; let done = false; const c = () => { if (!done) { done = true; commit(); } }; try { await SC[f.type](f, old, v, c); } catch (e) { if ($('world')) console.warn('escena', f.type, e); } finally { Array.from(live).forEach(e => { if (!e.classList.contains('rib')) drop(e); }); nohud(); X.pop(''); X.dragon(true); skip = false; } return done; },
     skip() { skip = true; Array.from(pend).forEach(o => o.r()); P = []; },
     clear() { skip = true; Array.from(pend).forEach(o => o.r()); Array.from(live).forEach(drop); P = []; },
   };

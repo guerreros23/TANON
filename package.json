@@ -9,6 +9,8 @@
   "devDependencies": {
     "@fontsource/alegreya-sans": "6.0.1",
     "@fontsource/grenze-gotisch": "6.0.1",
+    "@noble/ciphers": "2.5.0",
+    "@noble/hashes": "2.5.1",
     "esbuild": "0.28.2",
     "peerjs": "1.5.5",
     "qrcode-generator": "2.0.4"

@@ -1,13 +1,16 @@
-<!-- Apartado de TANON para ControlLocal. Se pega tal cual en la página del apartado.
-     Solo hay que rellenar dos datos de la primera etiqueta:
-       data-mesa    4 letras de la A a la Z, siempre las mismas. Es el código de la mesa del local.
-       data-nombre  el nombre de quien ha entrado en la app. Si se deja vacío, el juego lo pregunta.
-     Los colores salen de las variables de la app; si alguna no existe, usa el color de al lado. -->
-<section class="tanon" data-mesa="" data-nombre="" aria-label="TANON">
+<!-- Apartado de TANON para ControlLocal. Se pega en la página del apartado. El juego va en una carpeta de la propia app (ver LEEME.md).
+     Se rellena en la primera etiqueta:
+       data-juego    dirección del juego dentro de la app. Cambia el ?v=1 cada vez que se actualice.
+       data-mesa     4 letras de la A a la Z, siempre las mismas. Es el código de la mesa del local.
+       data-nombre   el nombre de quien ha entrado en la app. Si se deja vacío, el juego lo pregunta.
+       data-publica  solo si la tele abre la app con otra dirección que los móviles (por ejemplo localhost):
+                     la dirección completa del juego que sí abre un móvil. Es la que sale en el QR.
+     Si la carpeta no es /tanon/, cambia también las dos imágenes. Los colores salen de las variables de la app. -->
+<section class="tanon" data-juego="/tanon/juego.html?v=1" data-mesa="" data-nombre="" data-publica="" aria-label="TANON">
   <div class="tanon-portada">
-    <img class="tanon-fondo" src="https://guerreros23.github.io/TANON/integrar/portada.webp" alt="" width="960" height="608">
+    <img class="tanon-fondo" src="/tanon/portada.webp" alt="" width="960" height="608">
     <div class="tanon-pie">
-      <img class="tanon-logo" src="https://guerreros23.github.io/TANON/integrar/logo.webp" alt="TANON" width="640" height="164">
+      <img class="tanon-logo" src="/tanon/logo.webp" alt="TANON" width="640" height="164">
       <p>La isla se ve en la tele y cada uno juega desde su móvil. De 2 a 6 jugadores.</p>
     </div>
   </div>
@@ -38,8 +41,11 @@
   .tanon-tele { min-height: 44px; border: 0; background: none; color: var(--texto-suave, #a9a1bd); font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 }
 @media (min-width: 900px) {
-  .tanon { display: grid; grid-template-columns: 6fr 5fr; grid-column-gap: 24px; align-content: center; max-width: 1040px; }
-  .tanon-portada { grid-row: 1 / 6; margin: 0; }
+  .tanon { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); grid-column-gap: 24px; align-content: start; max-width: 1040px; }
+  .tanon-portada { grid-row: 1 / 6; }
+  .tanon-fondo { max-height: 46vh; object-fit: cover; object-position: 50% 30%; }
+  .tanon-pie { margin-top: -120px; padding-top: 112px; }
+  .tanon-logo { margin-top: -88px; }
   .tanon-tele { border: 0; background: var(--degradado-acento, linear-gradient(135deg, #9b7ff5 0%, #7c5cf0 45%, #5a3fd0 100%)); color: #fff; box-shadow: var(--brillo, 0 10px 26px -8px rgba(124, 92, 240, .75)), var(--reflejo, inset 0 1px 0 rgba(255, 255, 255, .22)); order: -1; }
   .tanon-aviso { order: 9; }
 }
@@ -49,7 +55,7 @@
 .tanon-capa.lista iframe { opacity: 1; }
 .tanon-capa p { position: absolute; top: 44%; left: 0; right: 0; margin: 0; text-align: center; color: #e9d9b8; font-weight: 700; }
 .tanon-capa.lista p { display: none; }
-.tanon-capa button { position: absolute; top: 54%; left: 50%; min-height: 44px; margin-left: -60px; width: 120px; border: 0; background: none; color: #e9d9b8; font: inherit; text-decoration: underline; }
+.tanon-capa button { position: absolute; z-index: 1; top: 54%; left: 50%; min-height: 44px; margin-left: -60px; width: 120px; border: 0; background: none; color: #e9d9b8; font: inherit; text-decoration: underline; }
 .tanon-capa.lista button { display: none; }
 html.tanon-abierto, html.tanon-abierto body { overflow: hidden; overscroll-behavior: none; }
 </style>
@@ -58,7 +64,7 @@ html.tanon-abierto, html.tanon-abierto body { overflow: hidden; overscroll-behav
 /* Va en cualquier página o en el JavaScript general de la app: no necesita que el apartado esté ya cargado */
 (function () {
   if (window.tanonListo) return; window.tanonListo = true;
-  var JUEGO = 'https://guerreros23.github.io/TANON/', capa = null, marco = null;
+  var capa = null, marco = null;
   function apartado() { return document.querySelector('.tanon'); }
 
   // Identifica a este móvil para poder volver a su sitio en la partida. Es al azar: no dice quién eres.
@@ -69,12 +75,17 @@ html.tanon-abierto, html.tanon-abierto body { overflow: hidden; overscroll-behav
   }
   function abrir(modo, sigue) {
     var s = apartado(); if (capa || !s) return;
-    var mesa = (s.getAttribute('data-mesa') || '').toUpperCase(), aviso = s.querySelector('.tanon-aviso'), conMesa = modo === 'jugar' || modo === 'tele', falta = conMesa && !/^[A-Z]{4}$/.test(mesa), d = '#' + modo;
+    var mesa = (s.getAttribute('data-mesa') || '').toUpperCase(), aviso = s.querySelector('.tanon-aviso'), conMesa = modo === 'jugar' || modo === 'tele', falta = conMesa && !/^[A-Z]{4}$/.test(mesa), d = s.getAttribute('data-juego') + '#' + modo, publica = s.getAttribute('data-publica');
     aviso.hidden = !falta; if (falta) { aviso.textContent = 'Falta poner el código de la mesa en la app.'; return; }
     if (conMesa) d += '&mesa=' + mesa + '&nombre=' + encodeURIComponent(s.getAttribute('data-nombre') || '') + '&id=' + miId();
+    if (modo === 'tele' && publica) d += '&web=' + encodeURIComponent(publica);
     capa = document.createElement('div'); capa.className = 'tanon-capa'; capa.innerHTML = '<p>Cargando TANON…</p><button type="button">Volver</button>';
-    marco = document.createElement('iframe'); marco.title = 'TANON'; marco.allow = 'fullscreen; autoplay; screen-wake-lock'; marco.src = JUEGO + d;
-    marco.onload = function () { if (capa) { capa.classList.add('lista'); marco.focus(); } };
+    marco = document.createElement('iframe'); marco.title = 'TANON'; marco.allow = 'fullscreen; autoplay; screen-wake-lock'; marco.src = d;
+    marco.onload = function () {
+      if (!capa) return; var doc = null; try { doc = marco.contentDocument; } catch (e) {}
+      if (doc && doc.title !== 'TANON') { capa.querySelector('p').textContent = 'No se ha podido abrir el juego.'; return; } // por ejemplo, si ha caducado la sesión
+      capa.classList.add('lista'); marco.focus();
+    };
     capa.appendChild(marco); capa.querySelector('button').onclick = volver;
     document.body.appendChild(capa); document.documentElement.classList.add('tanon-abierto');
     if (!sigue) history.pushState({ tanon: modo }, ''); // así el botón Atrás del móvil cierra el juego y no la app

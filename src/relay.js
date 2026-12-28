@@ -1,5 +1,7 @@
 // Camino de reserva: cliente MQTT mínimo sobre WebSocket, para móviles que no pueden hablar directamente con la tele.
 // Usa servidores públicos gratuitos (el usuario "public" es el de acceso libre del propio servicio). Lo que viaja va cifrado con una clave sacada del código de la mesa.
+import { gcm } from '@noble/ciphers/aes.js';
+import { sha256 } from '@noble/hashes/sha2.js';
 export const BROKERS = () => window.VB_RELAYS || ['wss://public:public@public.cloud.shiftr.io/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 const enc = new TextEncoder(), dec = new TextDecoder();
 const str = s => { const b = enc.encode(s); return [b.length >> 8, b.length & 255].concat(Array.from(b)); };
@@ -8,11 +10,12 @@ function packet(type, head, body) {
   const o = new Uint8Array(1 + len.length + head.length + (body ? body.length : 0)); o[0] = type; o.set(len, 1); o.set(head, 1 + len.length); if (body) o.set(body, 1 + len.length + head.length); return o;
 }
 export async function secrets(code) {
-  const S = window.crypto && window.crypto.subtle; if (!S) return null;
-  const h = async t => new Uint8Array(await S.digest('SHA-256', enc.encode('tanon|' + t + '|' + code)));
-  const id = Array.from((await h('sala')).slice(0, 9)).map(b => b.toString(16).padStart(2, '0')).join(''), key = await S.importKey('raw', await h('clave'), 'AES-GCM', false, ['encrypt', 'decrypt']);
-  return { id, async lock(m) { const iv = window.crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await S.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(m)))), o = new Uint8Array(12 + c.length); o.set(iv); o.set(c, 12); return o; },
-    async open(b) { return JSON.parse(dec.decode(await S.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12)))); } };
+  // Sin https el navegador no presta su cifrado. Se hace el mismo con una librería, y los dos se entienden
+  const S = window.crypto && window.crypto.subtle, txt = t => enc.encode('tanon|' + t + '|' + code), h = async t => (S ? new Uint8Array(await S.digest('SHA-256', txt(t))) : sha256(txt(t)));
+  const id = Array.from((await h('sala')).slice(0, 9)).map(b => b.toString(16).padStart(2, '0')).join(''), raw = await h('clave'), key = S && await S.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+  const shut = async (iv, b) => (S ? new Uint8Array(await S.encrypt({ name: 'AES-GCM', iv }, key, b)) : gcm(raw, iv).encrypt(b)), unshut = async (iv, b) => (S ? new Uint8Array(await S.decrypt({ name: 'AES-GCM', iv }, key, b)) : gcm(raw, iv).decrypt(b));
+  return { id, async lock(m) { const iv = window.crypto.getRandomValues(new Uint8Array(12)), c = await shut(iv, enc.encode(JSON.stringify(m))), o = new Uint8Array(12 + c.length); o.set(iv); o.set(c, 12); return o; },
+    async open(b) { return JSON.parse(dec.decode(await unshut(b.slice(0, 12), b.slice(12)))); } };
 }
 // Conexión con un servidor. on: { open(), msg(bytes), close() }
 export function mqtt(url, topic, on) {

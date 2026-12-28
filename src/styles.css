@@ -154,3 +154,4 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
 /* teles con poca potencia */
 .lite .mist{display:none}.lite .sea div,.lite .breath{animation:none}.lite .flyr,.lite .tv .vp .i,.lite.tv .pl .vp .i,.lite .cro,.lite .logo{filter:none}.lite.tv .pl,.lite.tv .pl.cur{box-shadow:0 0 0 .13rem #8a5c25}.lite.tv .pl.cur{box-shadow:0 0 0 .22rem var(--gold)}.lite.tv .world{transition-duration:.6s}
 .rob{animation:pp .3s 1.8s both;display:flex;align-items:center;justify-content:center;font-weight:800;margin-top:4px}.rob img{width:2.4em;height:2.4em;object-fit:contain;margin:-.5em .3em -.3em 0}
+.qr.noqr svg{display:none}.qr.noqr img{display:block;width:100%;height:auto;object-fit:contain}
