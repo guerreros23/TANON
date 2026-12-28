@@ -3,6 +3,7 @@ import { G, TERR } from './engine.js';
 export const PCOL = [
   { n: 'Carmesí', c: '#ec2f3b', d: '#8f1420', j: '#e52a39' }, { n: 'Azul', c: '#3a78ff', d: '#173c8f', j: '#3563ee' }, { n: 'Marfil', c: '#fdf6e4', d: '#a08a5c', j: '#f3ecd6', k: '#c98f3f' },
   { n: 'Naranja', c: '#ff8c14', d: '#97470a', j: '#f07e35' }, { n: 'Turquesa', c: '#1fd6c2', d: '#0b6d66', j: '#13ccb9' }, { n: 'Rosa', c: '#ff66b5', d: '#96286a', j: '#ec4f9f' },
+  { n: 'Verde', c: '#a4e635', d: '#4a7408', j: '#93dc22' }, { n: 'Violeta', c: '#a873ff', d: '#4b1f9c', j: '#8d4df2' },
 ];
 /* ---------- imágenes ---------- */
 const url = {};
@@ -28,6 +29,7 @@ const I = {
   fuego: '<path d="M12.500 1.500c.6 4 5.500 6 5.500 12a6 6 0 0 1-12 .5c0-2.600 1.300-4.300 2.600-5.700.2 1.900.9 2.900 1.900 3.300C10 8 10 4.500 12.500 1.500z" fill="currentColor"/>',
   mar: '<path d="M1.500 9.500c2.300-3 4.800-3 7 0s4.700 3 7 0 4.700-3 7 0v4c-2.300-3-4.700-3-7 0s-4.700 3-7 0-4.700-3-7 0zM1.500 16c2.300-2 4.800-2 7 0s4.700 2 7 0 4.700-2 7 0v3c-2.300-2-4.700-2-7 0s-4.700 2-7 0-4.700-2-7 0z" fill="currentColor"/>',
   luna: '<path d="M20.500 14.800A9 9 0 1 1 9.600 3.200a7.300 7.300 0 0 0 10.900 11.600z" fill="currentColor"/>',
+  bosque: '<path d="M12 1.200l5.200 7h-2.700l4.500 6h-3l4 5.300h-6.400V23h-3.200v-3.500H4l4-5.300H5l4.500-6H6.800z" fill="currentColor"/>',
   salir: '<path d="M10 4H4v16h6M9 12h11M16 7l5 5-5 5" stroke="currentColor" stroke-width="2.400" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
 };
 

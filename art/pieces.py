@@ -1,5 +1,5 @@
 from tiles import *
-RF=['#e01f2d','#1f5cf0','#fff6df','#ff7a05','#08bfab','#f2489f']; RD=['#8d0f1c','#123a9e','#c9b88f','#a84a05','#047265','#9c1f66']
+RF=['#e01f2d','#1f5cf0','#fff6df','#ff7a05','#08bfab','#f2489f','#86cf08','#8b3cf2']; RD=['#8d0f1c','#123a9e','#c9b88f','#a84a05','#047265','#9c1f66','#447004','#45178f']
 def rm(c): return mat(RF[c],.55,noise_amt=.10,scale=22)
 def grupo(): p=bpy.data.objects.new('g',None); bpy.context.collection.objects.link(p); return p,set(bpy.data.objects)
 def cierra(p,b,x=0,y=0,z=0,s=1,tilt=0,rot=0):

@@ -102,8 +102,8 @@ if __name__=='__main__':
     for n,f,ww,cz in L:
         if w(n): ic(n,f,ww,cz)
     if w('tropa'): ic('tropa',lambda:soldier(0,s=1),.54,.23)
-    if 'soldados' in A:
-        for c in range(6): ic(f'sold{c}',lambda c=c:soldier(c),.5,.225,190)
+    for c in range(8):
+        if 'soldados' in A or f'sold{c}' in A: ic(f'sold{c}',lambda c=c:soldier(c),.5,.225,190)
     if w('aldea'): ic('aldea',lambda:village(0,s=1.1),.76,.2)
     if w('fort'): ic('fortaleza',lambda:castle(1),1.02,.42)
     if w('camino'): ic('camino',lambda:caminoi(),.86,.06)

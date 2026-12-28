@@ -1,6 +1,6 @@
 # TANON
 
-Juego de mesa de estrategia medieval fantástica, de 2 a 6 jugadores. La tele enseña la isla y cada móvil es la mano secreta de su jugador.
+Juego de mesa de estrategia medieval fantástica, de 2 a 8 jugadores. La tele enseña la isla y cada móvil es la mano secreta de su jugador.
 
 ## Jugar
 

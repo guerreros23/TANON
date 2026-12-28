@@ -1,6 +1,6 @@
 import * as E from '../src/engine.js'; import { botAct } from '../src/bot.js';
 const N=+process.argv[2]||60;
-for (const [n,target,size] of (process.argv[3]?JSON.parse(process.argv[3]):[[2,15],[3,15],[4,15],[5,15],[6,10],[6,15],[6,20]])) {
+for (const [n,target,size] of (process.argv[3]?JSON.parse(process.argv[3]):[[2,15],[3,15],[4,15],[5,15],[6,10],[6,15],[6,20],[7,15],[8,15]])) {
   let gw=0,ga=0,shots=0,hits=0,fulls=0,guns=0,ports=0,disc=0,nt=0; let rounds=[],fail=0,att=0,conq=0,hunt=0,awin=0,mis=0,deals=0,first=0,src={},mk={},stuck=0; const t0=Date.now();
   let hotbad=0;
   for (let k=0;k<N;k++) {

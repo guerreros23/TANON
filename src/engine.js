@@ -1,5 +1,5 @@
 // Motor de reglas de TANON. Sin pantalla ni red: solo estado + acciones.
-export const VER = 6; // súbelo si cambian las reglas o los recursos: tele y móviles tienen que llevar la misma
+export const VER = 7; // súbelo si cambian las reglas o los recursos: tele y móviles tienen que llevar la misma
 export const RES = ['madera', 'piedra', 'trigo', 'oveja', 'mana'];
 export const RNAME = { madera: 'Madera', piedra: 'Piedra', trigo: 'Trigo', oveja: 'Ovejas', mana: 'Maná' };
 export const cuanto = (n, r) => (r === 'oveja' ? n + (n === 1 ? ' oveja' : ' ovejas') : n + ' de ' + RNAME[r].toLowerCase());
@@ -75,13 +75,15 @@ export const HAND_LIMIT = 8;       // con más, al salir un 7 se descarta la mit
 export const PORT_MAX = 2;         // cambios en puertos por turno
 export const TARGETS = [10, 15, 20]; // puntos para ganar: corta, normal y larga
 export const DRAGON_HP = 7;
-// Equipos: el color decide con quién vas. Colores cálidos contra fríos; con tres equipos, el rosa y el marfil van aparte
-export const TEAMS = { 2: [[0, 3, 5], [1, 4, 2]], 3: [[0, 3], [1, 4], [5, 2]] };
-export const TEAM_NAME = ['Fuego', 'Mar', 'Luna'];
+export const MAX_J = 8;           // jugadores como mucho, y colores que hay
+// Equipos: el color decide con quién vas. Colores cálidos contra fríos; por parejas, el rosa va con el marfil y el verde con el violeta
+export const TEAMS = { 2: [[0, 3, 5, 7], [1, 4, 2, 6]], 3: [[0, 3], [1, 4], [5, 2]], 4: [[0, 3], [1, 4], [5, 2], [6, 7]] };
+export const TEAM_NAME = ['Fuego', 'Mar', 'Luna', 'Bosque'];
+export const TEAM_N = { 2: [4, 6, 8], 3: [6], 4: [8] }; // con cuánta gente salen iguales
 export const teamOf = (color, n) => (TEAMS[n] ? TEAMS[n].findIndex(l => l.indexOf(color) >= 0) : -1);
-export const TEAM_TARGETS = { 2: [18, 26, 34], 3: [24, 36, 48] }; // puntos entre todos, según cuántos sois por equipo
+export const TEAM_TARGETS = { 2: [18, 26, 34], 3: [24, 36, 48], 4: [30, 46, 62] }; // puntos entre todos, según cuántos sois por equipo
 // ¿Salen equipos iguales con estos colores? Devuelve cuántos hay en cada uno, o null si no cuadra
-export function teamSize(colors, n) { if (!TEAMS[n]) return null; const c = TEAMS[n].map((_, t) => colors.filter(x => teamOf(x, n) === t).length); return c[0] > 0 && c.every(x => x === c[0]) && colors.length > n ? c[0] : null; }
+export function teamSize(colors, n) { if (!TEAMS[n]) return null; const c = TEAMS[n].map((_, t) => colors.filter(x => teamOf(x, n) === t).length); return c[0] > 0 && c.every(x => x === c[0]) && c[0] * n === colors.length && colors.length > n ? c[0] : null; }
 export const targetsFor = (n, per) => (n ? TEAM_TARGETS[per] || TEAM_TARGETS[2] : TARGETS);
 export const LIMITS = { camino: 26, aldea: 8, fortaleza: 6 };
 // Radio de la isla según jugadores: 2 = 19 casillas, 3 = 37, 4 = 61

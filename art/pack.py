@@ -19,7 +19,7 @@ for f in sorted(glob.glob(O+'*.png')):
     elif n=='hero_h': save(m.convert('RGB'),n,78)
     elif n.startswith(('c_','e_')): save(m.convert('RGB'),n,80)
 # piezas del mapa, con su contorno
-for i in range(6): save(borde(f'aldea{i}',5,3),f'aldea{i}',86); save(borde(f'fort{i}',5,3),f'fort{i}',86); save(borde(f'sold{i}',4.2,2.4),f'sold{i}',86)
+for i in range(8): save(borde(f'aldea{i}',5,3),f'aldea{i}',86); save(borde(f'fort{i}',5,3),f'fort{i}',86); save(borde(f'sold{i}',4.2,2.4),f'sold{i}',86)
 for k in ('muralla','mercado','torre','cuartel','templo','canon'): save(borde('e_'+k,4.4,2.6),'e_'+k,86)
 for i in range(7): save(borde(f'a_can{i}',4,2.4),f'a_can{i}',84)
 save(borde('ficha',3.2,0),'ficha',86); save(borde('a_bala',5,3,sombra=False),'a_bala',88)
