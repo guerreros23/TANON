@@ -1,5 +1,5 @@
 // Motor de reglas de TANON. Sin pantalla ni red: solo estado + acciones.
-export const VER = 2; // súbelo si cambian las reglas o los recursos: tele y móviles tienen que llevar la misma
+export const VER = 3; // súbelo si cambian las reglas o los recursos: tele y móviles tienen que llevar la misma
 export const RES = ['madera', 'piedra', 'trigo', 'oveja', 'mana'];
 export const RNAME = { madera: 'Madera', piedra: 'Piedra', trigo: 'Trigo', oveja: 'Ovejas', mana: 'Maná' };
 export const cuanto = (n, r) => (r === 'oveja' ? n + (n === 1 ? ' oveja' : ' ovejas') : n + ' de ' + RNAME[r].toLowerCase());
@@ -7,7 +7,7 @@ export const TERR = { bosque: 'madera', cantera: 'piedra', campo: 'trigo', prado
 export const TNAME = { bosque: 'Bosque', cantera: 'Cantera', campo: 'Campos', prado: 'Prado', circulo: 'Círculo arcano', guarida: 'Guarida' };
 export const COST = {
   camino: { madera: 1, piedra: 1 },
-  aldea: { madera: 1, piedra: 1, trigo: 2 },
+  aldea: { madera: 1, piedra: 1, trigo: 1, oveja: 1 },
   fortaleza: { trigo: 1, piedra: 2, oveja: 2 },
   tropa: { trigo: 1, oveja: 1 },
   carta: { madera: 1, trigo: 1, mana: 1 },

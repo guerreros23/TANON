@@ -331,7 +331,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
   var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
 
   // src/engine.js
-  var VER = 2;
+  var VER = 3;
   var RES = ["madera", "piedra", "trigo", "oveja", "mana"];
   var RNAME = { madera: "Madera", piedra: "Piedra", trigo: "Trigo", oveja: "Ovejas", mana: "Maná" };
   var cuanto = (n, r) => r === "oveja" ? n + (n === 1 ? " oveja" : " ovejas") : n + " de " + RNAME[r].toLowerCase();
@@ -339,7 +339,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
   var TNAME = { bosque: "Bosque", cantera: "Cantera", campo: "Campos", prado: "Prado", circulo: "Círculo arcano", guarida: "Guarida" };
   var COST = {
     camino: { madera: 1, piedra: 1 },
-    aldea: { madera: 1, piedra: 1, trigo: 2 },
+    aldea: { madera: 1, piedra: 1, trigo: 1, oveja: 1 },
     fortaleza: { trigo: 1, piedra: 2, oveja: 2 },
     tropa: { trigo: 1, oveja: 1 },
     carta: { madera: 1, trigo: 1, mana: 1 },
