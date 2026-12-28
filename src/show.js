@@ -109,7 +109,7 @@ export function makeShow(X) { // X: unit, speed, cam, anchor, name, col, pop, ca
   const form = (c, d, n, back) => Array.from({ length: n }, (_, i) => { const row = Math.floor(i / 3), k = i % 3 - (Math.min(3, n - row * 3) - 1) / 2; return { x: c.x - d.x * (back + row * .38) - d.y * k * .44, y: c.y - d.y * (back + row * .38) + d.x * k * .44 }; });
 
   async function march(f, B, m, enemy) { // devuelve los soldados colocados frente al objetivo
-    const c = X.colN(f.p), Q = vpos(V, f.from), d = dirOf(Q, B), n = Math.min(6, f.n || 1), goal = form(B, d, n, enemy === 'dragon' ? 1.15 : .8), ini = form(Q, d, n, .05);
+    const c = X.colN(V.B[f.from].o), Q = vpos(V, f.from), d = dirOf(Q, B), n = Math.min(6, f.n || 1), goal = form(B, d, n, enemy === 'dragon' ? 1.15 : .8), ini = form(Q, d, n, .05);
     const at_ = ini.map((p, i) => actor('i_sold' + c, p, .72, { flip: d.x < -.15 })), df = m ? form({ x: B.x - d.x * .2, y: B.y - d.y * .2 }, { x: -d.x, y: -d.y }, Math.min(5, m), -.12).map(p => actor('i_sold' + X.colN(f.def), p, .72, { flip: d.x > .15 })) : [];
     snd('marcha'); const ms = 700 + d.l * 330; await all(at_.map((a, i) => a.to(goal[i], ms, { delay: i * 70 }))); return { at: at_, df, d };
   }

@@ -868,7 +868,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
   var guns = (s, p) => mine(s, p).filter((v) => s.B[v].e === "canon");
   var gunNeed = (s, v) => GUN_HIT + (s.B[v].e === "muralla" ? GUN_WALL : 0);
   var canHunt = (s, from) => s.B[from] && s.B[from].tr > 0 && s.hexes[s.dragon].t !== "guarida" && G(s).hexes[s.dragon].v.indexOf(from) >= 0;
-  var attackers = (s, p) => mine(s, p).filter((v) => s.B[v].tr > 0 && (targets(s, v).length || canHunt(s, v)));
+  var attackers = (s, p) => Object.keys(s.B).map(Number).filter((v) => ally(s, s.B[v].o, p) && s.B[v].tr > 0 && (targets(s, v).length || canHunt(s, v)));
   function burnable(s, p) {
     const g = G(s);
     return Object.keys(s.E).map(Number).filter((e) => {
@@ -1362,8 +1362,9 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       case "hunt": {
         if (s.attacked) err("Solo un ataque por turno.");
         const A = s.B[a.from], n = a.n | 0;
-        if (!A || A.o !== p || n < 1 || n > A.tr) err("Elige cuántas tropas mandas.");
-        const hunt = a.t === "hunt";
+        if (!A || !ally(s, A.o, p)) err("Solo puedes atacar desde un asentamiento " + (s.team ? "de tu equipo." : "tuyo."));
+        if (n < 1 || n > A.tr) err("Elige cuántas tropas mandas.");
+        const hunt = a.t === "hunt", suyas = A.o === p ? "" : "las tropas de " + name(s, A.o), con = suyas && " con " + suyas, ya2 = suyas && " y a " + suyas;
         if (hunt) {
           if (!canHunt(s, a.from)) err("El dragón no está a tu alcance.");
         } else if (targets(s, a.from).indexOf(a.to) < 0) err(peace(s) || "Ese objetivo no está a tu alcance.");
@@ -1377,11 +1378,11 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
             P3.hand.mana += 2;
             A.tr -= 1;
             s.dragon = s.hexes.findIndex((h) => h.t === "guarida");
-            say(s, P3.name + " vence al dragón: +1 punto y 2 de maná.", p);
+            say(s, P3.name + " vence al dragón" + con + ": +1 punto y 2 de maná.", p);
           } else {
             const l = Math.ceil(n / 2);
             A.tr -= l;
-            say(s, "El dragón rechaza a " + P3.name + " (pierde " + l + ").", p);
+            say(s, "El dragón rechaza a " + P3.name + ya2 + (suyas ? " (caen " : " (pierde ") + l + ").", p);
           }
           fx(s, "combat", { p, n, hunt: true, hex: from, a: A1, da: d1, d: DRAGON_HP, dd: 0, win: win2, from: a.from });
           return done(s);
@@ -1408,7 +1409,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
             st(s, p, "baja", had);
             st(s, def, "baja");
           }
-          say(s, P3.name + " vence a " + D.name + " (" + (A1 + d1) + " contra " + (D1 + d2) + ")" + tail + ".", p);
+          say(s, P3.name + " vence a " + D.name + con + " (" + (A1 + d1) + " contra " + (D1 + d2) + ")" + tail + ".", p);
           const opts2 = ["saquear"];
           if (B.lv === 1 && !B.cap && left2 >= 1 && A1 + d1 - D1 - d2 >= 3) opts2.unshift("conquistar");
           if (B.e) opts2.push("arrasar");
@@ -1423,7 +1424,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
             B.tr--;
             st(s, p, "baja");
           }
-          say(s, D.name + " rechaza a " + P3.name + " (" + (D1 + d2) + " contra " + (A1 + d1) + ")" + tail + ".", def);
+          say(s, D.name + " rechaza a " + P3.name + ya2 + " (" + (D1 + d2) + " contra " + (A1 + d1) + ")" + tail + ".", def);
         }
         return done(s);
       }
@@ -3044,7 +3045,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       case "misi":
         return pic("c_reliquia", "ban") + "<h3>Dos misiones secretas</h3><p>Solo las ves tú, tocando tus puntos arriba. En cuanto cumples una, se enseña a todos y suma " + MISSION_PTS + " puntos. No se pierde aunque luego dejes de cumplirla.</p>" + Object.keys(MISSIONS).map((m) => line("rollo", MISSIONS[m].n, MISSIONS[m].d)).join("");
       case "equi":
-        return pic("e_levas", "ban") + '<h3>Jugar por equipos</h3><p>Quien manda en la mesa elige <strong>2 equipos</strong> (2 contra 2 o 3 contra 3) o <strong>3 parejas</strong>. Tu color decide tu equipo, y los equipos tienen que ser iguales.</p><div class="eq3">' + ["fuego", "mar", "luna"].map((k2, i) => '<div class="t' + i + '">' + icon(k2) + TEAM_NAME[i] + "</div>").join("") + "</div><h3>Ganáis juntos</h3><p>Se suman los puntos de todo el equipo. En partida normal hacen falta <strong>" + TEAM_TARGETS[2][1] + "</strong> si sois parejas y <strong>" + TEAM_TARGETS[3][1] + "</strong> si sois tríos. Los turnos se alternan entre equipos.</p><h3>Qué cambia con tu equipo</h3>" + line("muralla", "No os podéis atacar", "Ni con tropas, ni con el cañón, ni con cartas. El dragón tampoco le roba.") + line("trato", "Os pasáis recursos", "Los que queráis y sin dar nada a cambio, en cualquier turno de tu equipo. Entra en Cambiar y elige Tu equipo.") + line("camino", "Compartís caminos", "Puedes construir desde los caminos y asentamientos de tu equipo.") + line("tropa", "Os mandáis refuerzos", "Si mueves una tropa a un asentamiento suyo, pasa a ser suya.") + line("carta", "Sin secretos", "Ves sus recursos, sus cartas y sus misiones tocando su nombre.") + "<p>Todo lo demás es de cada uno: tus recursos, tus tropas, tus misiones y los títulos.</p>";
+        return pic("e_levas", "ban") + '<h3>Jugar por equipos</h3><p>Quien manda en la mesa elige <strong>2 equipos</strong> (2 contra 2 o 3 contra 3) o <strong>3 parejas</strong>. Tu color decide tu equipo, y los equipos tienen que ser iguales.</p><div class="eq3">' + ["fuego", "mar", "luna"].map((k2, i) => '<div class="t' + i + '">' + icon(k2) + TEAM_NAME[i] + "</div>").join("") + "</div><h3>Ganáis juntos</h3><p>Se suman los puntos de todo el equipo. En partida normal hacen falta <strong>" + TEAM_TARGETS[2][1] + "</strong> si sois parejas y <strong>" + TEAM_TARGETS[3][1] + "</strong> si sois tríos. Los turnos se alternan entre equipos.</p><h3>Qué cambia con tu equipo</h3>" + line("muralla", "No os podéis atacar", "Ni con tropas, ni con el cañón, ni con cartas. El dragón tampoco le roba.") + line("trato", "Os pasáis recursos", "Los que queráis y sin dar nada a cambio, en cualquier turno de tu equipo. Entra en Cambiar y elige Tu equipo.") + line("camino", "Compartís caminos", "Puedes construir desde los caminos y asentamientos de tu equipo.") + line("tropa", "Os mandáis refuerzos", "Si mueves una tropa a un asentamiento suyo, pasa a ser suya.") + line("espadas", "Atacáis desde la base del otro", "En tu turno puedes atacar, o cazar al dragón, con las tropas de un asentamiento suyo. Sigue siendo un ataque por turno, y lo que ganes es para ti.") + line("carta", "Sin secretos", "Ves sus recursos, sus cartas y sus misiones tocando su nombre.") + "<p>Todo lo demás es de cada uno: tus recursos, tu cañón, tus misiones y los títulos.</p>";
     }
     return "";
   }
@@ -3409,7 +3410,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       return { x: c.x - d.x * (back + row2 * 0.38) - d.y * k * 0.44, y: c.y - d.y * (back + row2 * 0.38) + d.x * k * 0.44 };
     });
     async function march(f2, B, m, enemy) {
-      const c = X.colN(f2.p), Q = vpos(V2, f2.from), d = dirOf(Q, B), n = Math.min(6, f2.n || 1), goal = form(B, d, n, enemy === "dragon" ? 1.15 : 0.8), ini = form(Q, d, n, 0.05);
+      const c = X.colN(V2.B[f2.from].o), Q = vpos(V2, f2.from), d = dirOf(Q, B), n = Math.min(6, f2.n || 1), goal = form(B, d, n, enemy === "dragon" ? 1.15 : 0.8), ini = form(Q, d, n, 0.05);
       const at_ = ini.map((p, i) => actor("i_sold" + c, p, 0.72, { flip: d.x < -0.15 })), df = m ? form({ x: B.x - d.x * 0.2, y: B.y - d.y * 0.2 }, { x: -d.x, y: -d.y }, Math.min(5, m), -0.12).map((p) => actor("i_sold" + X.colN(f2.def), p, 0.72, { flip: d.x > 0.15 })) : [];
       play("marcha");
       const ms = 700 + d.l * 330;
@@ -4039,6 +4040,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
 
   // src/bot.js
   var REGALO = 2;
+  var PRESTA = 0.12;
   var pips = (n) => n ? 6 - Math.abs(7 - n) : 0;
   var R = Math.random;
   var best = (arr, f2) => {
@@ -4227,18 +4229,18 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     }
     if (!s.attacked) {
       let b2 = null, bv2 = 0.58;
-      mine(s, p).forEach((f2) => {
-        const n = s.B[f2].tr;
-        if (!n) return;
+      attackers(s, p).forEach((f2) => {
+        const n = s.B[f2].tr, o = s.B[f2].o, k = o === p ? 0 : PRESTA;
+        if (k && !s.players[o].bot) return;
         targets(s, f2).forEach((v) => {
-          const w = winChance(power(s, f2, n), defence(s, v)) + (points(s, s.B[v].o).total >= s.target - 3 ? 0.15 : 0) + (s.B[v].lv === 1 && !s.B[v].cap ? 0.06 : 0);
+          const w = winChance(power(s, f2, n), defence(s, v)) + (points(s, s.B[v].o).total >= s.target - 3 ? 0.15 : 0) + (s.B[v].lv === 1 && !s.B[v].cap ? 0.06 : 0) - k;
           if (w > bv2) {
             bv2 = w;
             b2 = { t: "attack", from: f2, to: v, n };
           }
         });
         if (canHunt(s, f2)) {
-          const w = Math.min(1, Math.max(0, (6 - (DRAGON_HP - power(s, f2, n)) + 1) / 6));
+          const w = Math.min(1, Math.max(0, (6 - (DRAGON_HP - power(s, f2, n)) + 1) / 6)) - k;
           if (w > bv2 - 0.05) {
             bv2 = w + 0.1;
             b2 = { t: "hunt", from: f2, n };
@@ -7626,13 +7628,13 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
         return head("Construir") + look() + it("camino", "Camino", "Te acerca a sitios nuevos.") + it("aldea", "Aldea", "1 punto. Trae 1 tropa. A 2 tramos de otras.") + it("fortaleza", "Fortaleza", "Mejora una aldea: 2 puntos y produce el doble.") + '<h3 style="margin:14px 0 8px">Edificios especiales</h3><p class="dim">Uno por asentamiento.</p>' + Object.keys(EDIF).map((k) => it(k, EDIF[k].n, EDIF[k].d)).join("");
       }
       case "army": {
-        const at = attackers(v, m), why = v.attacked ? "Ya has atacado este turno." : peace(v) && !at.length ? peace(v) : at.length ? "Alcance: " + REACH + " tramos. Uno por turno." : "No tienes rivales al alcance de tus tropas.";
+        const at = attackers(v, m), why = v.attacked ? "Ya has atacado este turno." : peace(v) && !at.length ? peace(v) : at.length ? "Alcance: " + REACH + " tramos. Uno por turno." + (at.some((x) => v.B[x].o !== m) ? " También desde la base de un compañero." : "") : "No tienes rivales al alcance de tus tropas.";
         const mv = mine(v, m).filter((x) => v.B[x].tr > 0);
         return head("Tropas") + look() + "<p>Tienes <strong>" + troops(v, m) + "</strong> tropas.</p>" + row("b:tropa", "tropa", "Reclutar", "Añade 1 tropa a un asentamiento tuyo.", cost2(COST.tropa), !canPay(p.hand, COST.tropa) || !spots("tropa").length, !canAct()) + row("atk", "espadas", "Atacar", why, "", v.attacked || !at.length, !canAct()) + row("gun", "canon", "Disparar el cañón", gunWhy() || "Hasta " + GUN_REACH + " tramos. Uno por turno, aparte del ataque.", guns(v, m).length ? cost2({ piedra: 1 }) : "", !!gunWhy(), !canAct()) + row("mv", "trato", "Mover", v.team ? "Lleva tropas a otro asentamiento, tuyo o de tu equipo. Gratis." : "Lleva tropas entre tus asentamientos. Gratis.", "", !mv.some((x) => legalMove(v, m, x).length), !canAct()) + '<button class="lnk" data-a="help:ataq">Reglas para atacar</button>';
       }
       case "fight": {
-        const f2 = v.B[s.from], n = s.n, a = power(v, s.from, n), d = s.hunt ? DRAGON_HP : defence(v, s.to), w = s.hunt ? Math.max(0, Math.min(1, (7 - (DRAGON_HP - a)) / 6)) : winChance(a, d), pc = Math.round(w * 100), D = s.hunt ? null : v.B[s.to];
-        return head(s.hunt ? "Cazar al dragón" : "Atacar a " + nm(D.o)) + '<div class="vs big"><div>' + pic("i_sold" + p.color, "sol") + "Tú<b>" + a + "</b>+ dado</div><span>contra</span><div>" + pic(s.hunt ? "dragon" : (D.lv === 2 ? "fort" : "aldea") + v.players[D.o].color, "sol") + (s.hunt ? "Dragón" : D.lv === 2 ? "Fortaleza" : D.cap ? "Capital" : "Aldea") + "<b>" + d + "</b>" + (s.hunt ? "o menos pierde" : "+ dado") + '</div></div><div class="bar"><i style="width:' + pc + '%"></i></div><p style="text-align:center;font-weight:800">' + pc + ' % de ganar</p><div class="num"><button class="btn" data-a="fn:-1" aria-label="Menos" ' + (n < 2 ? "disabled" : "") + ">−</button><span>" + n + (n === 1 ? " tropa" : " tropas") + " de " + f2.tr + '</span><button class="btn" data-a="fn:1" aria-label="Más" ' + (n >= f2.tr ? "disabled" : "") + '>+</button></div><p class="dim">' + (s.hunt ? "Si ganas: +1 punto y 2 de maná. Si pierdes: mueren la mitad." : D.cap ? "La capital se saquea, pero no se conquista." : D.lv === 2 ? "Una fortaleza se saquea, pero no se conquista." : "Si ganas por 3 o más y te quedan tropas, te quedas la aldea.") + (s.hunt ? "" : " Quien pierda entrega 1 recurso.") + '</p><button class="btn war wide" data-a="fight">Atacar</button>';
+        const f2 = v.B[s.from], n = s.n, a = power(v, s.from, n), d = s.hunt ? DRAGON_HP : defence(v, s.to), w = s.hunt ? Math.max(0, Math.min(1, (7 - (DRAGON_HP - a)) / 6)) : winChance(a, d), pc = Math.round(w * 100), D = s.hunt ? null : v.B[s.to], suyas = f2.o !== m;
+        return head(s.hunt ? "Cazar al dragón" : "Atacar a " + nm(D.o)) + '<div class="vs big"><div>' + pic("i_sold" + v.players[f2.o].color, "sol") + (suyas ? "Tropas de " + nm(f2.o) : "Tú") + "<b>" + a + "</b>+ dado</div><span>contra</span><div>" + pic(s.hunt ? "dragon" : (D.lv === 2 ? "fort" : "aldea") + v.players[D.o].color, "sol") + (s.hunt ? "Dragón" : D.lv === 2 ? "Fortaleza" : D.cap ? "Capital" : "Aldea") + "<b>" + d + "</b>" + (s.hunt ? "o menos pierde" : "+ dado") + '</div></div><div class="bar"><i style="width:' + pc + '%"></i></div><p style="text-align:center;font-weight:800">' + pc + ' % de ganar</p><div class="num"><button class="btn" data-a="fn:-1" aria-label="Menos" ' + (n < 2 ? "disabled" : "") + ">−</button><span>" + n + (n === 1 ? " tropa" : " tropas") + " de " + f2.tr + '</span><button class="btn" data-a="fn:1" aria-label="Más" ' + (n >= f2.tr ? "disabled" : "") + '>+</button></div><p class="dim">' + (s.hunt ? "Si ganas: +1 punto y 2 de maná. Si pierdes: mueren la mitad." : D.cap ? "La capital se saquea, pero no se conquista." : D.lv === 2 ? "Una fortaleza se saquea, pero no se conquista." : "Si ganas por 3 o más y te quedan tropas, te quedas la aldea.") + (s.hunt ? "" : " Quien pierda entrega 1 recurso.") + (suyas ? " Las tropas son de " + nm(f2.o) + ", pero atacas tú: lo que ganes es para ti." : "") + '</p><button class="btn war wide" data-a="fight">Atacar</button>';
       }
       case "aim": {
         const D = v.B[s.to], need = gunNeed(v, s.to), pc = Math.round((7 - need) / 6 * 100), wall = need > GUN_HIT, li = (a, b3, t) => "<li><span>" + die(a) + (b3 > a ? "<i>a</i>" + die(b3) : "") + "</span>" + t + "</li>", rob = v.players[D.o].nHand > 0;
@@ -7681,7 +7683,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
         return head("¡Victoria!", 1) + "<p>¿Qué haces con " + (D.lv === 2 ? "la fortaleza" : "la aldea") + " de " + nm(D.o) + "?</p>" + L2.opts.map((k) => row("loot:" + k, { conquistar: "aldea", saquear: "trato", arrasar: "muralla" }[k], { conquistar: "Conquistarla", saquear: "Saquear", arrasar: "Arrasar" }[k], { conquistar: "Pasa a ser tuya. Pierde su edificio especial.", saquear: D.lv === 2 ? "Robas otros 2 recursos al azar." : "Robas otro recurso al azar.", arrasar: D.e ? "Destruyes: " + EDIF[D.e].n.toLowerCase() + "." : "" }[k])).join("");
       }
       case "set": {
-        const own = b2.o === m, amigo = !own && ally(v, b2.o, m), act2 = own && myTurn() && v.phase === "main", at = act2 && !v.attacked && b2.tr && (targets(v, s.v).length || canHunt(v, s.v));
+        const own = b2.o === m, amigo = !own && ally(v, b2.o, m), act2 = own && myTurn() && v.phase === "main", at = (act2 || amigo && canAct()) && !v.attacked && attackers(v, m).indexOf(s.v) >= 0;
         let h = head((b2.cap ? "Capital" : b2.lv === 2 ? "Fortaleza" : "Aldea") + (own ? "" : " de " + nm(b2.o)) + (amigo ? '<small class="eqn">Tu equipo</small>' : "")) + '<div class="who2">' + pic((b2.lv === 2 ? "fort" : "aldea") + v.players[b2.o].color) + (b2.e ? pic("e_" + b2.e) : "") + "</div><p>" + b2.tr + " de " + cap(b2) + " tropas. Defensa " + defence(v, s.v) + " + dado." + (b2.e ? "<br><strong>" + EDIF[b2.e].n + ":</strong> " + EDIF[b2.e].d : "") + "</p>";
         if (act2) {
           h += row("sa:tropa", "tropa", "Reclutar aquí", b2.tr < cap(b2) ? "+1 tropa" : "No caben más.", cost2(COST.tropa), !canPay(p.hand, COST.tropa) || b2.tr >= cap(b2));
@@ -7691,11 +7693,15 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
           if (!b2.e) h += Object.keys(EDIF).filter((k) => legalEdif(v, m, k).indexOf(s.v) >= 0).map((k) => row("sa:" + k, k, EDIF[k].n, EDIF[k].d, cost2(COST[k]), !canPay(p.hand, COST[k]))).join("");
         } else if (amigo) {
           const desde = mine(v, m).filter((f2) => v.B[f2].tr && legalMove(v, m, f2).indexOf(s.v) >= 0);
+          if (at) h += row("af:" + s.v, "espadas", "Atacar desde aquí", "Con las tropas de " + nm(b2.o) + ". Lo que ganes es para ti.");
           if (canAct()) h += row("ref:" + s.v, "tropa", "Mandar refuerzos", b2.tr < cap(b2) ? "Lleva aquí una tropa tuya. Pasa a ser suya." : "No caben más tropas.", "", !desde.length);
         } else if (myTurn() && v.phase === "main") {
-          const fr = v.attacked ? [] : mine(v, m).filter((f2) => targets(v, f2).indexOf(s.v) >= 0), gn = guns(v, m).filter((f2) => shootable(v, f2).indexOf(s.v) >= 0);
+          const fr = v.attacked ? [] : [m].concat(mates(v, m)).map((o) => mejorBase(v, o, s.v)).filter((f2) => f2 !== void 0), gn = guns(v, m).filter((f2) => shootable(v, f2).indexOf(s.v) >= 0);
           if (gn.length) h += row("gt:" + s.v, "canon", "Disparar con tu cañón", gunWhy(gn[0]) || Math.round((7 - gunNeed(v, s.v)) / 6 * 100) + " % de acertar.", cost2({ piedra: 1 }), !!gunWhy(gn[0]));
-          h += fr.length ? row("ao:" + s.v, "espadas", "Atacar", "Desde tu asentamiento con más tropas al alcance.") : '<p class="dim">' + (peace(v) || (v.players[b2.o].shield ? "Le protege un escudo arcano." : v.attacked ? "Tus tropas ya han atacado este turno." : "No tienes tropas al alcance.")) + "</p>";
+          h += fr.length ? fr.map((f2) => {
+            const o = v.B[f2].o;
+            return o === m ? row("ao:" + s.v, "espadas", "Atacar", "Desde tu asentamiento con más tropas al alcance.") : row("ao:" + s.v + ":" + o, "espadas", "Atacar desde la base de " + nm(o), "Con sus tropas: tiene " + v.B[f2].tr + " al alcance.");
+          }).join("") : '<p class="dim">' + (peace(v) || (v.players[b2.o].shield ? "Le protege un escudo arcano." : v.attacked ? "Tus tropas ya han atacado este turno." : "No tienes tropas al alcance.")) + "</p>";
         }
         return h;
       }
@@ -7862,6 +7868,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       }, 13e3);
     }
   }
+  var mejorBase = (v, o, to) => mine(v, o).filter((x) => targets(v, x).indexOf(to) >= 0).sort((a, b2) => power(v, b2, v.B[b2].tr) - power(v, a, v.B[a].tr))[0];
   var fight = (from, to, hunt) => {
     U.pick = null;
     U.sheet = { k: "fight", from, to, hunt, n: U.v.B[from].tr };
@@ -8057,8 +8064,8 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     af: (v) => {
       pickTarget(+v);
     },
-    ao: (v) => {
-      const f2 = mine(U.v, me()).filter((x) => targets(U.v, x).indexOf(+v) >= 0).sort((a, b2) => power(U.v, b2, U.v.B[b2].tr) - power(U.v, a, U.v.B[a].tr))[0];
+    ao: (v, o) => {
+      const f2 = mejorBase(U.v, o === void 0 ? me() : +o, +v);
       if (f2 !== void 0) fight(f2, +v);
     },
     fn: (d) => {

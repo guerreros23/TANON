@@ -275,7 +275,8 @@ export function shootable(s, from) {
 export const guns = (s, p) => mine(s, p).filter(v => s.B[v].e === 'canon');
 export const gunNeed = (s, v) => GUN_HIT + (s.B[v].e === 'muralla' ? GUN_WALL : 0); // lo que hay que sacar para acertar
 export const canHunt = (s, from) => s.B[from] && s.B[from].tr > 0 && s.hexes[s.dragon].t !== 'guarida' && G(s).hexes[s.dragon].v.indexOf(from) >= 0;
-export const attackers = (s, p) => mine(s, p).filter(v => s.B[v].tr > 0 && (targets(s, v).length || canHunt(s, v)));
+// En tu turno también puedes atacar o cazar con las tropas de un asentamiento de tu equipo
+export const attackers = (s, p) => Object.keys(s.B).map(Number).filter(v => ally(s, s.B[v].o, p) && s.B[v].tr > 0 && (targets(s, v).length || canHunt(s, v)));
 export function burnable(s, p) {
   const g = G(s);
   return Object.keys(s.E).map(Number).filter(e => {
@@ -533,16 +534,16 @@ export function act(s, p, a) {
     }
     case 'attack': case 'hunt': {
       if (s.attacked) err('Solo un ataque por turno.');
-      const A = s.B[a.from], n = a.n | 0; if (!A || A.o !== p || n < 1 || n > A.tr) err('Elige cuántas tropas mandas.');
-      const hunt = a.t === 'hunt';
+      const A = s.B[a.from], n = a.n | 0; if (!A || !ally(s, A.o, p)) err('Solo puedes atacar desde un asentamiento ' + (s.team ? 'de tu equipo.' : 'tuyo.')); if (n < 1 || n > A.tr) err('Elige cuántas tropas mandas.');
+      const hunt = a.t === 'hunt', suyas = A.o === p ? '' : 'las tropas de ' + name(s, A.o), con = suyas && ' con ' + suyas, ya = suyas && ' y a ' + suyas;
       if (hunt) { if (!canHunt(s, a.from)) err('El dragón no está a tu alcance.'); }
       else if (targets(s, a.from).indexOf(a.to) < 0) err(peace(s) || 'Ese objetivo no está a tu alcance.');
       s.attacked = true;
       const d1 = 1 + ri(s, 6), A1 = power(s, a.from, n);
       if (hunt) {
         const win = A1 + d1 >= DRAGON_HP; const from = s.dragon;
-        if (win) { P.scales++; P.hand.mana += 2; A.tr -= 1; s.dragon = s.hexes.findIndex(h => h.t === 'guarida'); say(s, P.name + ' vence al dragón: +1 punto y 2 de maná.', p); }
-        else { const l = Math.ceil(n / 2); A.tr -= l; say(s, 'El dragón rechaza a ' + P.name + ' (pierde ' + l + ').', p); }
+        if (win) { P.scales++; P.hand.mana += 2; A.tr -= 1; s.dragon = s.hexes.findIndex(h => h.t === 'guarida'); say(s, P.name + ' vence al dragón' + con + ': +1 punto y 2 de maná.', p); }
+        else { const l = Math.ceil(n / 2); A.tr -= l; say(s, 'El dragón rechaza a ' + P.name + ya + (suyas ? ' (caen ' : ' (pierde ') + l + ').', p); }
         fx(s, 'combat', { p, n, hunt: true, hex: from, a: A1, da: d1, d: DRAGON_HP, dd: 0, win, from: a.from });
         return done(s);
       }
@@ -553,14 +554,14 @@ export function act(s, p, a) {
       fx(s, 'combat', { p, def, n, m: had, a: A1, da: d1, d: D1, dd: d2, win, rob, from: a.from, v: a.to });
       if (win) {
         P.wins++; B.tr = 0; let left = n; if (had) { A.tr--; left--; st(s, p, 'baja', had); st(s, def, 'baja'); }
-        say(s, P.name + ' vence a ' + D.name + ' (' + (A1 + d1) + ' contra ' + (D1 + d2) + ')' + tail + '.', p);
+        say(s, P.name + ' vence a ' + D.name + con + ' (' + (A1 + d1) + ' contra ' + (D1 + d2) + ')' + tail + '.', p);
         const opts = ['saquear'];
         if (B.lv === 1 && !B.cap && left >= 1 && A1 + d1 - D1 - d2 >= 3) opts.unshift('conquistar');
         if (B.e) opts.push('arrasar');
         s.pend = { from: a.from, to: a.to, n: left, opts }; s.phase = 'loot';
       } else {
         D.wins++; const l = Math.ceil(n / 2); A.tr -= l; st(s, def, 'baja', l); if (B.tr > 1) { B.tr--; st(s, p, 'baja'); }
-        say(s, D.name + ' rechaza a ' + P.name + ' (' + (D1 + d2) + ' contra ' + (A1 + d1) + ')' + tail + '.', def);
+        say(s, D.name + ' rechaza a ' + P.name + ya + ' (' + (D1 + d2) + ' contra ' + (A1 + d1) + ')' + tail + '.', def);
       }
       return done(s);
     }

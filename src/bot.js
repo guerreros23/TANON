@@ -1,7 +1,7 @@
 // Rival automático: decide la siguiente acción, o null si le toca esperar.
-import { RES, TERR, COST, CARDS, EDIF, G, act, mine, total, canPay, rate, legalVillages, legalRoads, legalForts, legalEdif, legalTroop,
+import { RES, TERR, COST, CARDS, EDIF, G, act, attackers, mine, total, canPay, rate, legalVillages, legalRoads, legalForts, legalEdif, legalTroop,
   targets, canHunt, burnable, power, defence, winChance, points, dragonVictims, cap, troops, DRAGON_HP, reach, shootable, guns, gunNeed, handSize, GUN_REACH, GUN_FULL, GUN_HIT, ally, mates } from './engine.js';
-const REGALO = 2; // lo que un bot le pasa a su compañero cuando le sobra
+const REGALO = 2, PRESTA = .12; // lo que un bot le pasa a su compañero cuando le sobra, y lo clara que tiene que ver la victoria para usar las tropas de otro
 const pips = n => n ? 6 - Math.abs(7 - n) : 0;
 const R = Math.random;
 const best = (arr, f) => { let b = null, bv = -Infinity; arr.forEach(x => { const v = f(x) + R() * .3; if (v > bv) { bv = v; b = x; } }); return b; };
@@ -86,10 +86,10 @@ export function botAct(s, p) {
   // ataque
   if (!s.attacked) {
     let b = null, bv = .58;
-    mine(s, p).forEach(f => {
-      const n = s.B[f].tr; if (!n) return;
-      targets(s, f).forEach(v => { const w = winChance(power(s, f, n), defence(s, v)) + (points(s, s.B[v].o).total >= s.target - 3 ? .15 : 0) + (s.B[v].lv === 1 && !s.B[v].cap ? .06 : 0); if (w > bv) { bv = w; b = { t: 'attack', from: f, to: v, n }; } });
-      if (canHunt(s, f)) { const w = Math.min(1, Math.max(0, (6 - (DRAGON_HP - power(s, f, n)) + 1) / 6)); if (w > bv - .05) { bv = w + .1; b = { t: 'hunt', from: f, n }; } }
+    attackers(s, p).forEach(f => {
+      const n = s.B[f].tr, o = s.B[f].o, k = o === p ? 0 : PRESTA; if (k && !s.players[o].bot) return; // las tropas de una persona no se tocan
+      targets(s, f).forEach(v => { const w = winChance(power(s, f, n), defence(s, v)) + (points(s, s.B[v].o).total >= s.target - 3 ? .15 : 0) + (s.B[v].lv === 1 && !s.B[v].cap ? .06 : 0) - k; if (w > bv) { bv = w; b = { t: 'attack', from: f, to: v, n }; } });
+      if (canHunt(s, f)) { const w = Math.min(1, Math.max(0, (6 - (DRAGON_HP - power(s, f, n)) + 1) / 6)) - k; if (w > bv - .05) { bv = w + .1; b = { t: 'hunt', from: f, n }; } }
     });
     if (b) return b;
   }
