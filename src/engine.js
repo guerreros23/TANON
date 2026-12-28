@@ -1,5 +1,5 @@
 // Motor de reglas de TANON. Sin pantalla ni red: solo estado + acciones.
-export const VER = 4; // súbelo si cambian las reglas o los recursos: tele y móviles tienen que llevar la misma
+export const VER = 5; // súbelo si cambian las reglas o los recursos: tele y móviles tienen que llevar la misma
 export const RES = ['madera', 'piedra', 'trigo', 'oveja', 'mana'];
 export const RNAME = { madera: 'Madera', piedra: 'Piedra', trigo: 'Trigo', oveja: 'Ovejas', mana: 'Maná' };
 export const cuanto = (n, r) => (r === 'oveja' ? n + (n === 1 ? ' oveja' : ' ovejas') : n + ' de ' + RNAME[r].toLowerCase());
@@ -147,7 +147,7 @@ export function newGame(players, opt) {
   }));
   if (teamSize(s.players.map(p => p.color), opt.teams)) { s.nteam = opt.teams; s.team = s.players.map(p => teamOf(p.color, opt.teams)); }
   const g = geo(s.R), center = g.hexes.findIndex(h => h.q === 0 && h.r === 0);
-  const TT = { 2: [4, 4, 4, 3, 3], 3: [8, 7, 8, 7, 6], 4: [13, 12, 13, 11, 11] }[s.R], NN = { 2: [1, 2, 2, 2, 2, 2, 2, 2, 2, 1], 3: [2, 4, 4, 4, 4, 4, 4, 4, 4, 2], 4: [3, 7, 7, 7, 6, 6, 7, 7, 7, 3] }[s.R];
+  const TT = { 2: [4, 4, 4, 3, 3], 3: [8, 7, 8, 7, 6], 4: [13, 12, 13, 11, 11] }[s.R], NN = { 2: [1, 1, 2, 3, 2, 3, 3, 1, 1, 1], 3: [1, 3, 4, 5, 5, 5, 5, 4, 3, 1], 4: [1, 5, 7, 9, 8, 8, 9, 7, 5, 1] }[s.R];
   const land = shuffle(s, g.hexes.map((_, i) => i).filter(i => i !== center));
   // Terrenos: se cambian de sitio hasta que no quedan manchas grandes del mismo tipo
   const bagT = []; ['bosque', 'cantera', 'campo', 'prado', 'circulo'].forEach((t, k) => { for (let i = 0; i < TT[k]; i++) bagT.push(t); }); shuffle(s, bagT);
@@ -158,7 +158,7 @@ export function newGame(players, opt) {
     const sum = () => { const z = {}; [a, b].concat(g.hexes[a].n, g.hexes[b].n).forEach(x => { if (T[x]) z[x] = sq(x); }); return Object.keys(z).reduce((t, x) => t + z[x], 0); };
     const before = sum(), t = T[a]; T[a] = T[b]; T[b] = t; if (sum() > before) { T[b] = T[a]; T[a] = t; }
   }
-  // Números: los rojos (6 y 8) nunca se tocan, y dos iguales tampoco si se puede evitar
+  // Números: hay más fichas de las que salen a menudo (5, 6, 8 y 9) que de las raras. Los rojos (6 y 8) nunca se tocan, y dos iguales tampoco si se puede evitar
   const VAL = [2, 3, 4, 5, 6, 8, 9, 10, 11, 12], hot = x => x === 6 || x === 8, N = {};
   const bagN = []; VAL.forEach((x, k) => { for (let i = 0; i < NN[k]; i++) bagN.push(x); }); shuffle(s, bagN); land.forEach((h, k) => { N[h] = bagN[k]; });
   const cost = i => g.hexes[i].n.reduce((t, j) => t + (N[j] === undefined ? 0 : (hot(N[i]) && hot(N[j]) ? 20 : 0) + (N[i] === N[j] ? 3 : 0)), 0);
@@ -369,6 +369,14 @@ function nextTurn(s) {
   if (s.step === 0) newRound(s);
   s.cur = s.order[s.step]; startTurn(s);
 }
+// ¿Alguien cobra si sale este número?
+const cobra = (s, sum) => s.hexes.some((h, i) => h.n === sum && i !== s.dragon && TERR[h.t] && !(s.event && EVENTS[s.event].no === TERR[h.t]) && G(s).hexes[i].v.some(v => s.B[v]));
+// Los dados se repiten solos si el número no le da nada a nadie, y también si sale un 7 mientras dura la paz del principio. Una repetición nunca acaba en 7
+function tirar(s) {
+  let d, vale = false;
+  for (let k = 0; !vale && k < 200; k++) { d = [1 + ri(s, 6), 1 + ri(s, 6)]; const n = d[0] + d[1]; vale = n === 7 ? !k && s.round > TRUCE_ROUNDS : cobra(s, n); }
+  return d;
+}
 function produce(s, sum) {
   const g = G(s), gains = {}, ev = s.event ? EVENTS[s.event] : {}, hit = [];
   s.hexes.forEach((h, i) => {
@@ -433,7 +441,7 @@ export function act(s, p, a) {
     }
     case 'roll': {
       if (s.phase !== 'roll') err('Ya has tirado.');
-      const d = [1 + ri(s, 6), 1 + ri(s, 6)], sum = d[0] + d[1]; s.dice = d; fx(s, 'dice', { p, d });
+      const d = tirar(s), sum = d[0] + d[1]; s.dice = d; fx(s, 'dice', { p, d });
       if (sum === 7) {
         st(s, p, 'siete'); s.need = {}; s.players.forEach((q, i) => { const t = total(q.hand); if (t > HAND_LIMIT) s.need[i] = Math.floor(t / 2); });
         s.phase = Object.keys(s.need).length ? 'discard' : 'dragon';

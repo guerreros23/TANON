@@ -35,14 +35,19 @@ input[type=text]{width:100%;min-height:54px;border:13px solid transparent;border
 /* mando */
 .pad{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;position:relative}
 .top,.riv,.bot,.side{background:#2c1c14 var(--wood) 0 0/512px 256px}
-.top{display:flex;align-items:center;padding:6px 6px 6px 12px;box-shadow:0 2px 0 #8a5c25;position:relative;z-index:2}
-.top .me{font-weight:800;font-size:20px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center}.shd{width:22px;height:26px;margin-right:8px;flex:none;clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%);box-shadow:inset 0 0 0 2px rgba(0,0,0,.35)}
-.top button{min-width:44px;height:44px}.top .pt{display:flex;align-items:center;font-weight:800;font-size:16px;color:var(--dim);padding:0 9px 0 5px;background:rgba(10,5,3,.6);border-radius:22px;box-shadow:inset 0 1px 4px #000,0 0 0 1.5px #8a5c25;margin-right:6px}.top .pt b{font-size:24px;color:var(--gold)}.top .pt .i{width:32px;height:32px;margin-right:2px}
-.top .ev{width:92px;border-radius:7px;background-size:cover;background-position:center;box-shadow:0 0 0 2px #d9a03c;display:flex;align-items:flex-end;overflow:hidden}.ev span{width:100%;background:linear-gradient(rgba(20,8,4,0),rgba(20,8,4,.92) 45%);font-weight:800;font-size:13px;line-height:1.02;padding:9px 4px 3px}
-.riv{display:flex;overflow-x:auto;scrollbar-width:none;box-shadow:inset 0 6px 8px -6px #000;position:relative;z-index:1}.riv::-webkit-scrollbar{display:none}
-.riv button{flex:1 0 auto;min-width:104px;padding:7px 8px 6px 12px;text-align:left;line-height:1.1;position:relative;border-right:1px solid rgba(0,0,0,.5)}.riv button::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--c)}
-.riv button.cur{background:rgba(255,203,92,.24);box-shadow:inset 0 -4px 0 var(--gold)}.riv button.off{opacity:.45}
-.riv b{display:block;font-size:15.5px;white-space:nowrap}.riv span{font-size:15px;font-weight:800;white-space:nowrap;display:flex;align-items:center;margin-top:2px}.riv .i{width:21px;height:21px;margin:0 1px 0 6px}.riv .i:first-child{margin-left:-3px}.riv strong{color:var(--gold);font-size:16px}
+.top,.bot{background:linear-gradient(rgba(150,88,42,.42),rgba(96,52,26,.3)),#2c1c14 var(--wood) 0 0/512px 256px}
+.top{display:flex;align-items:center;padding:6px 4px 6px 8px;position:relative;z-index:2}
+.top .me{flex:1;display:flex;align-items:center;margin-right:6px}.top .me>span{flex:1}.top .me b,.top .me small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top .me b{font-weight:800;font-size:19px;line-height:1.1}.top .me small{font-weight:700;font-size:14.5px;line-height:1.15;color:#ecd9b8}
+.top .me img{width:44px;height:44px;padding:3px;object-fit:contain;flex:none;border-radius:50%;margin-right:8px;background:radial-gradient(circle at 50% 35%,#8a5a34,#2c160c);box-shadow:0 0 0 3px var(--c),0 2px 5px 2px rgba(0,0,0,.6)}
+.top button{min-width:44px;height:46px}.top .pt{display:flex;align-items:center;font-weight:800;font-size:16px;color:#ecd9b8;padding:0 10px 4px 6px;background:rgba(16,8,4,.72);border-radius:10px;box-shadow:inset 0 1px 4px #000,0 0 0 2px #d9a03c;margin-right:8px;position:relative;overflow:hidden}.top .pt b{font-size:27px;line-height:1;color:var(--gold)}.top .pt .i{width:32px;height:32px;margin-right:3px}
+.top .pt i{position:absolute;left:0;bottom:0;height:5px;background:linear-gradient(#ffe29a,#f0a92e);transition:width .5s}.top .pt::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:rgba(255,225,170,.2)}
+.top .ev{width:104px;border-radius:10px;background-size:cover;background-position:center 30%;box-shadow:0 0 0 2px #d9a03c;display:flex;align-items:flex-end;overflow:hidden}.ev span{width:100%;background:linear-gradient(rgba(20,8,4,0),rgba(20,8,4,.82) 40%,rgba(20,8,4,.94));font-weight:800;font-size:14px;line-height:1;padding:13px 4px 4px;text-shadow:0 1px 2px #000}
+.riv{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;grid-gap:5px;padding:5px;box-shadow:0 2px 0 #d9a03c,0 5px 9px rgba(0,0,0,.45);position:relative;z-index:1}
+.riv button{position:relative;border-radius:8px;overflow:hidden;background:rgba(255,225,170,.13);box-shadow:0 0 0 1.5px rgba(0,0,0,.65);line-height:1.1;display:flex;flex-direction:column}
+.riv button.cur{background:rgba(255,203,92,.36);box-shadow:0 0 0 3px var(--gold),0 0 12px 2px rgba(255,203,92,.6)}.riv button.off{opacity:.45}
+.riv b{display:block;width:100%;background:var(--c) linear-gradient(rgba(255,255,255,.22),rgba(255,255,255,0) 55%,rgba(0,0,0,.12));color:#20100a;font-size:16px;line-height:22px;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.riv button>span{flex:1;width:100%;display:flex;align-items:center;justify-content:space-around;padding:3px 3px}.riv span span,.riv strong{display:flex;align-items:center;font-size:18px;font-weight:800;white-space:nowrap}.riv strong{color:var(--gold)}.riv .i{width:23px;height:23px;margin-right:2px;object-fit:contain}.riv .ojo{color:#ffab97}
+.riv.muchos b{font-size:14.5px;padding:0 3px;letter-spacing:-.01em}.riv.muchos button>span{flex-wrap:wrap;padding:2px 1px 3px}.riv.muchos strong{width:100%;justify-content:center;font-size:19px;line-height:22px}.riv.muchos span span{font-size:16px}.riv.muchos span .i{width:19px;height:19px;margin-right:1px}.riv.muchos strong .i{width:22px;height:22px}
 /* mapa */
 .map{position:relative;overflow:hidden;background:#14607a;touch-action:none;contain:strict}
 .sea{position:absolute;left:-400px;top:-400px;right:-400px;bottom:-400px}.sea div{position:absolute;left:-380px;top:-380px;right:0;bottom:0;background:var(--sea) 0 0/380px 380px;animation:sea 46s linear infinite}@keyframes sea{to{transform:translate(380px,380px)}}
@@ -65,15 +70,22 @@ input[type=text]{width:100%;min-height:54px;border:13px solid transparent;border
 .ask{position:absolute;left:8px;right:8px;top:8px;border:13px solid transparent;border-image:var(--u-perga) 27 fill/13px stretch;color:var(--ink);font-weight:800;font-size:18px;display:flex;align-items:center;min-height:52px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.45));z-index:2}.ask span{flex:1;padding-left:4px}.ask button{width:44px;height:44px;margin:-10px -6px -10px 0}
 .tip{position:absolute;left:8px;right:62px;bottom:8px;background:var(--parch) center/300px;color:var(--ink);border-radius:10px;padding:10px 12px 6px 50px;font-weight:700;font-size:16px;line-height:1.25;box-shadow:0 0 0 2px #b98436,0 5px 14px rgba(0,0,0,.5);z-index:2;animation:pp .25s}.tip>.i,.it.par>.i3{background:radial-gradient(#7a4a24,#3a1a10);border-radius:50%;padding:5px;box-shadow:0 0 0 2px #d9a03c}.tip>.i{position:absolute;left:8px;top:10px;width:36px;height:36px}.it.par>.i3{width:46px;height:46px;margin:auto}.tip div{margin-top:2px}.tip button{min-height:40px;font-weight:800;color:#8c1522;margin-right:20px;text-decoration:underline}
 /* mano y acciones */
-.bot{padding:12px 8px calc(8px + env(safe-area-inset-bottom,0px));box-shadow:0 -2px 0 #8a5c25;position:relative;z-index:2}
-.hand{display:grid;grid-template-columns:repeat(5,1fr);grid-gap:6px;margin-bottom:9px}
-.hand div{position:relative;background:var(--parch) center/220px;border-radius:8px;box-shadow:0 0 0 2px #b98436,0 3px 5px rgba(0,0,0,.55);text-align:center;height:58px;transition:transform .2s}.hand .i{width:48px;height:48px;margin:2px 8px 0 0;vertical-align:top}
-.hand b{position:absolute;right:-3px;bottom:-4px;min-width:28px;height:28px;padding:0 5px;border-radius:14px;background:#3a1a10;color:#fff;font-size:18px;line-height:28px;box-shadow:0 0 0 2px var(--gold)}.hand div.z{filter:grayscale(.7) brightness(.62)}.hand div.z b{box-shadow:none}
-.hand em{position:absolute;top:-24px;left:0;right:0;color:#ffe07a;font-style:normal;font-weight:800;font-size:25px;text-shadow:0 2px 3px #000,0 0 3px #000;animation:up 2s forwards;z-index:3}@keyframes up{from{transform:translateY(14px)}70%{opacity:1}to{transform:translateY(-26px);opacity:0}}
-.acts{display:grid;grid-template-columns:repeat(4,1fr);grid-gap:4px;margin-bottom:6px}
-.acts button{min-height:62px;border:11px solid transparent;border-image:var(--u-piedra) 27 fill/11px stretch;font-weight:800;font-size:14.5px;line-height:1;position:relative;text-shadow:0 1px 2px #000}.acts .i{display:block;margin:-13px auto 1px;width:40px;height:40px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}.acts button:active{transform:scale(.96)}
+.bot{padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));box-shadow:0 -3px 0 #d9a03c,0 -8px 14px rgba(0,0,0,.4);position:relative;z-index:2}
+.hand{display:grid;grid-template-columns:repeat(5,1fr);grid-gap:7px;margin-bottom:9px}
+.lim{grid-column:1/-1;display:flex;align-items:center;height:20px;margin:0 1px;font-weight:800;font-size:15.5px;line-height:20px;color:#ecd9b8;white-space:nowrap}.lim b{font-size:20px;color:#fff}.lim small{font-size:15px;color:#ecd9b8}.lim i{flex:1;display:grid;grid-template-columns:repeat(8,1fr);grid-gap:3px;height:9px;margin:0 9px}.lim u{border-radius:3px;background:rgba(10,5,3,.62);box-shadow:inset 0 1px 2px #000}.lim .on{background:linear-gradient(#ffe29a,#f0a92e);box-shadow:none}
+.lim.mal,.lim.mal b{color:#ffb8a6}.lim.mal .on{background:linear-gradient(#ff8a76,#d8323c)}
+.hand div{position:relative;height:71px;padding-top:2px;border-radius:10px;text-align:center;background:radial-gradient(circle at 50% 32%,var(--a),var(--b) 78%);box-shadow:0 0 0 2px #e2ab4b,0 0 0 3.5px #4a2a12,0 4px 6px 2px rgba(0,0,0,.5),inset 0 1px 0 1px rgba(255,255,255,.28);transition:transform .2s}.hand .i{width:50px;height:43px;object-fit:contain;vertical-align:top;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+.r-madera{--a:#4fae5c;--b:#17532d}.r-piedra{--a:#7f9dbd;--b:#33475f}.r-trigo{--a:#c97e22;--b:#6f3a0b}.r-oveja{--a:#a4dc4a;--b:#4c8a1d}.r-mana{--a:#6a45c4;--b:#2a1463}
+.hand div>b{position:absolute;left:0;right:0;bottom:0;height:27px;border-radius:0 0 9px 9px;background:rgba(22,10,4,.78);color:#fff;font-size:24px;line-height:26px}
+.hand .z{background:radial-gradient(circle at 50% 32%,var(--a),var(--b) 78%);box-shadow:0 0 0 1.5px #7d5a2b,0 0 0 3px #3a2010}.hand .z::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;border-radius:10px;background:rgba(28,16,10,.68)}.hand .z .i{opacity:.42}.hand .z>b{background:none;color:#cdb898;font-size:21px}
+.hand em{position:absolute;top:4px;left:0;right:0;color:#ffe98f;font-style:normal;font-weight:800;font-size:32px;line-height:36px;text-shadow:0 2px 3px #000,0 0 4px #000,0 0 9px #000;animation:up 2s forwards;z-index:3}
+.hand .tarde{animation-delay:1.1s;animation-fill-mode:both}@keyframes up{from{transform:translateY(10px) scale(.7);opacity:0}25%{transform:none;opacity:1}75%{opacity:1}to{transform:translateY(-8px);opacity:0}}
+.acts{display:grid;grid-template-columns:repeat(4,1fr);grid-gap:5px;margin-bottom:7px}
+.acts button{height:61px;border:11px solid transparent;border-image:var(--u-piedra) 27 fill/11px stretch;font-weight:800;font-size:16px;line-height:1;position:relative;text-shadow:0 1px 2px #000,0 0 3px rgba(0,0,0,.7);filter:brightness(1.18) saturate(1.1)}.acts .i{display:block;margin:-13px auto 1px;width:46px;height:42px;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.55))}.acts button:active{transform:scale(.96)}
 .acts u{position:absolute;top:-13px;right:-11px;background:var(--gold);color:#40200a;text-decoration:none;border-radius:12px;min-width:23px;font-size:15px;line-height:23px;padding:0 5px;text-shadow:none;box-shadow:0 0 0 2px #40200a}
-.wait{min-height:54px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;color:var(--dim);text-align:center}.sw{display:inline-block;width:13px;height:15px;margin-right:6px;vertical-align:-2px;clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%)}
+.wait{height:54px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;color:#ecd9b8;text-align:center;border-radius:10px;background:rgba(16,8,4,.5);box-shadow:inset 0 1px 5px #000,0 0 0 1.5px rgba(217,160,60,.45)}.wait:empty{visibility:hidden}
+.turno{overflow:hidden;box-shadow:inset 0 0 0 2px var(--c)}.turno img{width:46px;height:46px;object-fit:contain;margin-right:6px}.turno b{font-size:22px;font-weight:800;color:#fff;margin-left:7px}
+.sw{display:inline-block;width:13px;height:15px;margin-right:6px;vertical-align:-2px;clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%)}
 /* hojas */
 .veil{position:absolute;left:0;top:0;right:0;bottom:0;background:rgba(12,6,3,.62);display:flex;align-items:flex-end;z-index:5}
 .sheet{width:100%;max-height:88%;overflow:auto;background:#2c1c14 var(--wood) 0 0/512px 256px;border-top:3px solid var(--gold);box-shadow:0 -6px 0 #6d4218,0 -9px 0 #d9a03c,0 -20px 40px rgba(0,0,0,.6);padding:12px 14px calc(18px + env(safe-area-inset-bottom,0px));animation:sh .2s cubic-bezier(.2,.9,.3,1);-webkit-overflow-scrolling:touch}@keyframes sh{from{transform:translateY(70px);opacity:.4}}
@@ -106,7 +118,7 @@ input[type=text]{width:100%;min-height:54px;border:13px solid transparent;border
 .par:not(.it),.evp,.war{border:20px solid transparent;border-image:var(--u-marco) 40 fill/27px/6px stretch;background:var(--parch) center/320px border-box;color:var(--ink);filter:drop-shadow(0 12px 24px rgba(0,0,0,.65))}.par:not(.it){padding:0 12px 6px}.par h2,.evp h2,.war h2{color:#7a1420}
 .evp{width:360px;max-width:100%}.evp .ban{border-radius:3px;margin:0 0 8px}.evp small{font-weight:800;color:#8a5c25;font-size:16px}.got{color:#8c1522}.pp .big{width:130px;height:130px;object-fit:contain;display:block;margin:-8px auto 2px}
 .pp .big.med{background:radial-gradient(#7a4a24,#3a1a10);border-radius:50%;padding:16px;margin-top:2px;box-shadow:0 0 0 4px #d9a03c}.dc{background:none}.die{width:92px;height:92px;filter:drop-shadow(0 8px 6px rgba(0,0,0,.5))}.roll{animation:roll .75s cubic-bezier(.2,.8,.4,1.1)}.dice .die:nth-child(2){animation-duration:.95s}@keyframes roll{from{transform:translate(-90px,-150px) rotate(-560deg) scale(.6)}65%{transform:translate(4px,0) rotate(14deg)}}
-.sum{display:inline-flex;align-items:center;margin-top:4px;padding:3px 18px;border-radius:26px;background:#2c1c14 var(--wood);box-shadow:0 0 0 3px #d9a03c,0 8px 16px rgba(0,0,0,.5);animation:pp .3s .7s both;flex-wrap:wrap;justify-content:center}.sum small{font-size:18px;font-weight:800}.sum b{font-size:40px;line-height:1.1;color:var(--gold)}.sum.red b{color:#ff8a76}.sum em{width:100%;font:700 22px/1 var(--disp);padding-bottom:7px}
+.sum{display:inline-flex;align-items:center;margin-top:4px;padding:3px 18px;border-radius:26px;background:#2c1c14 var(--wood);box-shadow:0 0 0 3px #d9a03c,0 8px 16px rgba(0,0,0,.5);animation:pp .3s .7s both;flex-wrap:wrap;justify-content:center}.sum small{font-size:18px;font-weight:800;margin-right:9px}.sum b{font-size:40px;line-height:1.1;color:var(--gold)}.sum.red b{color:#ff8a76}.sum em{width:100%;font:700 22px/1 var(--disp);padding-bottom:7px}
 .cb{display:grid;grid-template-columns:1fr auto 1fr;grid-gap:10px;align-items:center;text-align:center;margin-top:4px}.cb small{display:block;font-weight:800;font-size:16px}.cb b{font-size:50px;line-height:1;font-weight:800}.war .cb span{display:block;font-weight:800;font-size:20px;height:44px}.war .cb .die{width:44px;height:44px;vertical-align:-14px}.war .cb b{display:block;animation:pp .3s 1s both}.war .sol{width:112px;height:112px}
 .war .win .sol{animation:hitR .5s .5s 2}.war .cb>div:last-child.win .sol{animation:none}@keyframes hitR{50%{transform:translateX(22px) rotate(7deg)}}.war .lose{animation:fade .4s 1.3s both}@keyframes fade{to{opacity:.4;filter:grayscale(1)}}.war .res{animation:pp .3s 1.3s both;font-size:21px;color:#7a1420}.war{width:370px;max-width:100%}
 .crd .card{width:250px;margin:0 auto}.crd .card h4{font-size:30px}.crd .card p{font-size:18px}.tag{display:inline-block;background:#2c1c14 var(--wood);border-radius:18px;padding:5px 16px;margin-bottom:12px!important;box-shadow:0 0 0 2px #d9a03c}
@@ -116,9 +128,10 @@ input[type=text]{width:100%;min-height:54px;border:13px solid transparent;border
 .tab{width:100%;max-width:640px;border-collapse:collapse;font-weight:800;font-size:19px;margin-bottom:18px;background:#2c1c14 var(--wood);box-shadow:0 0 0 3px #d9a03c,0 10px 24px rgba(0,0,0,.5);border-radius:6px;overflow:hidden}.tab td{padding:8px 14px;border-top:1px solid rgba(217,160,60,.4);text-align:left}.tab tr:first-child td{background:rgba(255,203,92,.22)}.tab td:last-child{text-align:right;color:var(--gold);font-size:27px}.tab small{display:block;color:var(--dim);font-size:14.5px;font-weight:500}
 .cols{display:grid;grid-template-columns:repeat(6,1fr);grid-gap:8px;margin-bottom:12px}.cols button{height:50px;clip-path:polygon(0 0,100% 0,100% 66%,50% 100%,0 66%);opacity:.8}.cols .on{opacity:1;box-shadow:inset 0 0 0 5px #fff}.cols [disabled]{opacity:.16}
 .lob{position:relative;height:100%;overflow:auto;padding:18px 18px 28px;max-width:520px;margin:0 auto}.lob h1{font-size:42px;margin-bottom:4px;text-shadow:0 2px 4px #000}.lob>p{margin-bottom:12px;font-weight:700;text-shadow:0 1px 4px #000}.lob ul{list-style:none;padding:0;margin:0 0 12px}.lob li{display:flex;align-items:center;background:#2c1c14 var(--wood);box-shadow:0 0 0 1.5px #8a5c25;border-radius:8px;padding:4px 12px;margin-bottom:7px;min-height:52px;font-weight:800;font-size:19px}.lob li span{flex:1}.lob li button{width:44px;height:44px}.lob h3{margin:12px 0 6px;text-shadow:0 2px 3px #000}.lob .btn{margin-bottom:9px}
-@media(min-width:860px){.pad.solo{grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:auto auto minmax(0,1fr)}.pad.solo .top{grid-column:2;grid-row:1}.pad.solo .riv{grid-column:2;grid-row:2;flex-wrap:wrap}.pad.solo .riv button{min-width:33%}.pad.solo .map{grid-column:1;grid-row:1/4}.pad.solo .bot{grid-column:2;grid-row:3;align-self:stretch;display:flex;flex-direction:column;justify-content:flex-end}.pad.solo .veil{left:auto;width:400px}.pad.solo .pop{right:400px}.toast{left:auto;width:376px}.home .veil{justify-content:center}.home~#veil .sheet{max-width:620px;margin:0 auto}.tip{max-width:460px}}
+@media(min-width:860px){.pad.solo{grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:auto auto minmax(0,1fr)}.pad.solo .top{grid-column:2;grid-row:1}.pad.solo .riv{grid-column:2;grid-row:2}.pad.solo .map{grid-column:1;grid-row:1/4}.pad.solo .bot{grid-column:2;grid-row:3;align-self:stretch;display:flex;flex-direction:column;justify-content:flex-end}.pad.solo .veil{left:auto;width:400px}.pad.solo .pop{right:400px}.toast{left:auto;width:376px}.home .veil{justify-content:center}.home~#veil .sheet{max-width:620px;margin:0 auto}.tip{max-width:460px}}
 @media(min-width:901px) and (min-aspect-ratio:1/1){.home main{align-items:flex-start;justify-content:center;padding-left:6vw}.home .logo{font-size:18vh;margin-bottom:4vh}.home .menu{max-width:58vh;font-size:2.4vh}.home .menu .btn{font-size:2.9vh;min-height:8vh;margin-bottom:1.4vh}.home .menu .seg button{min-height:7vh;font-size:2.4vh}.home .menu input{font-size:3vh;min-height:7.4vh}.home .hero::before{content:"";position:absolute;left:0;top:0;bottom:0;width:70%;background:linear-gradient(90deg,rgba(24,12,8,.72),rgba(24,12,8,0))}.home .hero{background-position:center 60%}}
-@media(max-height:660px){.acts button{min-height:52px}.acts .i{width:32px;height:32px}.hand div{height:50px}.hand .i{width:40px;height:40px}.logo{font-size:70px}}
+@media(max-width:380px){.top .ev{width:94px;font-size:13px}.riv{grid-gap:4px;padding:4px}.riv.muchos b{font-size:13.5px}.riv.muchos span span{font-size:15px}.riv.muchos span .i{width:15px;height:17px}.riv.muchos strong .i{width:20px;height:20px}}
+@media(max-height:660px){.acts button{height:56px}.acts .i{width:38px;height:35px}.hand div{height:62px}.hand .i{width:42px;height:38px}.hand div>b{height:23px;line-height:22px;font-size:21px}.wait{height:48px}.logo{font-size:70px}}
 /* escenas */
 #actors{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}.actor{position:absolute;left:0;top:0}.actor img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;transform-origin:50% 88%}.actor i{position:absolute;left:24%;top:80%;width:52%;height:13%;border-radius:50%;background:rgba(10,20,20,.38)}.actor.big i{left:22%;top:58%;width:56%;height:11%}
 .lab{position:absolute;left:0;top:0;font-size:calc(17px*var(--z,1));white-space:nowrap}.lab>b,.lab{font-weight:800}.lab{color:#fff}.lab::before{content:"";position:absolute}.lab{margin:0;padding:.3em .7em .3em .4em;background:#2c1c14 var(--wood);border-radius:1.2em;box-shadow:0 0 0 .12em #d9a03c,0 .3em .6em rgba(0,0,0,.5);translate:-50% -50%;animation:pp .3s}.lab b{display:inline-block;background:var(--c);color:#20100a;border-radius:1em;padding:0 .55em;margin-right:.45em}
@@ -131,7 +144,7 @@ input[type=text]{width:100%;min-height:54px;border:13px solid transparent;border
 #hud{position:absolute;left:0;right:0;bottom:10px;z-index:4;pointer-events:none;display:flex;justify-content:center;font-size:13px}.lt{position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;width:calc(100% - 16px);max-width:44em;background:#2c1c14 var(--wood);border-radius:.8em;box-shadow:0 0 0 .2em #d9a03c,0 .6em 1.6em rgba(0,0,0,.6);padding:.4em .6em;animation:pp .3s}.lt em{padding:0 .3em}.lt em .i{width:3em;height:3em}
 .sd{display:flex;align-items:center;transition:opacity .3s,filter .3s;border-bottom:.35em solid var(--c)}.sd.r{flex-direction:row-reverse;text-align:right}.sd img{width:4.6em;height:4.6em;object-fit:contain;margin:-1.4em 0 0}.sd.r>img{transform:scaleX(-1)}.sd div{flex:1;padding:0 .3em}.sd small{display:block;font-weight:800;font-size:1.15em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sd span{font-weight:800;font-size:1.35em;color:var(--dim)}.sd u,.sd s{text-decoration:none}.sd s .die{width:1.7em;height:1.7em;margin:0;vertical-align:-.45em}.sd>b{font-size:3.4em;line-height:1;min-width:1.1em;text-align:center;color:var(--gold)}.sd.lose{opacity:.4;filter:grayscale(1)}.sd.win>b{animation:pp .3s}.lt p{grid-column:1/4;text-align:center;font:700 1.7em/1.2 var(--disp);color:var(--gold);min-height:0}.lt p:empty{display:none}
 /* mirar fuera de turno */
-.nt{background:rgba(255,203,92,.16);border-radius:8px;padding:8px 12px;font-weight:700;font-size:15.5px;box-shadow:inset 0 0 0 1px rgba(217,160,60,.5)}.it.mira{box-shadow:inset 0 0 0 2px var(--gold),0 2px 4px rgba(0,0,0,.4)}.it.mira.off{box-shadow:inset 0 0 0 1.5px rgba(217,160,60,.3);opacity:.72}.acts.ver button{filter:saturate(.75) brightness(.86)}
+.nt{background:rgba(255,203,92,.16);border-radius:8px;padding:8px 12px;font-weight:700;font-size:15.5px;box-shadow:inset 0 0 0 1px rgba(217,160,60,.5)}.it.mira{box-shadow:inset 0 0 0 2px var(--gold),0 2px 4px rgba(0,0,0,.4)}.it.mira.off{box-shadow:inset 0 0 0 1.5px rgba(217,160,60,.3);opacity:.72}.acts.ver button{filter:brightness(.96) saturate(.9)}
 .pick5 small.rt{display:block;font-size:14px;font-weight:800;color:#7a5a38}.pick5 small.rt.ok{color:#fff;background:#2f8a46;border-radius:9px;margin:2px 8px 0}
 /* tele: mapa a pantalla completa, todo ligado a la altura */
 html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
@@ -170,11 +183,11 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
 .actor.fijo i{display:none}.actor.bala i{left:18%;top:54%;width:64%;height:36%;background:rgba(10,20,20,.42)}
 .war.gun .dd .die{width:78px;height:78px;margin:0;animation:pp .35s 2.2s both}.war.gun .cb>div:first-child .sol{animation:tiro .5s 1.1s both}.war.gun .cb>div:last-child .sol{animation:none}.war.gun .lose{animation:fade .4s 2.7s both}.war.gun .res,.war.gun .rob{animation:pp .3s 2.7s both}@keyframes tiro{20%{transform:translate(-14px,6px) rotate(-9deg)}}
 /* más de 8 recursos: aviso de que un 7 se lleva la mitad */
-.hand p{grid-column:1/-1;margin:3px 0 -3px;text-align:center;font-weight:800;font-size:14.5px;line-height:1.1;color:#ffb3a0}.riv em{font-style:normal;color:#ff9d8a}.tv .pl .st5 .ojo b{color:#ff9d8a}
+.tv .pl .st5 .ojo b{color:#ff9d8a}
 /* equipos */
 .eqb{border-radius:12px;background:rgba(24,12,8,.62);box-shadow:0 0 0 2px var(--e);padding:8px 12px 12px;margin-bottom:12px}.eqb h3{margin:2px 0 8px!important;color:var(--e);display:flex;align-items:center}.eqb h3 .i{margin-right:8px}.eqb ul{margin:0 0 8px!important}.eqb .cols{margin:0;grid-template-columns:repeat(3,1fr)}.eqb .cols.n2{grid-template-columns:repeat(2,1fr)}.lob .falta{background:rgba(140,20,30,.85);border-radius:8px;padding:9px 12px;margin:0 0 10px;font-weight:800}
 .eqt{color:var(--e);font-weight:800}.eqt .i{margin-right:.25em}.sheet h2 .eqn{display:block;font:800 15px/1.2 var(--body);color:var(--dim);margin-top:2px}
-.riv b i{font-style:normal}.riv b .i{width:16px;height:16px;margin:0 5px 0 0;vertical-align:-2px}.riv button.mate{background:rgba(120,220,140,.16)}.riv button.mate.cur{background:rgba(255,203,92,.24)}
+.riv b i{font-style:normal;float:right;width:18px;height:18px;margin:2px -2px 0 4px;border-radius:50%;background:#20100a;text-align:center}.riv b .i{width:14px;height:14px;margin:2px;display:block}.riv.muchos b i{float:none;position:absolute;left:4px;top:26px;margin:0}.riv button.mate{background:rgba(120,220,140,.26)}.riv button.mate.cur{background:rgba(255,203,92,.36)}
 .tv .eqs{position:absolute;left:0;right:0;top:.7rem;display:flex;justify-content:center;pointer-events:none;z-index:3}.tv .eqs:empty{display:none}.tv .eqs.t3{top:4.3rem}.tv .eqs span{display:flex;align-items:center;font-weight:800;font-size:1.6rem;line-height:1;height:3.05rem;color:var(--e);background:rgba(30,16,9,.92);box-shadow:0 0 0 .13rem var(--e),0 .3rem .7rem rgba(0,0,0,.5);border-radius:1.6rem;padding:0 .35rem 0 .7rem;margin:0 .5rem}.tv .eqs .i{margin-right:.4rem;width:1.8rem;height:1.8rem}.tv .eqs b{margin-left:.7rem;min-width:2.9rem;text-align:center;font-size:2.1rem;color:#2a1408;background:var(--e);border-radius:1.2rem;padding:.12rem .5rem}.tv .eqs .on{box-shadow:0 0 0 .2rem #fff,0 0 1.1rem var(--e)}.tv .eqs.t2 span{position:absolute;top:0;margin:0}.tv .eqs.t2 span:first-child{right:calc(50% + var(--w) + .8rem)}.tv .eqs.t2 span:last-child{left:calc(50% + var(--w) + .8rem)}.tv .eqs.t3 span{height:2.7rem}.tv .eqs.corto em{display:none}.tv .eqs em{font-style:normal}
 .tv .pl.eq{box-shadow:0 0 0 .2rem var(--e),0 .4rem .9rem rgba(0,0,0,.5)}.tv .pl.eq.cur{box-shadow:0 0 0 .2rem var(--e),0 0 0 .42rem var(--gold),0 0 1.6rem .4rem rgba(255,203,92,.75)}
 .tv .st.eq2,.tv .st.eq3{align-items:start}.tv .st.eq3{grid-template-columns:repeat(3,1fr)}.tv .st section{border-radius:.7rem;box-shadow:0 0 0 .14rem var(--e);background:rgba(24,12,8,.6);padding:.5rem .6rem .6rem}.tv .st section h3{margin:0 0 .4rem;font-size:1.7rem;color:var(--e);display:flex;align-items:center}.tv .st section h3 .i{margin-right:.4rem}.tv .st section div{margin-top:.4rem;height:3.4rem}.tv .st.eq3 div{font-size:1.35rem}
@@ -433,7 +446,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
   var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
 
   // src/engine.js
-  var VER = 4;
+  var VER = 5;
   var RES = ["madera", "piedra", "trigo", "oveja", "mana"];
   var RNAME = { madera: "Madera", piedra: "Piedra", trigo: "Trigo", oveja: "Ovejas", mana: "Maná" };
   var cuanto = (n, r) => r === "oveja" ? n + (n === 1 ? " oveja" : " ovejas") : n + " de " + RNAME[r].toLowerCase();
@@ -640,7 +653,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       s.team = s.players.map((p) => teamOf(p.color, opt.teams));
     }
     const g = geo(s.R), center = g.hexes.findIndex((h) => h.q === 0 && h.r === 0);
-    const TT = { 2: [4, 4, 4, 3, 3], 3: [8, 7, 8, 7, 6], 4: [13, 12, 13, 11, 11] }[s.R], NN = { 2: [1, 2, 2, 2, 2, 2, 2, 2, 2, 1], 3: [2, 4, 4, 4, 4, 4, 4, 4, 4, 2], 4: [3, 7, 7, 7, 6, 6, 7, 7, 7, 3] }[s.R];
+    const TT = { 2: [4, 4, 4, 3, 3], 3: [8, 7, 8, 7, 6], 4: [13, 12, 13, 11, 11] }[s.R], NN = { 2: [1, 1, 2, 3, 2, 3, 3, 1, 1, 1], 3: [1, 3, 4, 5, 5, 5, 5, 4, 3, 1], 4: [1, 5, 7, 9, 8, 8, 9, 7, 5, 1] }[s.R];
     const land = shuffle(s, g.hexes.map((_, i) => i).filter((i) => i !== center));
     const bagT = [];
     ["bosque", "cantera", "campo", "prado", "circulo"].forEach((t, k) => {
@@ -1033,6 +1046,16 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     s.cur = s.order[s.step];
     startTurn(s);
   }
+  var cobra = (s, sum) => s.hexes.some((h, i) => h.n === sum && i !== s.dragon && TERR[h.t] && !(s.event && EVENTS[s.event].no === TERR[h.t]) && G(s).hexes[i].v.some((v) => s.B[v]));
+  function tirar(s) {
+    let d, vale = false;
+    for (let k = 0; !vale && k < 200; k++) {
+      d = [1 + ri(s, 6), 1 + ri(s, 6)];
+      const n = d[0] + d[1];
+      vale = n === 7 ? !k && s.round > TRUCE_ROUNDS : cobra(s, n);
+    }
+    return d;
+  }
   function produce(s, sum) {
     const g = G(s), gains = {}, ev = s.event ? EVENTS[s.event] : {}, hit = [];
     s.hexes.forEach((h, i) => {
@@ -1148,7 +1171,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       }
       case "roll": {
         if (s.phase !== "roll") err("Ya has tirado.");
-        const d = [1 + ri(s, 6), 1 + ri(s, 6)], sum = d[0] + d[1];
+        const d = tirar(s), sum = d[0] + d[1];
         s.dice = d;
         fx(s, "dice", { p, d });
         if (sum === 7) {
@@ -2110,13 +2133,13 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       case "meta":
         return pic("e_levas", "ban") + "<h3>Gana " + (eq ? "el equipo que" : "quien") + " llegue antes a " + (target || TARGETS[1]) + " puntos</h3><p>" + (eq ? "Se suman los puntos de todos los del equipo, y hay que llegar durante el turno de uno de vosotros." : "Tienes que llegar durante tu propio turno.") + "</p>" + line("aldea", "Aldea", "Cada una que tengas.", "<em>1</em>") + line("fortaleza", "Fortaleza", "Una aldea mejorada.", "<em>2</em>") + line("templo", "Gran templo", "Solo puedes tener uno.", "<em>1</em>") + line("rollo", "Misión secreta", "Empiezas con dos.", "<em>" + MISSION_PTS + "</em>") + line("dragon", "Vencer al dragón", "Cada vez que lo logres.", "<em>1</em>") + line("espadas", "Señor de la guerra", "Quien más combates gane, desde 4.", "<em>2</em>") + line("camino", "Gran calzada", "El camino seguido más largo, desde 5 tramos.", "<em>2</em>") + line("carta", "Reliquia", "Una carta que vale puntos en secreto.", "<em>1</em>") + "<h3>Premios</h3><p>Al acabar, cada jugador se lleva un premio por lo que más ha hecho: robar, acertar cañonazos, aguantar asaltos… No dan puntos, solo fama.</p>";
       case "turno":
-        return pic("e_granero", "ban") + '<h3>Qué haces en tu turno</h3><ol class="steps">' + st2(1, "Tira los dados.", "Todas las casillas con ese número dan recursos a quien tenga un asentamiento en sus esquinas: 1 por aldea y 2 por fortaleza. Cobráis todos, no solo quien tira.") + st2(2, "Haz lo que quieras,", "en el orden que quieras: construir, cambiar recursos, mover tropas, atacar una vez y jugar una carta.") + st2(3, "Termina el turno.", "Pasa al siguiente jugador.") + '</ol><div class="res5">' + RES.map((r, i) => "<div>" + icon(r) + "<small>" + ["Bosque", "Cantera", "Campos", "Prado", "Círculo"][i] + "</small></div>").join("") + "</div><h3>Qué números salen más</h3><p>El 6 y el 8, en rojo, son los que más salen. Cuantos más puntitos tenga la ficha, más probable es.</p><h3>Cambiar recursos</h3><p>Con los demás jugadores, lo que acordéis. Con la banca, 4 iguales por 1. Un mercado lo baja a 3, y dos mercados a 2.</p><h3>Puertos</h3><p>Los barcos de la costa son puertos. Si tienes una aldea o fortaleza en uno de sus dos muelles, cambias más barato: <strong>3 a 1</strong> con cualquier recurso, o <strong>2 a 1</strong> con el recurso que marca el cartel. Como mucho, <strong>" + PORT_MAX + " cambios de puerto por ronda</strong>; a partir de ahí, la banca te cobra lo normal.</p><h3>Cómo se empieza</h3><p>Cada uno coloca dos aldeas con su camino. La primera es tu <strong>capital</strong>. Las dos te dan ya 1 recurso de cada casilla que tocan.</p>";
+        return pic("e_granero", "ban") + '<h3>Qué haces en tu turno</h3><ol class="steps">' + st2(1, "Tira los dados.", "Todas las casillas con ese número dan recursos a quien tenga un asentamiento en sus esquinas: 1 por aldea y 2 por fortaleza. Cobráis todos, no solo quien tira.") + st2(2, "Haz lo que quieras,", "en el orden que quieras: construir, cambiar recursos, mover tropas, atacar una vez y jugar una carta.") + st2(3, "Termina el turno.", "Pasa al siguiente jugador.") + '</ol><div class="res5">' + RES.map((r, i) => "<div>" + icon(r) + "<small>" + ["Bosque", "Cantera", "Campos", "Prado", "Círculo"][i] + "</small></div>").join("") + "</div><h3>Qué números salen más</h3><p>El 6 y el 8, en rojo, son los que más salen. Cuantos más puntitos tenga la ficha, más probable es.</p><p>Si sale un número que no le da nada a nadie, los dados se repiten solos: siempre cobra alguien, menos con un 7.</p><h3>Cambiar recursos</h3><p>Con los demás jugadores, lo que acordéis. Con la banca, 4 iguales por 1. Un mercado lo baja a 3, y dos mercados a 2.</p><h3>Puertos</h3><p>Los barcos de la costa son puertos. Si tienes una aldea o fortaleza en uno de sus dos muelles, cambias más barato: <strong>3 a 1</strong> con cualquier recurso, o <strong>2 a 1</strong> con el recurso que marca el cartel. Como mucho, <strong>" + PORT_MAX + " cambios de puerto por ronda</strong>; a partir de ahí, la banca te cobra lo normal.</p><h3>Cómo se empieza</h3><p>Cada uno coloca dos aldeas con su camino. La primera es tu <strong>capital</strong>. Las dos te dan ya 1 recurso de cada casilla que tocan.</p>";
       case "cons":
         return "<h3>Lo básico</h3>" + line("camino", "Camino", "Sale de otro camino o asentamiento tuyo.", cost("camino")) + line("aldea", "Aldea", "Al final de un camino tuyo y a 2 tramos o más de cualquier otra. Trae 1 tropa.", cost("aldea")) + line("fortaleza", "Fortaleza", "Mejora una aldea tuya. Produce el doble.", cost("fortaleza")) + line("tropa", "Tropa", "Caben 3 en una aldea y 5 en una fortaleza.", cost("tropa")) + line("carta", "Carta", "Robas una al azar.", cost("carta")) + "<h3>Edificios especiales</h3><p>Uno por asentamiento. No dan recursos: dan ventajas.</p>" + Object.keys(EDIF).map((e) => line(e, EDIF[e].n, EDIF[e].d, cost(e))).join("");
       case "ataq":
         return pic("c_mercenarios", "ban") + '<h3>Cuándo puedes atacar</h3><ul class="dots"><li>Desde la <strong>ronda ' + (TRUCE_ROUNDS + 1) + "</strong>. Antes hay paz.</li><li><strong>Una vez por turno</strong>, contando la caza del dragón.</li><li>A un asentamiento a <strong>" + REACH + ' tramos o menos</strong> del tuyo. Se cuentan los bordes de las casillas, haya camino o no.</li><li>Con al menos <strong>1 tropa</strong> en el sitio desde el que atacas.</li><li>No si el rival tiene un escudo arcano o hay tregua sagrada.</li></ul><h3>Cómo se resuelve</h3><div class="duel"><div><b>Quien ataca</b><p>Tropas que mandas<br>+1 si sale de un cuartel<br>+ un dado</p></div><div><b>Quien defiende</b><p>Tropas que hay dentro<br>+2 si tiene muralla<br>+1 si es fortaleza<br>+ un dado</p></div></div><p><strong>Gana el número más alto. Si hay empate, gana quien defiende.</strong></p><div class="ej"><h4>Ejemplo</h4><div class="cb"><div>' + pic("i_sold0", "sol") + "<small>Mandas 3 tropas</small>" + die(4) + "<b>7</b></div><strong>contra</strong><div>" + pic("i_sold1", "sol flip") + "<small>1 tropa y muralla</small>" + die(1) + "<b>4</b></div></div><p>Ganas por 3, así que puedes quedarte la aldea.</p></div><h3>Si ganas</h3><p>Las tropas que defendían desaparecen. Si había alguna, tú pierdes 1. Le quitas <strong>1 recurso al azar</strong> y además eliges:</p>" + line("trato", "Saquear", "Robas otro recurso al azar, o 2 más si es una fortaleza.") + line("aldea", "Conquistar", "La aldea pasa a ser tuya. Hace falta ganar por 3 o más y que te quede al menos 1 tropa.") + line("muralla", "Arrasar", "Destruyes su edificio especial.") + "<h3>Si pierdes</h3><p>Pierdes la mitad de las tropas que mandaste, redondeando hacia arriba. Si quien defiende tenía 2 o más, pierde 1. Además, quien defiende te quita <strong>1 recurso al azar</strong>.</p><h3>Lo que no se puede conquistar</h3><p>Las <strong>capitales</strong> y las <strong>fortalezas</strong>. Se pueden saquear, pero nadie se queda fuera de la partida.</p><h3>El cañón</h3>" + pic("c_canon", "ban") + "<p>Es un edificio especial que dispara a rivales que están lejos: a <strong>" + GUN_REACH + ' tramos o menos</strong>, el doble que las tropas.</p><ul class="dots"><li><strong>Un disparo por turno</strong>, aparte del ataque de tus tropas.</li><li>Cada bala cuesta <strong>1 de piedra</strong>.</li><li>No conquista, y no cuenta como combate ganado.</li></ul><ul class="tiro"><li><span>' + die(1) + "<i>a</i>" + die(GUN_HIT - 1) + "</span>Falla.</li><li><span>" + die(GUN_HIT) + "<i>a</i>" + die(GUN_FULL - 1) + "</span>Cae 1 tropa y le quitas 1 recurso.</li><li><span>" + die(GUN_FULL) + "</span>De lleno: caen 2 tropas, se rompe su edificio especial y le quitas 1 recurso.</li></ul><p>La <strong>muralla</strong> resta " + GUN_WALL + ' al dado: solo se acierta con 5 o 6, y nunca de lleno.</p><h3>Tus opciones de ganar</h3><div class="odds">' + [-2, -1, 0, 1, 2, 3].map((d) => '<div><i style="height:' + pct(d) + '%"></i><b>' + pct(d) + " %</b><small>" + (d === 0 ? "Igual" : (d > 0 ? "+" : "−") + Math.abs(d)) + "</small></div>").join("") + '</div><p class="dim">Diferencia entre tu fuerza y la suya, sin contar los dados. El juego te enseña el porcentaje antes de atacar.</p>';
       case "drag":
-        return pic("e_vuelo", "ban") + '<h3>Cuando sale un 7</h3><ol class="steps">' + st2(1, "Tributo.", "Quien tenga más de " + HAND_LIMIT + " recursos descarta la mitad.") + st2(2, "El dragón se mueve.", "Quien tiró lo manda a otra casilla, que deja de producir mientras siga ahí.") + st2(3, "Robo.", "Quien tiró roba 1 recurso a un rival que toque esa casilla.") + "</ol><h3>Cazar al dragón</h3><p>Si está en una casilla que toca un asentamiento tuyo con tropas, puedes atacarlo desde el menú Tropas. Suma las tropas que mandas, +1 si hay cuartel, y un dado. Con <strong>" + DRAGON_HP + " o más</strong> ganas 1 punto y 2 de maná, pierdes 1 tropa y el dragón vuelve a su guarida. Si no llegas, pierdes la mitad de las tropas.</p><p>Cuenta como tu ataque del turno.</p>";
+        return pic("e_vuelo", "ban") + "<h3>Cuando sale un 7</h3><p>En las " + TRUCE_ROUNDS + ' primeras rondas no sale ningún 7: el dragón duerme.</p><ol class="steps">' + st2(1, "Tributo.", "Quien tenga más de " + HAND_LIMIT + " recursos descarta la mitad.") + st2(2, "El dragón se mueve.", "Quien tiró lo manda a otra casilla, que deja de producir mientras siga ahí.") + st2(3, "Robo.", "Quien tiró roba 1 recurso a un rival que toque esa casilla.") + "</ol><h3>Cazar al dragón</h3><p>Si está en una casilla que toca un asentamiento tuyo con tropas, puedes atacarlo desde el menú Tropas. Suma las tropas que mandas, +1 si hay cuartel, y un dado. Con <strong>" + DRAGON_HP + " o más</strong> ganas 1 punto y 2 de maná, pierdes 1 tropa y el dragón vuelve a su guarida. Si no llegas, pierdes la mitad de las tropas.</p><p>Cuenta como tu ataque del turno.</p>";
       case "cart":
         return "<h3>Cómo se usan</h3><p>Robar una cuesta " + cost("carta") + '</p><p>La juegas a partir de tu <strong>siguiente turno</strong>, y solo <strong>una por turno</strong>.</p><div class="deck">' + Object.keys(CARDS).map((c) => cardHTML(c)).join("") + "</div>";
       case "even":
@@ -2491,6 +2514,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
           play("dragon");
         }
         await wait(t === 7 ? 1300 : 650);
+        await wait(1500 / (X.fast && X.fast(f2.p) ? 1 : Math.min(1, S4())));
         drop(s);
         anim(d, [{ opacity: 1 }, { opacity: 0 }], 250).then(() => drop(d));
       },
@@ -5732,6 +5756,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
   var busy = () => staged() ? running || queue.length > 0 : !!pop || queue.length > 0;
   var bv = () => staged() && U.bv || U.v;
   var show = makeShow({
+    fast: (i) => U.role === "solo" && U.fast && i !== 0,
     lite: () => document.documentElement.classList.contains("lite"),
     unit: () => unit,
     speed: () => (U.role === "tv" ? 1 : U.fast ? 0.4 : 0.8) * (queue.length > 7 ? 0.45 : 1),
@@ -6163,7 +6188,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       }
       if (v.trade && v.trade.p !== v.me && (!old || !old.trade || old.trade.id !== v.trade.id)) buzz(40);
     }
-    const D = { dice: 1500, event: 4200, combat: 3300, shot: 5600, mission: 2600, title: 2400, dragon: 1700, play: 2100, loot: 1700, win: 2600, deal: 1200, gift: 2600 };
+    const D = { dice: 3e3, event: 4200, combat: 3300, shot: 5600, mission: 2600, title: 2400, dragon: 1700, play: 2100, loot: 1700, win: 2600, deal: 1200, gift: 2600 };
     if (staged()) {
       if (!U.bv && old && old.players.length === v.players.length && old.phase !== "over") U.bv = old;
       v.fx.forEach((f2) => {
@@ -6177,15 +6202,18 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       runShow();
       return;
     }
+    const nuevos = v.fx.filter((f2) => f2.i > lastFx);
     v.fx.forEach((f2) => {
       if (f2.i <= lastFx) return;
       lastFx = f2.i;
-      if (f2.type === "gain") {
+      if (f2.type === "gain") setTimeout(() => {
+        if (U.v !== v && !(U.v && U.v.id === v.id)) return;
         f2.hit.forEach((h) => {
           const own = G(v).hexes[h].v.some((x) => v.B[x]);
           rises.push({ h, r: own ? TERR[v.hexes[h].t] : null });
         });
-      }
+        if ($2("pcs")) board();
+      }, TIRA);
       if (f2.type === "build") {
         play("build", f2.k);
         if (f2.v !== void 0) {
@@ -6197,14 +6225,17 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
         if (TERR[v.hexes[h].t]) rises.push({ h, r: TERR[v.hexes[h].t] });
       });
       let show3 = D[f2.type] && f2.type !== "deal";
-      if (U.role === "pad") show3 = (f2.type === "combat" || f2.type === "shot") && (f2.p === v.me || f2.def === v.me) || f2.type === "mission" && ally(v, f2.p, v.me) || f2.type === "gift" && f2.q === v.me || f2.type === "event";
+      if (U.role === "pad") show3 = (f2.type === "combat" || f2.type === "shot") && (f2.p === v.me || f2.def === v.me) || f2.type === "mission" && ally(v, f2.p, v.me) || f2.type === "gift" && f2.q === v.me || f2.type === "event" || f2.type === "dice";
       if (f2.type === "dice" && U.role === "solo" && U.fast && f2.p !== v.me) show3 = false;
       if (show3) queue.push(Object.assign({ ms: D[f2.type] * (U.role === "solo" && U.fast ? 0.55 : 1) }, f2));
     });
+    tarde = nuevos.some((f2) => f2.type === "dice");
     if (queue.length > 4) queue = queue.filter((f2) => ["dice", "dragon", "play", "loot"].indexOf(f2.type) < 0);
     paint();
     pump();
   }
+  var TIRA = 1100;
+  var tarde = false;
   function pump() {
     if (pop || !queue.length) return;
     pop = queue.shift();
@@ -6342,16 +6373,17 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     }
     if (U.role === "solo" && U.v.phase !== "over") musica("mapa");
     autoPick();
-    const v = U.v, p = P2(), ev = v.event && EVENTS[v.event], pt = v.team ? teamPoints(v, v.team[me()], true) : points(v, me(), true).total;
-    put("top", '<span class="me"><i class="shd" style="background:' + col(me()).c + '"></i>' + esc(p.name) + '</span><button class="pt" data-a="mine" aria-label="' + (v.team ? "Puntos de mi equipo" : "Mis puntos") + ' y misiones"' + (v.team ? ' style="box-shadow:0 0 0 2px ' + ECOL[v.team[me()]] + '"' : "") + ">" + icon("punto") + "<b>" + pt + "</b>/" + v.target + "</button>" + (ev ? '<button class="ev" data-a="event" aria-label="Evento: ' + ev.n + '" style="background-image:url(' + art("e_" + v.event) + ')"><span>' + ev.n + "</span></button>" : "") + '<button data-a="menu" aria-label="Menú">' + icon("menu") + "</button>");
-    put("riv", v.order.filter((i) => i !== me()).sort((a, b) => mate(b) - mate(a)).map((i) => {
+    const v = U.v, p = P2(), ev = v.event && EVENTS[v.event], pt = v.team ? teamPoints(v, v.team[me()], true) : points(v, me(), true).total, tr = troops(v, me()), nh = total(p.hand), rv = v.order.filter((i) => i !== me()).sort((a, b) => mate(b) - mate(a));
+    put("top", '<span class="me" style="--c:' + col(me()).c + '">' + pic("i_sold" + p.color) + "<span><b>" + esc(p.name) + "</b><small>" + tr + (tr === 1 ? " tropa" : " tropas") + '</small></span></span><button class="pt" data-a="mine" aria-label="' + (v.team ? "Puntos de mi equipo" : "Mis puntos") + ' y misiones"' + (v.team ? ' style="box-shadow:0 0 0 2px ' + ECOL[v.team[me()]] + '"' : "") + ">" + icon("punto") + "<b>" + pt + "</b>/" + v.target + '<i style="width:' + Math.min(100, Math.round(pt / v.target * 100)) + '%"></i></button>' + (ev ? '<button class="ev" data-a="event" aria-label="Evento: ' + ev.n + '" style="background-image:url(' + art("e_" + v.event) + ')"><span>' + ev.n + "</span></button>" : "") + '<button data-a="menu" aria-label="Menú">' + icon("menu") + "</button>");
+    $2("riv").className = "riv" + (rv.length > 3 ? " muchos" : "");
+    put("riv", rv.map((i) => {
       const q = v.players[i];
-      return '<button id="rv' + i + '" data-a="rival:' + i + '" class="' + (v.cur === i ? "cur " : "") + (q.on ? "" : "off") + (mate(i) ? " mate" : "") + '" style="--c:' + PCOL[q.color].c + '"><b>' + (v.team ? '<i style="color:' + ECOL[v.team[i]] + '">' + icon(EIC[v.team[i]]) + "</i>" : "") + esc(q.name) + "</b><span>" + icon("punto") + "<strong>" + q.pts + "</strong>" + icon("madera") + (q.nHand > HAND_LIMIT ? "<em>" + q.nHand + "</em>" : q.nHand) + icon("tropa") + q.troops + "</span></button>";
+      return '<button id="rv' + i + '" data-a="rival:' + i + '" class="' + (v.cur === i ? "cur " : "") + (q.on ? "" : "off") + (mate(i) ? " mate" : "") + '" aria-label="' + esc(q.name) + ": " + q.pts + " puntos, " + q.nHand + " recursos, " + q.troops + " tropas" + (v.cur === i ? ". Es su turno" : "") + '" style="--c:' + PCOL[q.color].c + '"><b>' + (v.team ? '<i style="color:' + ECOL[v.team[i]] + '">' + icon(EIC[v.team[i]]) + "</i>" : "") + esc(q.name) + "</b><span><strong>" + icon("punto") + q.pts + "</strong><span" + (q.nHand > HAND_LIMIT ? ' class="ojo"' : "") + ">" + pic("i_saco", "i") + q.nHand + "</span><span>" + pic("i_sold" + q.color, "i") + q.troops + "</span></span></button>";
     }).join(""));
     board();
     const pk = staged() && busy() ? null : U.pick;
     put("ask", pk ? '<div class="ask"><span>' + pk.ask + "</span>" + (pk.force ? "" : '<button data-a="nopick" aria-label="Cancelar">' + icon("x") + "</button>") + "</div>" : "");
-    put("hand", RES.map((r) => '<div class="' + (p.hand[r] ? "" : "z") + '" aria-label="' + RNAME[r] + ": " + p.hand[r] + '">' + (delta[r] ? '<em data-n="' + v.fxn + '">+' + delta[r] + "</em>" : "") + icon(r) + "<b>" + p.hand[r] + "</b></div>").join("") + (v.phase !== "over" && total(p.hand) > HAND_LIMIT ? "<p>Llevas " + total(p.hand) + " recursos. Si sale un 7, pierdes " + Math.floor(total(p.hand) / 2) + ".</p>" : ""));
+    put("hand", '<p class="lim' + (nh > HAND_LIMIT ? " mal" : "") + '"><b>' + nh + "<small>/" + HAND_LIMIT + "</small></b><i>" + Array.from({ length: HAND_LIMIT }, (_, k) => "<u" + (k < nh ? ' class="on"' : "") + "></u>").join("") + "</i><span>" + (nh > HAND_LIMIT ? "Si sale un 7, pierdes " + Math.floor(nh / 2) : "Con más de " + HAND_LIMIT + ", ojo al 7") + "</span></p>" + RES.map((r) => '<div class="r-' + r + (p.hand[r] ? "" : " z") + '" aria-label="' + RNAME[r] + ": " + p.hand[r] + '">' + (delta[r] ? "<em" + (tarde ? ' class="tarde"' : "") + ' data-n="' + v.fxn + '">+' + delta[r] + "</em>" : "") + icon(r) + "<b>" + p.hand[r] + "</b></div>").join(""));
     put("act", actions());
     const s = autoSheet() || U.sheet;
     put("tip", s || busy() ? "" : tipHTML());
@@ -6508,15 +6540,19 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     if (sk.className !== c) sk.className = c;
     layout();
   }
+  var turno = (t) => {
+    const q = U.v.players[U.v.cur];
+    return '<div class="wait turno" style="--c:' + PCOL[q.color].c + '">' + pic("i_sold" + q.color) + "<span>" + t + "</span><b>" + esc(q.name) + "</b></div>";
+  };
   var canAct = () => myTurn() && U.v.phase === "main";
   function actions() {
     const v = U.v, p = P2(), pk = staged() && busy() ? null : U.pick;
     if (pk) return '<button class="btn go wide" data-a="okpick" ' + (pk.sel ? "" : "disabled") + ">" + (pk.sel ? pk.ok : "Toca una marca en el mapa") + "</button>";
     if (v.phase === "over") return '<div class="wait">Fin de la partida</div>';
-    if (v.phase === "setup") return '<div class="wait">Elige sitio ' + sw(v.players[v.cur].color) + esc(v.players[v.cur].name) + "</div>";
+    if (v.phase === "setup") return turno("Elige sitio");
     const can = ["camino", "aldea", "fortaleza"].concat(Object.keys(EDIF)).filter((k) => canPay(p.hand, COST[k]) && spots(k).length).length, cards = p.cards.filter((c) => !c.new && c.k !== "reliquia").length, act2 = canAct();
     const row4 = '<div class="acts' + (act2 ? "" : " ver") + '"><button data-a="s:build">' + icon("fortaleza") + "Construir" + (can ? "<u>" + can + "</u>" : "") + '</button><button data-a="s:army">' + icon("tropa") + 'Tropas</button><button data-a="s:cards">' + icon("carta") + "Cartas" + (cards && !(act2 && v.played) ? "<u>" + cards + "</u>" : "") + '</button><button data-a="s:trade">' + icon("trato") + "Cambiar</button></div>";
-    if (!myTurn()) return row4 + '<div class="wait">' + (v.phase === "discard" && Object.keys(v.need).length ? "El dragón ruge: hay quien tiene que descartar" : "Turno de&nbsp;" + sw(v.players[v.cur].color) + esc(v.players[v.cur].name)) + "</div>";
+    if (!myTurn()) return row4 + (v.phase === "discard" && Object.keys(v.need).length ? '<div class="wait">El dragón ruge: hay quien tiene que descartar</div>' : turno("Turno de"));
     if (v.phase === "roll") return row4 + '<button class="btn go wide" data-a="roll">Tirar los dados</button>';
     if (v.phase !== "main") return row4 + '<div class="wait">' + (v.phase === "discard" ? "Esperando a que descarten los demás" : "") + "</div>";
     return row4 + '<button class="btn go wide" data-a="end">Terminar turno</button>';
@@ -7196,6 +7232,12 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
   app.addEventListener("click", (e) => {
     wake();
     if (window.VB_AWAKE) awake();
+    if (U.role === "pad" && pop && pop.type === "dice") {
+      const p = pop;
+      setTimeout(() => {
+        if (pop === p) nextPop();
+      });
+    }
     if (U.role === "solo" && running) {
       show.skip();
       if (!e.target.closest("#act,#top,.sheet")) return;

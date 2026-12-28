@@ -113,7 +113,8 @@ export function makeShow(X) { // X: unit, speed, cam, anchor, name, col, pop, ca
       anim(d, [{ transform: 'translate(-50%,-50%) translateX(-120%)', opacity: 0 }, { transform: 'translate(-50%,-50%)', opacity: 1, offset: .22 }, { transform: 'translate(-50%,-50%)', opacity: 1, offset: .78 }, { transform: 'translate(-50%,-50%) translateX(120%)', opacity: 0 }], 1500).then(() => drop(d)); await wait(900);
     },
     async dice(f) {
-      const m = $('map'), t = f.d[0] + f.d[1], d = mk('dz', '<div class="dice">' + die(f.d[0], 1) + die(f.d[1], 1) + '</div>', m); snd('dice'); await wait(950); const s = mk('sum' + (t === 7 ? ' red' : ''), '<b>' + t + '</b>' + (t === 7 ? '<em>¡Despierta el dragón!</em>' : ''), d); if (t === 7) { shake(1.4); snd('dragon'); } await wait(t === 7 ? 1300 : 650); drop(s); anim(d, [{ opacity: 1 }, { opacity: 0 }], 250).then(() => drop(d));
+      const m = $('map'), t = f.d[0] + f.d[1], d = mk('dz', '<div class="dice">' + die(f.d[0], 1) + die(f.d[1], 1) + '</div>', m); snd('dice'); await wait(950); const s = mk('sum' + (t === 7 ? ' red' : ''), '<b>' + t + '</b>' + (t === 7 ? '<em>¡Despierta el dragón!</em>' : ''), d); if (t === 7) { shake(1.4); snd('dragon'); } await wait(t === 7 ? 1300 : 650); await wait(1500 / (X.fast && X.fast(f.p) ? 1 : Math.min(1, S()))); drop(s); // segundo y medio de más, para que dé tiempo a leer el resultado
+      anim(d, [{ opacity: 1 }, { opacity: 0 }], 250).then(() => drop(d));
     },
     async gain(f, old, v, commit) {
       const g = G(v), jobs = [], ev = v.event ? EVENTS[v.event] : {}; let k = 0;

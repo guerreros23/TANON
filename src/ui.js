@@ -65,7 +65,7 @@ const copy = o => JSON.parse(JSON.stringify(o));
 let running = false;
 const staged = () => U.role === 'tv' || U.role === 'solo', busy = () => (staged() ? running || queue.length > 0 : !!pop || queue.length > 0), bv = () => (staged() && U.bv) || U.v;
 const show = makeShow({
-  lite: () => document.documentElement.classList.contains('lite'), unit: () => unit, speed: () => (U.role === 'tv' ? 1 : U.fast ? .4 : .8) * (queue.length > 7 ? .45 : 1), big: true, calm: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches),
+  fast: i => U.role === 'solo' && U.fast && i !== 0, lite: () => document.documentElement.classList.contains('lite'), unit: () => unit, speed: () => (U.role === 'tv' ? 1 : U.fast ? .4 : .8) * (queue.length > 7 ? .45 : 1), big: true, calm: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches),
   cam: (p, min) => { if (!U.v || U.pick) return; if (U.role === 'tv') min *= 1.45; const xs = p.map(q => q.x), ys = p.map(q => q.y), x0 = Math.min.apply(null, xs) - 1.8, x1 = Math.max.apply(null, xs) + 1.8, y0 = Math.min.apply(null, ys) - 2.1, y1 = Math.max.apply(null, ys) + 1.7, B = mapBox(U.v), w = Math.max(x1 - x0, min), h = Math.max(y1 - y0, min * .62); vb = w > B[2] * .92 || h > B[3] * .92 ? null : [(x0 + x1 - w) / 2, (y0 + y1 - h) / 2, w, h]; U.far = !vb; layout(); },
   home: () => { vb = null; U.far = false; layout(); }, anchor: i => (U.role === 'solo' && i === 0 ? $('hand') : $((U.role === 'tv' ? 'pl' : 'rv') + i)), name: i => nm(i), col: i => col(i), colN: i => U.v.players[i].color, isMe: i => U.v.me >= 0 && i === U.v.me,
   pop: h => put('pop', h), popHTML: f => popHTML(f), glow: h => { const g = $('glw'); if (!g) return; const a = document.createElementNS(NS, 'g'); a.innerHTML = hexGlow(U.v, h); g.appendChild(a); later(a, 1800); },
@@ -204,27 +204,30 @@ function take(v) {
     if (v.phase === 'discard' && v.need[v.me] && !(old && old.phase === 'discard')) { buzz(150); U.dis = {}; }
     if (v.trade && v.trade.p !== v.me && (!old || !old.trade || old.trade.id !== v.trade.id)) buzz(40);
   }
-  const D = { dice: 1500, event: 4200, combat: 3300, shot: 5600, mission: 2600, title: 2400, dragon: 1700, play: 2100, loot: 1700, win: 2600, deal: 1200, gift: 2600 };
+  const D = { dice: 3000, event: 4200, combat: 3300, shot: 5600, mission: 2600, title: 2400, dragon: 1700, play: 2100, loot: 1700, win: 2600, deal: 1200, gift: 2600 };
   if (staged()) {
     if (!U.bv && old && old.players.length === v.players.length && old.phase !== 'over') U.bv = old;
     v.fx.forEach(f => { if (f.i <= lastFx) return; lastFx = f.i; if (show.has(f.type) && !(f.type === 'turn' && U.role === 'solo' && f.p !== v.me)) queue.push({ f, v }); });
     if (queue.length > 14) queue = queue.filter(q => ['bank', 'card', 'move', 'turn', 'dice'].indexOf(q.f.type) < 0);
     if (!queue.length && !running) U.bv = null; paint(); runShow(); return;
   }
+  const nuevos = v.fx.filter(f => f.i > lastFx);
   v.fx.forEach(f => {
     if (f.i <= lastFx) return; lastFx = f.i;
-    if (f.type === 'gain') { f.hit.forEach(h => { const own = G(v).hexes[h].v.some(x => v.B[x]); rises.push({ h, r: own ? TERR[v.hexes[h].t] : null }); }); }
+    if (f.type === 'gain') setTimeout(() => { if (U.v !== v && !(U.v && U.v.id === v.id)) return; f.hit.forEach(h => { const own = G(v).hexes[h].v.some(x => v.B[x]); rises.push({ h, r: own ? TERR[v.hexes[h].t] : null }); }); if ($('pcs')) board(); }, TIRA); // cuando los dados ya se han parado
     if (f.type === 'build') { play('build', f.k); if (f.v !== undefined) { flash = f.v; } }
     if (f.type === 'deal') play('coin');
     if (f.type === 'start' && f.p === v.me) G(v).verts[f.v].h.forEach(h => { if (TERR[v.hexes[h].t]) rises.push({ h, r: TERR[v.hexes[h].t] }); });
     let show = D[f.type] && f.type !== 'deal';
-    if (U.role === 'pad') show = ((f.type === 'combat' || f.type === 'shot') && (f.p === v.me || f.def === v.me)) || (f.type === 'mission' && ally(v, f.p, v.me)) || (f.type === 'gift' && f.q === v.me) || (f.type === 'event');
+    if (U.role === 'pad') show = ((f.type === 'combat' || f.type === 'shot') && (f.p === v.me || f.def === v.me)) || (f.type === 'mission' && ally(v, f.p, v.me)) || (f.type === 'gift' && f.q === v.me) || f.type === 'event' || f.type === 'dice';
     if (f.type === 'dice' && U.role === 'solo' && U.fast && f.p !== v.me) show = false;
     if (show) queue.push(Object.assign({ ms: D[f.type] * (U.role === 'solo' && U.fast ? .55 : 1) }, f));
   });
+  tarde = nuevos.some(f => f.type === 'dice');
   if (queue.length > 4) queue = queue.filter(f => ['dice', 'dragon', 'play', 'loot'].indexOf(f.type) < 0);
   paint(); pump();
 }
+const TIRA = 1100; let tarde = false; // lo que tardan los dados en pararse en el móvil
 function pump() {
   if (pop || !queue.length) return; pop = queue.shift(); const p = pop;
   play({ dice: 'dice', event: 'event', combat: 'combat', shot: 'boom', mission: 'premio', title: 'premio', dragon: 'dragon', win: 'win', play: 'papel', loot: 'coin', gift: 'coin' }[p.type], 5);
@@ -288,12 +291,13 @@ function paint() {
     mapGestures($('map'));
   }
   if (U.role === 'solo' && U.v.phase !== 'over') musica('mapa');
-  autoPick(); const v = U.v, p = P(), ev = v.event && EVENTS[v.event], pt = v.team ? teamPoints(v, v.team[me()], true) : points(v, me(), true).total;
-  put('top', '<span class="me"><i class="shd" style="background:' + col(me()).c + '"></i>' + esc(p.name) + '</span><button class="pt" data-a="mine" aria-label="' + (v.team ? 'Puntos de mi equipo' : 'Mis puntos') + ' y misiones"' + (v.team ? ' style="box-shadow:0 0 0 2px ' + ECOL[v.team[me()]] + '"' : '') + '>' + icon('punto') + '<b>' + pt + '</b>/' + v.target + '</button>' + (ev ? '<button class="ev" data-a="event" aria-label="Evento: ' + ev.n + '" style="background-image:url(' + art('e_' + v.event) + ')"><span>' + ev.n + '</span></button>' : '') + '<button data-a="menu" aria-label="Menú">' + icon('menu') + '</button>');
-  put('riv', v.order.filter(i => i !== me()).sort((a, b) => mate(b) - mate(a)).map(i => { const q = v.players[i]; return '<button id="rv' + i + '" data-a="rival:' + i + '" class="' + (v.cur === i ? 'cur ' : '') + (q.on ? '' : 'off') + (mate(i) ? ' mate' : '') + '" style="--c:' + PCOL[q.color].c + '"><b>' + (v.team ? '<i style="color:' + ECOL[v.team[i]] + '">' + icon(EIC[v.team[i]]) + '</i>' : '') + esc(q.name) + '</b><span>' + icon('punto') + '<strong>' + q.pts + '</strong>' + icon('madera') + (q.nHand > HAND_LIMIT ? '<em>' + q.nHand + '</em>' : q.nHand) + icon('tropa') + q.troops + '</span></button>'; }).join(''));
+  autoPick(); const v = U.v, p = P(), ev = v.event && EVENTS[v.event], pt = v.team ? teamPoints(v, v.team[me()], true) : points(v, me(), true).total, tr = troops(v, me()), nh = total(p.hand), rv = v.order.filter(i => i !== me()).sort((a, b) => mate(b) - mate(a));
+  put('top', '<span class="me" style="--c:' + col(me()).c + '">' + pic('i_sold' + p.color) + '<span><b>' + esc(p.name) + '</b><small>' + tr + (tr === 1 ? ' tropa' : ' tropas') + '</small></span></span><button class="pt" data-a="mine" aria-label="' + (v.team ? 'Puntos de mi equipo' : 'Mis puntos') + ' y misiones"' + (v.team ? ' style="box-shadow:0 0 0 2px ' + ECOL[v.team[me()]] + '"' : '') + '>' + icon('punto') + '<b>' + pt + '</b>/' + v.target + '<i style="width:' + Math.min(100, Math.round(pt / v.target * 100)) + '%"></i></button>' + (ev ? '<button class="ev" data-a="event" aria-label="Evento: ' + ev.n + '" style="background-image:url(' + art('e_' + v.event) + ')"><span>' + ev.n + '</span></button>' : '') + '<button data-a="menu" aria-label="Menú">' + icon('menu') + '</button>');
+  $('riv').className = 'riv' + (rv.length > 3 ? ' muchos' : ''); put('riv', rv.map(i => { const q = v.players[i]; return '<button id="rv' + i + '" data-a="rival:' + i + '" class="' + (v.cur === i ? 'cur ' : '') + (q.on ? '' : 'off') + (mate(i) ? ' mate' : '') + '" aria-label="' + esc(q.name) + ': ' + q.pts + ' puntos, ' + q.nHand + ' recursos, ' + q.troops + ' tropas' + (v.cur === i ? '. Es su turno' : '') + '" style="--c:' + PCOL[q.color].c + '"><b>' + (v.team ? '<i style="color:' + ECOL[v.team[i]] + '">' + icon(EIC[v.team[i]]) + '</i>' : '') + esc(q.name) + '</b><span><strong>' + icon('punto') + q.pts + '</strong><span' + (q.nHand > HAND_LIMIT ? ' class="ojo"' : '') + '>' + pic('i_saco', 'i') + q.nHand + '</span><span>' + pic('i_sold' + q.color, 'i') + q.troops + '</span></span></button>'; }).join(''));
   board();
   const pk = staged() && busy() ? null : U.pick; put('ask', pk ? '<div class="ask"><span>' + pk.ask + '</span>' + (pk.force ? '' : '<button data-a="nopick" aria-label="Cancelar">' + icon('x') + '</button>') + '</div>' : '');
-  put('hand', RES.map(r => '<div class="' + (p.hand[r] ? '' : 'z') + '" aria-label="' + RNAME[r] + ': ' + p.hand[r] + '">' + (delta[r] ? '<em data-n="' + v.fxn + '">+' + delta[r] + '</em>' : '') + icon(r) + '<b>' + p.hand[r] + '</b></div>').join('') + (v.phase !== 'over' && total(p.hand) > HAND_LIMIT ? '<p>Llevas ' + total(p.hand) + ' recursos. Si sale un 7, pierdes ' + Math.floor(total(p.hand) / 2) + '.</p>' : ''));
+  put('hand', '<p class="lim' + (nh > HAND_LIMIT ? ' mal' : '') + '"><b>' + nh + '<small>/' + HAND_LIMIT + '</small></b><i>' + Array.from({ length: HAND_LIMIT }, (_, k) => '<u' + (k < nh ? ' class="on"' : '') + '></u>').join('') + '</i><span>' + (nh > HAND_LIMIT ? 'Si sale un 7, pierdes ' + Math.floor(nh / 2) : 'Con más de ' + HAND_LIMIT + ', ojo al 7') + '</span></p>' +
+    RES.map(r => '<div class="r-' + r + (p.hand[r] ? '' : ' z') + '" aria-label="' + RNAME[r] + ': ' + p.hand[r] + '">' + (delta[r] ? '<em' + (tarde ? ' class="tarde"' : '') + ' data-n="' + v.fxn + '">+' + delta[r] + '</em>' : '') + icon(r) + '<b>' + p.hand[r] + '</b></div>').join(''));
   put('act', actions());
   const s = autoSheet() || U.sheet; put('tip', s || busy() ? '' : tipHTML()); layout(); put('veil', s ? wrap(sheetHTML(s), s.lock) : '');
   put('nt', U.role === 'pad' && U.net !== 'ok' ? '<div class="net">Reconectando con la tele…</div>' : '');
@@ -347,15 +351,16 @@ function board() {
   const sk = $('sky'), c = 'sky ' + (D.event ? 'ev-' + D.event : ''); if (sk.className !== c) sk.className = c;
   layout();
 }
+const turno = t => { const q = U.v.players[U.v.cur]; return '<div class="wait turno" style="--c:' + PCOL[q.color].c + '">' + pic('i_sold' + q.color) + '<span>' + t + '</span><b>' + esc(q.name) + '</b></div>'; };
 const canAct = () => myTurn() && U.v.phase === 'main';
 function actions() {
   const v = U.v, p = P(), pk = staged() && busy() ? null : U.pick;
   if (pk) return '<button class="btn go wide" data-a="okpick" ' + (pk.sel ? '' : 'disabled') + '>' + (pk.sel ? pk.ok : 'Toca una marca en el mapa') + '</button>';
   if (v.phase === 'over') return '<div class="wait">Fin de la partida</div>';
-  if (v.phase === 'setup') return '<div class="wait">Elige sitio ' + sw(v.players[v.cur].color) + esc(v.players[v.cur].name) + '</div>';
+  if (v.phase === 'setup') return turno('Elige sitio');
   const can = ['camino', 'aldea', 'fortaleza'].concat(Object.keys(EDIF)).filter(k => canPay(p.hand, COST[k]) && spots(k).length).length, cards = p.cards.filter(c => !c.new && c.k !== 'reliquia').length, act = canAct();
   const row4 = '<div class="acts' + (act ? '' : ' ver') + '"><button data-a="s:build">' + icon('fortaleza') + 'Construir' + (can ? '<u>' + can + '</u>' : '') + '</button><button data-a="s:army">' + icon('tropa') + 'Tropas</button><button data-a="s:cards">' + icon('carta') + 'Cartas' + (cards && !(act && v.played) ? '<u>' + cards + '</u>' : '') + '</button><button data-a="s:trade">' + icon('trato') + 'Cambiar</button></div>';
-  if (!myTurn()) return row4 + '<div class="wait">' + (v.phase === 'discard' && Object.keys(v.need).length ? 'El dragón ruge: hay quien tiene que descartar' : 'Turno de&nbsp;' + sw(v.players[v.cur].color) + esc(v.players[v.cur].name)) + '</div>';
+  if (!myTurn()) return row4 + (v.phase === 'discard' && Object.keys(v.need).length ? '<div class="wait">El dragón ruge: hay quien tiene que descartar</div>' : turno('Turno de'));
   if (v.phase === 'roll') return row4 + '<button class="btn go wide" data-a="roll">Tirar los dados</button>';
   if (v.phase !== 'main') return row4 + '<div class="wait">' + (v.phase === 'discard' ? 'Esperando a que descarten los demás' : '') + '</div>';
   return row4 + '<button class="btn go wide" data-a="end">Terminar turno</button>';
@@ -597,6 +602,7 @@ const CMD = {
 };
 app.addEventListener('click', e => {
   wake(); if (window.VB_AWAKE) awake();
+  if (U.role === 'pad' && pop && pop.type === 'dice') { const p = pop; setTimeout(() => { if (pop === p) nextPop(); }); } // un toque quita los dados
   if (U.role === 'solo' && running) { show.skip(); if (!e.target.closest('#act,#top,.sheet')) return; }
   const pk = e.target.closest('[data-pick]'); if (pk) { if (moved || !U.pick) return; const k = pk.getAttribute('data-pick'), sc = $('world').getBoundingClientRect().width / world(U.v)[0]; U.pick.sel = k; buzz(15);
     if (sc < 33) { const i = +k.slice(1), g = G(U.v), q = k[0] === 'v' ? vpos(U.v, i) : k[0] === 'h' ? hpos(U.v, i) : vpos(U.v, g.edges[i].a); vb = [q.x - 3.2, q.y - 3.2, 6.4, 6.4]; } paint(); return; }
