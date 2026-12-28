@@ -66,7 +66,8 @@ let running = false;
 const staged = () => U.role === 'tv' || U.role === 'solo', busy = () => (staged() ? running || queue.length > 0 : !!pop || queue.length > 0), bv = () => (staged() && U.bv) || U.v;
 const show = makeShow({
   fast: i => U.role === 'solo' && U.fast && i !== 0, lite: () => document.documentElement.classList.contains('lite'), unit: () => unit, zoom: () => cerca, speed: () => (U.role === 'tv' ? 1 : U.fast ? .4 : .8) * (queue.length > 7 ? .45 : 1), big: true, calm: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches),
-  cam: (p, min, m) => { if (!U.v || U.pick) return; m = m || 1; if (U.role === 'tv') min *= 1.45; const xs = p.map(q => q.x), ys = p.map(q => q.y), x0 = Math.min.apply(null, xs) - 1.8 * m, x1 = Math.max.apply(null, xs) + 1.8 * m, y0 = Math.min.apply(null, ys) - 2.1 * m, y1 = Math.max.apply(null, ys) + 1.7 * m, B = mapBox(U.v), w = Math.max(x1 - x0, min), h = Math.max(y1 - y0, min * .62); vb = w > B[2] * .92 || h > B[3] * .92 ? null : [(x0 + x1 - w) / 2, (y0 + y1 - h) / 2, w, h]; U.far = !vb; layout(); },
+  cam: (p, min, m, L) => { if (!U.v || U.pick) return; m = m || 1; // L: recuadros que ni los bordes ni los paneles pueden tapar
+    if (U.role === 'tv') min *= 1.45; const xs = p.map(q => q.x), ys = p.map(q => q.y), x0 = Math.min.apply(null, xs) - 1.8 * m, x1 = Math.max.apply(null, xs) + 1.8 * m, y0 = Math.min.apply(null, ys) - 2.1 * m, y1 = Math.max.apply(null, ys) + 1.7 * m, B = mapBox(U.v), w = Math.max(x1 - x0, min), h = Math.max(y1 - y0, min * .62); b = [(x0 + x1 - w) / 2, (y0 + y1 - h) / 2, w, h]; vb = L && $('map') ? despeja(b, L) : w > B[2] * .92 || h > B[3] * .92 ? null : b; U.far = !vb; layout(); },
   home: () => { vb = null; U.far = false; layout(); }, anchor: i => (U.role === 'solo' && i === 0 ? $('hand') : $((U.role === 'tv' ? 'pl' : 'rv') + i)), name: i => nm(i), col: i => col(i), colN: i => U.v.players[i].color, isMe: i => U.v.me >= 0 && i === U.v.me,
   pop: h => put('pop', h), popHTML: f => popHTML(f), glow: h => { const g = $('glw'); if (!g) return; const a = document.createElementNS(NS, 'g'); a.innerHTML = hexGlow(U.v, h); g.appendChild(a); later(a, 1800); },
   pulse: i => { if (i === undefined) return; const e = U.role === 'solo' && i === 0 ? $('hand') : $((U.role === 'tv' ? 'pl' : 'rv') + i); if (e && e.animate) e.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.045)' }, { transform: 'scale(1)' }], 240); },
@@ -320,9 +321,20 @@ function cabe(r, a0, B) { // [cuánto se encoge la isla, cuánto baja]
   let z = 1, y = 0; for (let ok = false; !ok && z > .84; ) { const m = (1 - z) * H / 2; for (let d = 0; d <= m + 1 && !ok; d += 6) { if (va(z, d)) { y = d; ok = true; } else if (va(z, -d)) { y = -d; ok = true; } } if (!ok) z -= .01; }
   return (hueco = { k, z, y });
 }
+const marco = (r, cerca) => { // lo que queda libre entre la barra de arriba y el aviso de abajo: [dónde empieza, cuánto mide]
+  const ak = $('ask'), tp = $('tip'), a0 = U.role === 'tv' ? (cerca ? 0 : r.height * (U.v.nteam === 3 ? .1 : .055)) : ak && ak.firstChild ? 58 : 0; return [a0, Math.max(180, r.height - a0 - (tp && tp.firstChild ? tp.firstChild.offsetHeight + 8 : 0))]; };
+function despeja(b, L) { // corre o aleja el encuadre lo justo para que esos recuadros se vean enteros
+  const r = $('map').getBoundingClientRect(), [a0, rh] = marco(r, 1), P = ['cl', 'cr', 'rnd', 'lg', 'who'].map($).filter(e => e && e.firstChild).map(e => e.getBoundingClientRect()).concat({ left: r.left, right: r.right, top: r.top, bottom: r.top + rh + a0, fuera: 1 }); let mejor = b, menos = 1e9;
+  for (let z = 1; z < 1.62 && (z - 1) * 8 < menos; z += .06) for (let i = -6; i < 7; i++) for (let j = -6; j < 7; j++) {
+    const w = b[2] * z, h = b[3] * z, s = Math.min(r.width / w, rh / h), cx = b[0] + b[2] / 2 + i * .3, cy = b[1] + b[3] / 2 + j * .3, X0 = r.left + r.width / 2, Y0 = r.top + a0 + rh / 2; let c = (z - 1) * 8 + Math.hypot(i, j) * .1;
+    for (let k = 0; k < L.length && c < menos; k++) { const q = L[k], x0 = X0 + (q[0] - cx) * s, y0 = Y0 + (q[1] - cy) * s, x1 = X0 + (q[2] - cx) * s, y1 = Y0 + (q[3] - cy) * s; P.forEach(p => { const t = Math.max(0, Math.min(x1, p.right) - Math.max(x0, p.left)) * Math.max(0, Math.min(y1, p.bottom) - Math.max(y0, p.top)) / ((x1 - x0) * (y1 - y0)); c += 8 * (p.fuera ? 1 - t : t); }); }
+    if (c < menos) { menos = c; mejor = [cx - w / 2, cy - h / 2, w, h]; }
+  }
+  return mejor;
+}
 function layout() { // coloca el mundo según el encuadre
   const m = $('map'), w = $('world'); if (!m || !U.v || !w) return; const W = world(U.v), r = m.getBoundingClientRect(); if (!r.width) return;
-  const ak = $('ask'), tp = $('tip'), a0 = U.role === 'tv' ? (vb ? 0 : r.height * (U.v.nteam === 3 ? .1 : .055)) : ak && ak.firstChild ? 58 : 0, t0 = tp && tp.firstChild ? tp.firstChild.offsetHeight + 8 : 0, rh = Math.max(180, r.height - a0 - t0);
+  const [a0, rh] = marco(r, vb);
   const B = mapBox(U.v), u = Math.min(r.width / B[2], r.height / B[3]);
   if (Math.abs(u - unit) > .01 || w.dataset.k !== boardKey) { unit = u; w.dataset.k = boardKey; w.style.width = (W[0] * u) + 'px'; w.style.height = (W[1] * u) + 'px'; $('board').setAttribute('viewBox', [-W[0] / 2, -W[1] / 2, W[0], W[1]].map(n => n.toFixed(3)).join(' ')); }
   const q = U.role === 'tv' && !vb ? cabe(r, a0, B) : { z: 1, y: 0 }, b = vb || base(), s = Math.min(r.width / b[2], rh / b[3]) / u * q.z, cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2;

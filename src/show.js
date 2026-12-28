@@ -114,8 +114,8 @@ export function makeShow(X) { // X: unit, speed, cam, anchor, name, col, pop, ca
     snd('marcha'); const ms = 700 + d.l * 330; await all(at_.map((a, i) => a.to(goal[i], ms, { delay: i * 70 }))); return { at: at_, df, d };
   }
   const F = makeAnima(X, { film, wait, at, snd, shake, para: () => skip, pon: e => { live.add(e); $('actors').appendChild(e); }, quita: drop });
-  async function dragonFly(from, to, toca) { // toca: lo que pasa al pisar la casilla nueva
-    const pie = h => { const p = hpos(V, h); return { x: p.x, y: p.y + DRAG.y * K }; }, a = pie(from), b = pie(to); if (!X.calm && await F.lista(['dragon'])) { X.dragon(false); return F.vuela(a, b, { toca, suelta: () => X.dragon(true) }); }
+  async function dragonFly(from, to, toca, mas) { // toca: lo que pasa al pisar la casilla nueva; mas: otros recuadros que se tienen que ver
+    const pie = h => { const p = hpos(V, h); return { x: p.x, y: p.y + DRAG.y * K }; }, a = pie(from), b = pie(to), L = F.cajas(a, b); X.cam([hpos(V, from), hpos(V, to)], 6, 1, L && L.concat(mas || [])); await wait(280); if (!X.calm && await F.lista(['dragon'])) { X.dragon(false); return F.vuela(a, b, { toca, suelta: () => X.dragon(true) }); }
     const ve = (p, de, hasta, ms) => { const k = actor('dragon', p, 2.7 * DRAG.s, { base: .5 + .45 * H / 2.7, cls: 'fijo' }); return anim(k.el, [{ opacity: de }, { opacity: hasta }], ms).then(() => k.gone()); }; // sin movimiento: se desvanece en un sitio y aparece en el otro
     X.dragon(false); await ve(a, 1, 0, 400); if (toca) toca(); snd('dragon'); await ve(b, 0, 1, 500); X.dragon(true);
   }
@@ -208,9 +208,9 @@ export function makeShow(X) { // X: unit, speed, cam, anchor, name, col, pop, ca
         emit('fire', () => scr(E), 900, { n: 5 }); snd('fuego'); await wait(700); commit(); snd('thud'); shake(1); burst('smoke', scr(E), { n: 16 }); await wait(800); }
     },
     async dragon(f, old, v, commit) {
-      const from = f.from === undefined ? old.dragon : f.from, a = hpos(v, from), b = hpos(v, f.hex), roba = f.victim !== null && f.victim !== undefined; let saco = null; X.cam([a, b, { x: b.x, y: b.y - .7 }], 6); await wait(280);
+      const from = f.from === undefined ? old.dragon : f.from, b = hpos(v, f.hex), roba = f.victim !== null && f.victim !== undefined; let saco = null;
       const robo = async () => { await wait(450); const l = label({ x: b.x, y: b.y - 1.2 }, f.p, X.isMe(f.victim) ? 'te roba' : (X.isMe(f.p) ? 'robas a ' : 'roba a ') + X.name(f.victim), 1); await fly('i_saco', A(f.victim), A(f.p), { ms: 1000, who: f.p }); await wait(250); drop(l); };
-      await dragonFly(from, f.hex, () => { commit(); if (roba) saco = robo(); }); await (saco || wait(250));
+      await dragonFly(from, f.hex, () => { commit(); if (roba) saco = robo(); }, roba ? [[b.x - 1.5, b.y - 1.9, b.x + 1.5, b.y - 1.2]] : []); await (saco || wait(250));
     },
     async event(f, old, v, commit) {
       X.home(); X.pop(X.popHTML(f)); snd('event'); await wait(2700); X.pop(''); const c = v, g = G(v), caps = Object.keys(v.B).map(Number).filter(x => v.B[x].cap), w = W();
@@ -239,7 +239,8 @@ export function makeShow(X) { // X: unit, speed, cam, anchor, name, col, pop, ca
   };
   return {
     has: t => !!SC[t], preload: () => preload(['a_orco', 'a_carro', 'a_espia', 'i_saco', 'i_carta', 'i_dragon', 'a_bala'].concat([0, 1, 2, 3, 4, 5, 6].map(i => 'a_can' + i), [0, 1, 2, 3, 4, 5].map(i => 'i_sold' + i), ['madera', 'piedra', 'trigo', 'oveja', 'mana'].map(r => 'i_' + r))).then(F.prepara),
-    async run(f, old, v, commit) { skip = false; V = v; let done = false; const pelea = f.type === 'combat' || f.type === 'shot' || f.type === 'dragon' || (f.type === 'event' && f.k === 'horda'); if (pelea) X.lucha(1); const c = () => { if (!done) { done = true; commit(); } }; try { await SC[f.type](f, old, v, c); } catch (e) { if ($('world')) console.warn('escena', f.type, e); } finally { if (pelea) X.lucha(-1); if (skip) F.corta(); Array.from(live).forEach(e => { if (!e.classList.contains('rib') && !e.classList.contains('tabla')) drop(e); }); nohud(); X.pop(''); X.dragon(true); skip = false; } return done; }, // el polvo que quede en el aire se va solo
+    async run(f, old, v, commit) { skip = false; V = v; let done = false; const pelea = f.type === 'combat' || f.type === 'shot' || f.type === 'dragon' || (f.type === 'event' && f.k === 'horda'), claro = on => { const m = $('map'); if (m && (pelea || f.type === 'loot' || f.type === 'play' || f.k === 'vuelo')) m.classList.toggle('claro', on); }; if (pelea) X.lucha(1); claro(true); // la niebla se aparta mientras hay acción
+      const c = () => { if (!done) { done = true; commit(); } }; try { await SC[f.type](f, old, v, c); } catch (e) { if ($('world')) console.warn('escena', f.type, e); } finally { if (pelea) X.lucha(-1); claro(false); if (skip) F.corta(); Array.from(live).forEach(e => { if (!e.classList.contains('rib') && !e.classList.contains('tabla')) drop(e); }); nohud(); X.pop(''); X.dragon(true); skip = false; } return done; }, // el polvo que quede en el aire se va solo
     skip() { skip = true; Array.from(pend).forEach(o => o.r()); P = []; },
     clear() { skip = true; F.corta(); Array.from(pend).forEach(o => o.r()); Array.from(live).forEach(drop); P = []; },
   };

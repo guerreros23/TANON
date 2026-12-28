@@ -168,9 +168,14 @@ export function makeAnima(X, T) { // T: film, wait, pon, quita, at, snd, shake, 
   }
   const paso = (l, t) => { let i = 0; while (i < l.length - 1 && t >= l[i + 1][0]) i++; return l[i][1]; }; // qué dibujo toca: [[desde, dibujo], …]
   const SALTA = [[0, 0], [70, 1], [150, 2], [345, 3], [390, 4]], POSA = [[0, 5], [45, 6], [85, 7], [215, 8], [275, 9], [330, 10], [390, 11], [700, 12], [765, 13]];
-  async function vuela(A, B, o) { // de un punto del mapa a otro. o.toca: lo que pasa al pisar; o.suelta: justo antes de quitarlo
-    const D = criatura(), gx = B.x - A.x, gy = (A.y - B.y) / K, d = Math.hypot(gx, gy) || .01, rv = Math.atan2(gy, gx) / RAD; let de = ((rv - RUMBO + 180) % 360 + 360) % 360 - 180; if (de > 150) de -= 360; // si hay que dar media vuelta, la da por delante, enseñando la cara
+  const talla = z => DRAG.s * (1 + .24 * Math.max(0, z - .64)); // más grande cuanto más cerca de quien mira
+  function viaje(A, B) { // las cuentas de un vuelo: rumbo, tiempos y, con en(q), dónde está en cada momento (de 0 a 1)
+    const gx = B.x - A.x, gy = (A.y - B.y) / K, d = Math.hypot(gx, gy) || .01, rv = Math.atan2(gy, gx) / RAD; let de = ((rv - RUMBO + 180) % 360 + 360) % 360 - 180; if (de > 150) de -= 360; // si hay que dar media vuelta, la da por delante, enseñando la cara
     const T1 = 170, T2 = 230, gi = Math.min(420, Math.abs(de) * 2.6), TV = Math.max(T1 + T2 + 2 * gi + 140, tope(800 + d * 150, 980, 1900)), Z = tope(1.4 + d * .2, 1.65, 2.7), am = (de > 0 ? -1 : 1) * Math.min(.9, d * .11), nx = -gy / d, ny = gx / d;
+    return { d, de, T1, T2, gi, TV, am, en(q) { const s = suave(q), c = am * Math.sin(Math.PI * s), su = Math.sin(Math.min(1, q / .4) * Math.PI / 2), ba = suave((q - .56) / ((TV - 150) / TV - .56)), fin = tope((q * TV - TV + 150) / 150, 0, 1); return { s, su, ba, x: A.x + gx * s + nx * c, y: A.y - (gy * s + ny * c) * K, z: .64 + (Z - .64) * su - (Z - .94) * ba - .42 * fin * fin }; } };
+  }
+  async function vuela(A, B, o) { // de un punto del mapa a otro. o.toca: lo que pasa al pisar; o.suelta: justo antes de quitarlo
+    const D = criatura(), ida = viaje(A, B), { d, de, T1, T2, gi, TV, am } = ida;
     // En tierra: se encoge, coge impulso y salta
     const M = mesa(A, 4.4, 3.2, { y: .62, res: 130 }); D.ve('suelo', 0); D.pon(A, 0, DRAG.s); T.snd('bufa'); await T.film(430, t => { D.ve('suelo', paso(SALTA, t)); const v = t > 150 && t < 345 ? Math.sin(t * .21) * .006 : 0; D.pon({ x: A.x + v, y: A.y }, 0, DRAG.s); });
     T.snd('despega'); T.shake(.7); M.corona({ n: 16, s: 2.4, g: .13, v: 1, r: .4, a: .7 }); M.corona({ n: 9, s: 1.6, g: .1, v: .9, r: .35, a: .6, m: 'tierra' }); M.onda({ r0: .3, r1: 1.7, v: .5, a: .4, c: '240,224,190' });
@@ -178,13 +183,13 @@ export function makeAnima(X, T) { // T: film, wait, pon, quita, at, snd, shake, 
     const G = TV > 1370 ? Math.min(420, TV - 1250) : 0, Ta = TV - T1 - T2 - G, df = Math.max(1, Math.round(Ta * .0027 - .36)) + .36, kg = Math.round(.29 + df / 2) + .27, tg = (kg - .56) / df * Ta; // los aletazos justos para llegar a la frenada con las alas arriba; el planeo cae hacia la mitad
     const fase = q => (!G || q < tg ? .56 + df * q / Ta : q < tg + G ? kg + .07 * Math.sin((q - tg) / G * PI2) : .56 + df * (q - G) / Ta); let vez = 0;
     await T.film(TV, t => {
-      const q = t / TV, s = suave(q), p = { x: A.x + gx * s + nx * am * Math.sin(Math.PI * s), y: A.y - (gy * s + ny * am * Math.sin(Math.PI * s)) * K }, w = Math.min(suave((t - T1 * .6) / gi), 1 - suave((t - (TV - T2 - gi)) / gi)), r = RUMBO + (de + Math.atan2(am * Math.PI * Math.cos(Math.PI * s), d) / RAD) * w;
-      const su = Math.sin(Math.min(1, q / .4) * Math.PI / 2), ba = suave((q - .56) / ((TV - 150) / TV - .56)), fin = tope((t - TV + 150) / 150, 0, 1); let z = .64 + (Z - .64) * su - (Z - .94) * ba - .42 * fin * fin, lam, i, flip = false, g = 0;
+      const q = t / TV, p = ida.en(q), { s, su, ba } = p, w = Math.min(suave((t - T1 * .6) / gi), 1 - suave((t - (TV - T2 - gi)) / gi)), r = RUMBO + (de + Math.atan2(am * Math.PI * Math.cos(Math.PI * s), d) / RAD) * w;
+      let z = p.z, lam, i, flip = false, g = 0;
       if (t < T1) { lam = 'aire'; i = t < 50 ? 0 : t < 110 ? 1 : 2; } else if (t >= TV - T2) { const k = t - TV + T2; lam = 'aire'; i = 3 + (k < 50 ? 0 : k < 130 ? 1 : k < 180 ? 2 : 3); } else {
         const f = fase(t - T1), v = Math.floor(f - .1); if (v > vez) { vez = v; T.snd('ala'); if (z < 1.35) M.corona({ x: p.x - A.x, y: (p.y - A.y) / K, n: 7, s: 1.5, g: .1, v: .7, r: .4, a: .35 }); }
         const V = vista(r), sube = (su < 1 ? 1 - q / .4 : 0) - (ba > 0 && ba < 1 ? .55 : 0); lam = V.lam; flip = V.flip; i = Math.floor(f % 1 * 12) % 12; g = -(V.giro + sube * .24 * V.de) * (flip ? -1 : 1); z += .06 * Math.sin((f - .35) * PI2) * su;
       }
-      D.ve(lam, i, flip, z); D.pon(p, z, DRAG.s * (1 + .24 * Math.max(0, z - .64)), g); // más grande cuanto más cerca de quien mira
+      D.ve(lam, i, flip, z); D.pon(p, z, talla(z), g);
     });
     // Toca tierra con todo su peso, se aplasta, se levanta y ruge
     const N = mesa(B, 5, 3.6, { res: 160 }), F = mesa(B, 2.6, 1.6, { y: .7, res: 110, del: 1 }); if (o.toca) o.toca(); T.snd('aterriza'); T.shake(2.1); N.corona({ n: 24, s: 3.1, g: .17, v: 1.3, r: .5, a: .8 }); N.corona({ n: 16, s: 2.2, g: .13, v: 1.1, r: .45, a: .75, m: 'tierra' }); N.corona({ n: 8, s: 1.3, g: .14, v: .9, r: .35, a: .5, m: 'claro' }); for (let i = 0; i < 6; i++) F.polvo({ x: az(-.45, .45), y: az(.1, .22), vx: az(-.9, .9), vy: az(.1, .4), vz: .05, r0: .05, r1: az(.14, .22), v: az(.4, .7), a: .55, m: i % 2 ? 'tierra' : 'polvo' }); N.onda({ r0: .3, r1: 2.3, v: .6, a: .7, c: '250,236,204' }); N.cascotes('torre', { n: 14, s: 2, h: 1.2 });
@@ -196,6 +201,7 @@ export function makeAnima(X, T) { // T: film, wait, pon, quita, at, snd, shake, 
   return {
     prepara: async () => { if (X.calm) return; await pide('humo'); await pide('dragon'); await pide('torre'); if (L.dragon) await repasa(); },
     lista: async l => { if (l.some(k => !L[k])) { prisa++; await Promise.race([Promise.all(l.concat('humo').map(pide)), T.wait(1500)]); prisa--; } return l.every(k => !!L[k]); }, // si no llegan a tiempo, la escena va sin ellas
+    cajas: (A, B) => { if (X.calm) return null; const ida = viaje(A, B); return [0, .07, .15, .25, .35, .5, .7, 1].map(q => { const p = ida.en(q), e = talla(p.z), y = p.y - p.z * H * e; return [p.x - 1.1 * e, y - 1.25 * e, p.x + 1.1 * e, y + .75 * e]; }); }, // por dónde pasará el dragón, para que la cámara le deje sitio
     hay: k => !!LAM[k], mesa, rompe, vuela, corta: () => Array.from(mesas).forEach(E => E.fin()),
   };
 }
