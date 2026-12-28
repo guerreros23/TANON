@@ -102,6 +102,8 @@ export function marks(s, m) {
   (m.hexes || []).forEach(i => { o += '<g class="pk' + (m.sel === 'h' + i ? ' sel' : '') + '" data-pick="h' + i + '"><polygon class="hxp" points="' + hexPts(g, g.hexes[i], .84) + '"/></g>'; });
   (m.edges || []).forEach(e => { o += '<g class="pk' + (m.sel === 'e' + e ? ' sel' : '') + '" data-pick="e' + e + '"><line ' + line(e, .1) + ' stroke="transparent" stroke-width=".6"/><line class="lb" ' + line(e, .22) + '/><line class="ln" ' + line(e, .22) + '/></g>'; });
   (m.verts || []).forEach(v => { const V = g.verts[v], on = !!s.B[v]; o += '<g class="pk' + (m.sel === 'v' + v ? ' sel' : '') + '" data-pick="v' + v + '" transform="translate(' + f(V.x) + ' ' + f(V.y * K) + ')"><ellipse rx=".48" ry=".44" fill="transparent"/>' + (on ? '<ellipse class="ring" rx=".56" ry=".46"/>' : '<ellipse class="dot" rx=".19" ry=".155"/>') + '</g>'; });
+  const cruz = p => '<path class="cz" d="M' + f(p.x - .13) + ' ' + f(p.y - .11) + 'l.26 .22m0 -.22l-.26 .22"/>', V = i => pj(g.verts[i]), M = e => { const a = V(g.edges[e].a), b = V(g.edges[e].b); return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+  if (m.no) o = '<g class="czs">' + m.no.map(i => cruz(m.b === 'camino' ? M(i) : V(i)).replace(/class="cz"/, 'class="cz b"') + cruz(m.b === 'camino' ? M(i) : V(i))).join('') + '</g>' + o;
   return o;
 }
 export const hexGlow = (s, i) => '<polygon class="hit" points="' + hexPts(G(s), G(s).hexes[i], .98) + '"/>';

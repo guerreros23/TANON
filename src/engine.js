@@ -1,5 +1,5 @@
 // Motor de reglas de TANON. Sin pantalla ni red: solo estado + acciones.
-export const VER = 5; // súbelo si cambian las reglas o los recursos: tele y móviles tienen que llevar la misma
+export const VER = 6; // súbelo si cambian las reglas o los recursos: tele y móviles tienen que llevar la misma
 export const RES = ['madera', 'piedra', 'trigo', 'oveja', 'mana'];
 export const RNAME = { madera: 'Madera', piedra: 'Piedra', trigo: 'Trigo', oveja: 'Ovejas', mana: 'Maná' };
 export const cuanto = (n, r) => (r === 'oveja' ? n + (n === 1 ? ' oveja' : ' ovejas') : n + ' de ' + RNAME[r].toLowerCase());
@@ -80,7 +80,6 @@ export const TEAMS = { 2: [[0, 3, 5], [1, 4, 2]], 3: [[0, 3], [1, 4], [5, 2]] };
 export const TEAM_NAME = ['Fuego', 'Mar', 'Luna'];
 export const teamOf = (color, n) => (TEAMS[n] ? TEAMS[n].findIndex(l => l.indexOf(color) >= 0) : -1);
 export const TEAM_TARGETS = { 2: [18, 26, 34], 3: [24, 36, 48] }; // puntos entre todos, según cuántos sois por equipo
-export const GIFT_MAX = 2;         // recursos que puedes pasar a tu equipo en cada turno
 // ¿Salen equipos iguales con estos colores? Devuelve cuántos hay en cada uno, o null si no cuadra
 export function teamSize(colors, n) { if (!TEAMS[n]) return null; const c = TEAMS[n].map((_, t) => colors.filter(x => teamOf(x, n) === t).length); return c[0] > 0 && c.every(x => x === c[0]) && colors.length > n ? c[0] : null; }
 export const targetsFor = (n, per) => (n ? TEAM_TARGETS[per] || TEAM_TARGETS[2] : TARGETS);
@@ -236,6 +235,22 @@ export function legalRoads(s, p) {
 export const legalForts = (s, p) => mine(s, p).filter(v => s.B[v].lv === 1);
 export const legalEdif = (s, p, k) => (k === 'templo' && mine(s, p).some(v => s.B[v].e === 'templo')) ? [] : mine(s, p).filter(v => !s.B[v].e);
 export const legalTroop = (s, p) => mine(s, p).filter(v => s.B[v].tr < cap(s.B[v]));
+export const left = (s, p, k) => (k === 'camino' ? LIMITS.camino - Object.keys(s.E).filter(e => s.E[e] === p).length : LIMITS[k] ? LIMITS[k] - mine(s, p).filter(v => s.B[v].lv === (k === 'aldea' ? 1 : 2)).length : 99); // piezas que te quedan
+// Por qué no se puede poner algo en un sitio ('' si se puede). El motor y el móvil dicen lo mismo
+export function whyNot(s, p, k, at) {
+  const g = G(s), b = s.B[at], mio = b && b.o === p, eq = s.team ? ' de tu equipo' : ' tuyo';
+  if (k === 'camino') {
+    if (legalRoads(s, p).indexOf(at) >= 0) return ''; if (s.E[at] !== undefined) return 'Ahí ya hay un camino.';
+    const e = g.edges[at], llega = e && [e.a, e.b].some(v => g.verts[v].e.some(j => s.E[j] !== undefined && ally(s, s.E[j], p))); return llega ? 'Un asentamiento rival te corta el paso.' : 'El camino tiene que salir de otro camino o asentamiento' + eq + '.';
+  }
+  if (k === 'aldea') {
+    if (legalVillages(s, p).indexOf(at) >= 0) return ''; if (b) return 'Ahí ya hay un asentamiento.';
+    const v = g.verts[at]; return v && v.n.some(j => s.B[j]) ? 'Demasiado cerca: entre dos aldeas tiene que haber 2 tramos.' : 'Hasta ahí no llega ningún camino' + eq + '.';
+  }
+  if (k === 'fortaleza') return legalForts(s, p).indexOf(at) >= 0 ? '' : mio ? 'Ya es una fortaleza.' : 'Elige una aldea tuya.';
+  if (k === 'tropa') return legalTroop(s, p).indexOf(at) >= 0 ? '' : mio ? 'Ahí no caben más tropas.' : 'Elige un asentamiento tuyo.';
+  return legalEdif(s, p, k).indexOf(at) >= 0 ? '' : k === 'templo' && mine(s, p).some(v => s.B[v].e === k) ? 'Solo puedes tener un gran templo.' : mio ? 'Ahí ya hay un edificio especial.' : 'Elige un asentamiento tuyo.';
+}
 // Las tropas también pueden ir a reforzar a un compañero
 export const legalMove = (s, p, from) => Object.keys(s.B).map(Number).filter(v => v !== from && ally(s, s.B[v].o, p) && s.B[v].tr < cap(s.B[v]));
 export function reach(s, from, max) {
@@ -339,6 +354,16 @@ const name = (s, p) => s.players[p].name;
 const err = m => { throw new Error(m); };
 const lista = a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1]);
 const listRes = o => lista(RES.filter(r => o[r]).map(r => cuanto(o[r], r)));
+const cuenta = o => (o && RES.every(r => (o[r] || 0) >= 0 && (o[r] || 0) % 1 === 0) ? total(o) : -1); // cuántos recursos hay, o -1 si está mal puesto
+function pasa(s, p, q, res) { // p se los da a q sin nada a cambio
+  pay(s.players[p], res); give(s.players[q], res); st(s, p, 'dado', total(res)); fx(s, 'gift', { p, q, res }); say(s, name(s, p) + ' le pasa ' + listRes(res) + ' a ' + name(s, q) + '.', p);
+}
+function cierra(s, q) { // el trato que hay en la mesa se hace con q
+  const T = s.trade, p = T.p, P = s.players[p], Q = s.players[q]; if (!canPay(P.hand, T.give) || !canPay(Q.hand, T.want)) err('Alguien ya no tiene los recursos.');
+  s.trade = null; if (!total(T.give)) return pasa(s, q, p, T.want);
+  pay(P, T.give); pay(Q, T.want); give(P, T.want); give(Q, T.give); P.deals++; Q.deals++; st(s, p, 'cambio'); st(s, q, 'cambio');
+  fx(s, 'deal', { p, q, give: T.give, want: T.want }); say(s, P.name + ' y ' + Q.name + ' cierran un trato.', p);
+}
 
 /* ---------- rondas y turnos ---------- */
 function startTurn(s) {
@@ -409,7 +434,7 @@ export function act(s, p, a) {
   const P = s.players[p]; if (!P) err('Jugador desconocido.');
   if (s.phase === 'over') err('La partida ha terminado.');
   const cur = s.cur === p;
-  // Fuera de turno solo se puede descartar y responder a tratos.
+  // Fuera de turno solo se puede descartar, responder a tratos y pasar recursos a quien juega si es de tu equipo.
   if (a.t === 'discard') {
     const n = s.need[p]; if (s.phase !== 'discard' || !n) err('No tienes que descartar.');
     if (RES.some(r => (a.res[r] || 0) < 0 || (a.res[r] || 0) % 1) || total(a.res) !== n || !canPay(P.hand, a.res)) err('Descarta exactamente ' + n + '.');
@@ -419,8 +444,13 @@ export function act(s, p, a) {
   }
   if (a.t === 'answer') {
     const T = s.trade; if (!T || T.p === p) err('Ese trato ya no está.');
-    if (a.yes && !canPay(P.hand, T.want)) err('No tienes lo que pide.');
-    T.ans[p] = !!a.yes; return done(s);
+    if (T.to !== undefined && T.to !== p) err('Ese trato no es para ti.'); if (a.yes && !canPay(P.hand, T.want)) err('No tienes lo que pide.');
+    if (a.yes && T.to === p) cierra(s, p); else T.ans[p] = !!a.yes; return done(s); // si te lo pide un compañero, con tu sí ya está hecho
+  }
+  if (a.t === 'gift') { // pasar recursos a un compañero sin nada a cambio, en el turno de cualquiera del equipo
+    const Q = s.players[a.to], n = cuenta(a.res); if (!Q || a.to === p || !ally(s, a.to, p)) err('Solo puedes pasar recursos a tu equipo.');
+    if (!ally(s, s.cur, p)) err('Espera al turno de tu equipo.'); if (s.phase !== 'main') err(s.phase === 'roll' ? 'Antes hay que tirar los dados.' : 'Ahora no.');
+    if (n < 1) err('Elige qué le pasas.'); if (!canPay(P.hand, a.res)) err('No tienes tanto.'); if (cur) s.gifted = (s.gifted || 0) + n; pasa(s, p, a.to, a.res); return done(s);
   }
   if (!cur) err('No es tu turno.');
   switch (a.t) {
@@ -467,27 +497,24 @@ export function act(s, p, a) {
   switch (a.t) {
     case 'build': {
       const k = a.k, c = COST[k]; if (!c) err('No existe.');
-      const free = k === 'camino' && s.freeRoads > 0;
+      const free = k === 'camino' && s.freeRoads > 0, no = () => { const x = whyNot(s, p, k, a.at); if (x) err(x); };
       if (s.freeRoads && k !== 'camino') err('Coloca antes los caminos gratis.');
       if (k !== 'carta' && !free && !canPay(P.hand, c)) err('Te faltan recursos.');
       if (k === 'camino') {
-        if (Object.keys(s.E).filter(e => s.E[e] === p).length >= LIMITS.camino) err('No te quedan caminos.');
-        if (legalRoads(s, p).indexOf(a.at) < 0) err('Ahí no puede ir un camino.');
+        if (left(s, p, k) < 1) err('No te quedan caminos.'); no();
         s.E[a.at] = p; if (free) { s.freeRoads--; if (!legalRoads(s, p).length) s.freeRoads = 0; }
         fx(s, 'build', { p, k, e: a.at }); say(s, P.name + ' abre un camino.', p);
       } else if (k === 'aldea') {
-        if (mine(s, p).filter(v => s.B[v].lv === 1).length >= LIMITS.aldea) err('No te quedan aldeas. Mejora una a fortaleza.');
-        if (legalVillages(s, p).indexOf(a.at) < 0) err('Ahí no puede ir una aldea.');
+        if (left(s, p, k) < 1) err('No te quedan aldeas. Mejora una a fortaleza.'); no();
         s.B[a.at] = { o: p, lv: 1, e: null, tr: 1, cap: false }; fx(s, 'build', { p, k, v: a.at }); say(s, P.name + ' funda una aldea.', p);
       } else if (k === 'fortaleza') {
-        if (mine(s, p).filter(v => s.B[v].lv === 2).length >= LIMITS.fortaleza) err('No te quedan fortalezas.');
-        if (legalForts(s, p).indexOf(a.at) < 0) err('Elige una aldea tuya.');
+        if (left(s, p, k) < 1) err('No te quedan fortalezas.'); no();
         s.B[a.at].lv = 2; fx(s, 'build', { p, k, v: a.at }); say(s, P.name + ' levanta una fortaleza.', p);
       } else if (k === 'tropa') {
-        if (legalTroop(s, p).indexOf(a.at) < 0) err('Ahí no caben más tropas.');
+        no();
         s.B[a.at].tr++; fx(s, 'build', { p, k, v: a.at }); say(s, P.name + ' recluta una tropa.', p);
       } else if (EDIF[k]) {
-        if (legalEdif(s, p, k).indexOf(a.at) < 0) err('Ahí no puede ir.');
+        no();
         s.B[a.at].e = k; fx(s, 'build', { p, k, v: a.at }); say(s, P.name + ' construye: ' + EDIF[k].n.toLowerCase() + '.', p);
       } else {
         if (!canPay(P.hand, c)) err('Te faltan recursos.');
@@ -562,7 +589,7 @@ export function act(s, p, a) {
       if (c.k === 'cosecha') { if (!Array.isArray(a.res) || a.res.length !== 2 || a.res.some(r => RES.indexOf(r) < 0)) err('Elige 2 recursos.'); a.res.forEach(r => P.hand[r]++); }
       if (c.k === 'silbato') moveDragon(s, p, a.hex, a.victim);
       if (c.k === 'escudo') P.shield = true;
-      if (c.k === 'ingenieros') { if (!legalRoads(s, p).length) err('No tienes dónde poner caminos.'); s.freeRoads = 2; }
+      if (c.k === 'ingenieros') { const n = Math.min(2, left(s, p, 'camino')); if (n < 1 || !legalRoads(s, p).length) err('No tienes dónde poner caminos.'); s.freeRoads = n; }
       P.cards.splice(i, 1); P.played++; s.played = true;
       say(s, P.name + ' juega ' + CARDS[c.k].n + (a.who !== undefined ? ' contra ' + name(s, a.who) : B && B.o !== p ? ' contra ' + name(s, B.o) : '') + '.', p);
       fx(s, 'play', { p, k: c.k, v: c.k === 'mercenarios' || c.k === 'rayo' ? a.at : null, e: c.k === 'incendio' ? a.at : null, who: c.k === 'espia' ? a.who : null });
@@ -575,24 +602,16 @@ export function act(s, p, a) {
       say(s, P.name + ' cambia ' + cuanto(r, a.give) + ' por ' + cuanto(1, a.get) + (port ? ' en el puerto' : '') + '.', p); fx(s, 'bank', { p, give: a.give, n: r, get: a.get }); return done(s);
     }
     case 'offer': {
-      const ok = o => o && RES.every(r => (o[r] || 0) >= 0 && (o[r] || 0) % 1 === 0) && total(o) > 0;
-      if (!ok(a.give) || !ok(a.want)) err('Pon algo en los dos lados.'); if (!canPay(P.hand, a.give)) err('No tienes lo que ofreces.');
-      s.offers = (s.offers || 0) + 1; s.trade = { id: s.cid++, p, give: a.give, want: a.want, ans: {} };
-      fx(s, 'offer', { p }); say(s, P.name + ' ofrece ' + listRes(a.give) + ' a cambio de ' + listRes(a.want) + '.', p); return done(s);
+      const d = cuenta(a.give), q = cuenta(a.want), eq = a.to !== undefined; // a.to: solo para ese compañero, y entonces no hace falta darle nada
+      if (eq && (a.to === p || !s.players[a.to] || !ally(s, a.to, p))) err('Eso solo se le pide a tu equipo.');
+      if (d < 0 || q < 1 || (!d && !eq)) err(eq ? 'Elige qué le pides.' : 'Pon algo en los dos lados.'); if (!canPay(P.hand, a.give)) err('No tienes lo que ofreces.');
+      s.offers = (s.offers || 0) + 1; s.trade = { id: s.cid++, p, give: a.give, want: a.want, ans: {} }; if (eq) { s.trade.to = a.to; s.players.forEach((_, i) => { if (i !== p && i !== a.to) s.trade.ans[i] = false; }); }
+      fx(s, 'offer', { p }); say(s, P.name + (d ? ' ofrece ' + (eq ? 'a ' + name(s, a.to) + ' ' : '') + listRes(a.give) + ' a cambio de ' + listRes(a.want) : ' le pide ' + listRes(a.want) + ' a ' + name(s, a.to)) + '.', p); return done(s);
     }
     case 'deal': {
-      const T = s.trade, Q = s.players[a.with]; if (!T || !T.ans[a.with]) err('Ese jugador no ha aceptado.');
-      if (!canPay(P.hand, T.give) || !canPay(Q.hand, T.want)) err('Alguien ya no tiene los recursos.');
-      pay(P, T.give); pay(Q, T.want); give(P, T.want); give(Q, T.give); P.deals++; Q.deals++; st(s, p, 'cambio'); st(s, a.with, 'cambio'); s.trade = null;
-      fx(s, 'deal', { p, q: a.with, give: T.give, want: T.want }); say(s, P.name + ' y ' + Q.name + ' cierran un trato.', p); return done(s);
+      if (!s.trade || !s.trade.ans[a.with]) err('Ese jugador no ha aceptado.'); cierra(s, a.with); return done(s);
     }
     case 'nodeal': s.trade = null; return done(s);
-    case 'gift': { // pasar recursos a un compañero
-      const Q = s.players[a.to], ok = a.res && RES.every(r => (a.res[r] || 0) >= 0 && (a.res[r] || 0) % 1 === 0), n = ok ? total(a.res) : 0;
-      if (!Q || a.to === p || !ally(s, a.to, p)) err('Solo puedes pasar recursos a tu equipo.'); if (n < 1) err('Elige qué le pasas.');
-      if ((s.gifted || 0) + n > GIFT_MAX) err('Puedes pasar ' + GIFT_MAX + ' recursos por turno.'); if (!canPay(P.hand, a.res)) err('No tienes tanto.');
-      pay(P, a.res); give(Q, a.res); s.gifted = (s.gifted || 0) + n; st(s, p, 'dado', n); fx(s, 'gift', { p, q: a.to, res: a.res }); say(s, P.name + ' le pasa ' + listRes(a.res) + ' a ' + Q.name + '.', p); return done(s);
-    }
     case 'end': s.freeRoads = 0; s.trade = null; P.cards.forEach(c => { c.new = false; }); refresh(s, p); if (s.phase !== 'over') { nextTurn(s); refresh(s); } return s;
   }
   err('Acción desconocida.');

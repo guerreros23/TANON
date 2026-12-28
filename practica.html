@@ -59,6 +59,7 @@ input[type=text]{width:100%;min-height:54px;border:13px solid transparent;border
 .dome{fill:rgba(160,180,255,.32);stroke:#dfe6ff;stroke-width:.035}
 .pk{cursor:pointer}.pk .dot{fill:#ffe08a;stroke:#5a2c08;stroke-width:.045}.pk .ring{fill:rgba(255,224,138,.18);stroke:#ffe08a;stroke-width:.07}.pk .lb{stroke:#5a2c08;stroke-width:.2;stroke-linecap:round}.pk .ln{stroke:#ffe08a;stroke-width:.12;stroke-linecap:round}.pk .hxp{fill:rgba(255,224,138,.1);stroke:#ffe08a;stroke-width:.045;stroke-linejoin:round}
 .pk .dot,.pk .ln,.pk .ring{animation:pul .9s ease-in-out infinite alternate}@keyframes pul{from{opacity:.5}}
+.czs{pointer-events:none}.cz{fill:none;stroke:#ff8d6b;stroke-width:.07;stroke-linecap:round}.cz.b{stroke:#3a0d08;stroke-width:.15}
 .pk.sel .dot,.pk.sel .ln,.pk.sel .ring{animation:none;stroke:#fff}.pk.sel .dot{fill:#fff;stroke:#c4252f;stroke-width:.09}.pk.sel .ring{fill:rgba(255,255,255,.4)}.pk.sel .hxp{fill:rgba(255,255,255,.45);stroke:#fff;stroke-width:.08}
 .hit{fill:rgba(255,240,170,.38);stroke:#fff3b8;stroke-width:.07;stroke-linejoin:round;animation:hit 1.8s forwards}@keyframes hit{0%{opacity:0}15%{opacity:1}to{opacity:0}}
 .rise{animation:rise 1.9s both cubic-bezier(.2,.7,.4,1);pointer-events:none}@keyframes rise{from{transform:translateY(.4px) ;opacity:0}20%{opacity:1}70%{opacity:1}to{transform:translateY(-1.1px);opacity:0}}
@@ -67,6 +68,7 @@ input[type=text]{width:100%;min-height:54px;border:13px solid transparent;border
 .sky{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;transition:background 1s}.ev-tormenta{background:rgba(14,24,60,.42)}.ev-tormenta::after{content:"";position:absolute;left:-20%;right:-20%;top:-120px;bottom:-120px;background:repeating-linear-gradient(103deg,rgba(210,225,255,0) 0 22px,rgba(210,225,255,.2) 22px 23.500px,rgba(210,225,255,0) 23.500px 41px);animation:rain .5s linear infinite}@keyframes rain{to{transform:translate(-26px,113px)}}
 .ev-eclipse{background:rgba(26,8,56,.5)}.ev-luna{background:radial-gradient(circle at 75% 12%,rgba(190,170,255,.4),rgba(40,30,120,.26) 60%)}.ev-sequia{background:rgba(120,100,20,.2)}.ev-horda{background:rgba(120,20,10,.16)}.ev-granero,.ev-feria{background:radial-gradient(circle at 20% 0,rgba(255,220,130,.34),rgba(255,200,90,0) 60%)}.ev-corderos{background:radial-gradient(circle at 20% 0,rgba(215,255,150,.3),rgba(160,230,90,0) 60%)}
 .map .zoom{position:absolute;right:8px;bottom:8px;width:46px;height:46px;border-radius:50%;background:#2c1c14 var(--wood) center;box-shadow:0 0 0 2px #d9a03c,0 3px 8px rgba(0,0,0,.6);z-index:2;color:var(--gold)}
+.map .zoom.izq{right:auto;left:8px}
 .ask{position:absolute;left:8px;right:8px;top:8px;border:13px solid transparent;border-image:var(--u-perga) 27 fill/13px stretch;color:var(--ink);font-weight:800;font-size:18px;display:flex;align-items:center;min-height:52px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.45));z-index:2}.ask span{flex:1;padding-left:4px}.ask button{width:44px;height:44px;margin:-10px -6px -10px 0}
 .tip{position:absolute;left:8px;right:62px;bottom:8px;background:var(--parch) center/300px;color:var(--ink);border-radius:10px;padding:10px 12px 6px 50px;font-weight:700;font-size:16px;line-height:1.25;box-shadow:0 0 0 2px #b98436,0 5px 14px rgba(0,0,0,.5);z-index:2;animation:pp .25s}.tip>.i,.it.par>.i3{background:radial-gradient(#7a4a24,#3a1a10);border-radius:50%;padding:5px;box-shadow:0 0 0 2px #d9a03c}.tip>.i{position:absolute;left:8px;top:10px;width:36px;height:36px}.it.par>.i3{width:46px;height:46px;margin:auto}.tip div{margin-top:2px}.tip button{min-height:40px;font-weight:800;color:#8c1522;margin-right:20px;text-decoration:underline}
 /* mano y acciones */
@@ -97,7 +99,7 @@ input[type=text]{width:100%;min-height:54px;border:13px solid transparent;border
 .pick5{display:grid;grid-template-columns:repeat(5,1fr);grid-gap:7px;margin-bottom:12px}
 .pick5>button,.pick5>div{background:var(--parch) center/240px;color:var(--ink);border-radius:8px;min-height:62px;font-weight:800;text-align:center;font-size:19px;padding:4px 0;box-shadow:0 0 0 2px #b98436,0 2px 4px rgba(0,0,0,.5)}.pick5 .i{width:40px;height:40px;display:block;margin:0 auto}.pick5 .on{box-shadow:0 0 0 4px var(--gold)}.pick5 [disabled]{opacity:.35}
 .pick5>.step{overflow:hidden}.step .ten{display:block;margin:-4px 0 2px;padding:5px 0 4px;font-size:13px;line-height:20px;white-space:nowrap;color:#6b4a26;background:rgba(122,74,36,.17)}.step .ten b{font-size:19px;color:var(--ink)}.step button{min-height:40px;font-size:27px;line-height:1;width:100%;color:#8c1522}
-.vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;margin:4px 0 14px;font-weight:700}.vs b{font-size:42px;line-height:1;display:block;font-weight:800;color:var(--gold)}.vs .i{font-size:22px}.sol{display:block;width:96px;height:96px;object-fit:contain;margin:0 auto -6px}.flip{transform:scaleX(-1)}
+.vs.pide{display:block}.vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;margin:4px 0 14px;font-weight:700}.vs b{font-size:42px;line-height:1;display:block;font-weight:800;color:var(--gold)}.vs .i{font-size:22px}.sol{display:block;width:96px;height:96px;object-fit:contain;margin:0 auto -6px}.flip{transform:scaleX(-1)}
 .bar{height:20px;border-radius:10px;background:linear-gradient(#d63a43,#8c1522);overflow:hidden;margin-bottom:6px;box-shadow:0 0 0 2px #d9a03c}.bar i{display:block;height:100%;background:linear-gradient(#7fe08a,#2f9b4a);transition:width .25s}
 .num{display:grid;grid-template-columns:70px 1fr 70px;align-items:center;text-align:center;font-weight:800;font-size:20px;margin-bottom:12px}.num .btn{padding:0;font-size:28px}.g2{display:grid;grid-template-columns:1fr 1fr;grid-gap:8px}
 .who2{text-align:center;margin:-8px 0 2px}.who2 img{height:120px;margin:0 -14px}
@@ -456,7 +458,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
   var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
 
   // src/engine.js
-  var VER = 5;
+  var VER = 6;
   var RES = ["madera", "piedra", "trigo", "oveja", "mana"];
   var RNAME = { madera: "Madera", piedra: "Piedra", trigo: "Trigo", oveja: "Ovejas", mana: "Maná" };
   var cuanto = (n, r) => r === "oveja" ? n + (n === 1 ? " oveja" : " ovejas") : n + " de " + RNAME[r].toLowerCase();
@@ -538,7 +540,6 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
   var TEAM_NAME = ["Fuego", "Mar", "Luna"];
   var teamOf = (color, n) => TEAMS[n] ? TEAMS[n].findIndex((l) => l.indexOf(color) >= 0) : -1;
   var TEAM_TARGETS = { 2: [18, 26, 34], 3: [24, 36, 48] };
-  var GIFT_MAX = 2;
   function teamSize(colors, n) {
     if (!TEAMS[n]) return null;
     const c = TEAMS[n].map((_, t) => colors.filter((x) => teamOf(x, n) === t).length);
@@ -814,6 +815,25 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
   var legalForts = (s, p) => mine(s, p).filter((v) => s.B[v].lv === 1);
   var legalEdif = (s, p, k) => k === "templo" && mine(s, p).some((v) => s.B[v].e === "templo") ? [] : mine(s, p).filter((v) => !s.B[v].e);
   var legalTroop = (s, p) => mine(s, p).filter((v) => s.B[v].tr < cap(s.B[v]));
+  var left = (s, p, k) => k === "camino" ? LIMITS.camino - Object.keys(s.E).filter((e) => s.E[e] === p).length : LIMITS[k] ? LIMITS[k] - mine(s, p).filter((v) => s.B[v].lv === (k === "aldea" ? 1 : 2)).length : 99;
+  function whyNot(s, p, k, at) {
+    const g = G(s), b2 = s.B[at], mio = b2 && b2.o === p, eq = s.team ? " de tu equipo" : " tuyo";
+    if (k === "camino") {
+      if (legalRoads(s, p).indexOf(at) >= 0) return "";
+      if (s.E[at] !== void 0) return "Ahí ya hay un camino.";
+      const e = g.edges[at], llega = e && [e.a, e.b].some((v) => g.verts[v].e.some((j) => s.E[j] !== void 0 && ally(s, s.E[j], p)));
+      return llega ? "Un asentamiento rival te corta el paso." : "El camino tiene que salir de otro camino o asentamiento" + eq + ".";
+    }
+    if (k === "aldea") {
+      if (legalVillages(s, p).indexOf(at) >= 0) return "";
+      if (b2) return "Ahí ya hay un asentamiento.";
+      const v = g.verts[at];
+      return v && v.n.some((j) => s.B[j]) ? "Demasiado cerca: entre dos aldeas tiene que haber 2 tramos." : "Hasta ahí no llega ningún camino" + eq + ".";
+    }
+    if (k === "fortaleza") return legalForts(s, p).indexOf(at) >= 0 ? "" : mio ? "Ya es una fortaleza." : "Elige una aldea tuya.";
+    if (k === "tropa") return legalTroop(s, p).indexOf(at) >= 0 ? "" : mio ? "Ahí no caben más tropas." : "Elige un asentamiento tuyo.";
+    return legalEdif(s, p, k).indexOf(at) >= 0 ? "" : k === "templo" && mine(s, p).some((v) => s.B[v].e === k) ? "Solo puedes tener un gran templo." : mio ? "Ahí ya hay un edificio especial." : "Elige un asentamiento tuyo.";
+  }
   var legalMove = (s, p, from) => Object.keys(s.B).map(Number).filter((v) => v !== from && ally(s, s.B[v].o, p) && s.B[v].tr < cap(s.B[v]));
   function reach(s, from, max) {
     const g = G(s), d = { [from]: 0 };
@@ -985,6 +1005,30 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
   };
   var lista = (a) => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " y " + a[a.length - 1];
   var listRes = (o) => lista(RES.filter((r) => o[r]).map((r) => cuanto(o[r], r)));
+  var cuenta = (o) => o && RES.every((r) => (o[r] || 0) >= 0 && (o[r] || 0) % 1 === 0) ? total(o) : -1;
+  function pasa(s, p, q, res) {
+    pay(s.players[p], res);
+    give(s.players[q], res);
+    st(s, p, "dado", total(res));
+    fx(s, "gift", { p, q, res });
+    say(s, name(s, p) + " le pasa " + listRes(res) + " a " + name(s, q) + ".", p);
+  }
+  function cierra(s, q) {
+    const T2 = s.trade, p = T2.p, P3 = s.players[p], Q = s.players[q];
+    if (!canPay(P3.hand, T2.give) || !canPay(Q.hand, T2.want)) err("Alguien ya no tiene los recursos.");
+    s.trade = null;
+    if (!total(T2.give)) return pasa(s, q, p, T2.want);
+    pay(P3, T2.give);
+    pay(Q, T2.want);
+    give(P3, T2.want);
+    give(Q, T2.give);
+    P3.deals++;
+    Q.deals++;
+    st(s, p, "cambio");
+    st(s, q, "cambio");
+    fx(s, "deal", { p, q, give: T2.give, want: T2.want });
+    say(s, P3.name + " y " + Q.name + " cierran un trato.", p);
+  }
   function startTurn(s) {
     s.phase = "roll";
     s.dice = null;
@@ -1138,8 +1182,21 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     if (a.t === "answer") {
       const T2 = s.trade;
       if (!T2 || T2.p === p) err("Ese trato ya no está.");
+      if (T2.to !== void 0 && T2.to !== p) err("Ese trato no es para ti.");
       if (a.yes && !canPay(P3.hand, T2.want)) err("No tienes lo que pide.");
-      T2.ans[p] = !!a.yes;
+      if (a.yes && T2.to === p) cierra(s, p);
+      else T2.ans[p] = !!a.yes;
+      return done(s);
+    }
+    if (a.t === "gift") {
+      const Q = s.players[a.to], n = cuenta(a.res);
+      if (!Q || a.to === p || !ally(s, a.to, p)) err("Solo puedes pasar recursos a tu equipo.");
+      if (!ally(s, s.cur, p)) err("Espera al turno de tu equipo.");
+      if (s.phase !== "main") err(s.phase === "roll" ? "Antes hay que tirar los dados." : "Ahora no.");
+      if (n < 1) err("Elige qué le pasas.");
+      if (!canPay(P3.hand, a.res)) err("No tienes tanto.");
+      if (cur) s.gifted = (s.gifted || 0) + n;
+      pasa(s, p, a.to, a.res);
       return done(s);
     }
     if (!cur) err("No es tu turno.");
@@ -1239,12 +1296,15 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       case "build": {
         const k = a.k, c = COST[k];
         if (!c) err("No existe.");
-        const free = k === "camino" && s.freeRoads > 0;
+        const free = k === "camino" && s.freeRoads > 0, no = () => {
+          const x = whyNot(s, p, k, a.at);
+          if (x) err(x);
+        };
         if (s.freeRoads && k !== "camino") err("Coloca antes los caminos gratis.");
         if (k !== "carta" && !free && !canPay(P3.hand, c)) err("Te faltan recursos.");
         if (k === "camino") {
-          if (Object.keys(s.E).filter((e) => s.E[e] === p).length >= LIMITS.camino) err("No te quedan caminos.");
-          if (legalRoads(s, p).indexOf(a.at) < 0) err("Ahí no puede ir un camino.");
+          if (left(s, p, k) < 1) err("No te quedan caminos.");
+          no();
           s.E[a.at] = p;
           if (free) {
             s.freeRoads--;
@@ -1253,24 +1313,24 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
           fx(s, "build", { p, k, e: a.at });
           say(s, P3.name + " abre un camino.", p);
         } else if (k === "aldea") {
-          if (mine(s, p).filter((v) => s.B[v].lv === 1).length >= LIMITS.aldea) err("No te quedan aldeas. Mejora una a fortaleza.");
-          if (legalVillages(s, p).indexOf(a.at) < 0) err("Ahí no puede ir una aldea.");
+          if (left(s, p, k) < 1) err("No te quedan aldeas. Mejora una a fortaleza.");
+          no();
           s.B[a.at] = { o: p, lv: 1, e: null, tr: 1, cap: false };
           fx(s, "build", { p, k, v: a.at });
           say(s, P3.name + " funda una aldea.", p);
         } else if (k === "fortaleza") {
-          if (mine(s, p).filter((v) => s.B[v].lv === 2).length >= LIMITS.fortaleza) err("No te quedan fortalezas.");
-          if (legalForts(s, p).indexOf(a.at) < 0) err("Elige una aldea tuya.");
+          if (left(s, p, k) < 1) err("No te quedan fortalezas.");
+          no();
           s.B[a.at].lv = 2;
           fx(s, "build", { p, k, v: a.at });
           say(s, P3.name + " levanta una fortaleza.", p);
         } else if (k === "tropa") {
-          if (legalTroop(s, p).indexOf(a.at) < 0) err("Ahí no caben más tropas.");
+          no();
           s.B[a.at].tr++;
           fx(s, "build", { p, k, v: a.at });
           say(s, P3.name + " recluta una tropa.", p);
         } else if (EDIF[k]) {
-          if (legalEdif(s, p, k).indexOf(a.at) < 0) err("Ahí no puede ir.");
+          no();
           s.B[a.at].e = k;
           fx(s, "build", { p, k, v: a.at });
           say(s, P3.name + " construye: " + EDIF[k].n.toLowerCase() + ".", p);
@@ -1341,18 +1401,18 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
         if (win) {
           P3.wins++;
           B.tr = 0;
-          let left = n;
+          let left2 = n;
           if (had) {
             A.tr--;
-            left--;
+            left2--;
             st(s, p, "baja", had);
             st(s, def, "baja");
           }
           say(s, P3.name + " vence a " + D.name + " (" + (A1 + d1) + " contra " + (D1 + d2) + ")" + tail + ".", p);
           const opts2 = ["saquear"];
-          if (B.lv === 1 && !B.cap && left >= 1 && A1 + d1 - D1 - d2 >= 3) opts2.unshift("conquistar");
+          if (B.lv === 1 && !B.cap && left2 >= 1 && A1 + d1 - D1 - d2 >= 3) opts2.unshift("conquistar");
           if (B.e) opts2.push("arrasar");
-          s.pend = { from: a.from, to: a.to, n: left, opts: opts2 };
+          s.pend = { from: a.from, to: a.to, n: left2, opts: opts2 };
           s.phase = "loot";
         } else {
           D.wins++;
@@ -1426,8 +1486,9 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
         if (c.k === "silbato") moveDragon(s, p, a.hex, a.victim);
         if (c.k === "escudo") P3.shield = true;
         if (c.k === "ingenieros") {
-          if (!legalRoads(s, p).length) err("No tienes dónde poner caminos.");
-          s.freeRoads = 2;
+          const n = Math.min(2, left(s, p, "camino"));
+          if (n < 1 || !legalRoads(s, p).length) err("No tienes dónde poner caminos.");
+          s.freeRoads = n;
         }
         P3.cards.splice(i, 1);
         P3.played++;
@@ -1457,49 +1518,30 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
         return done(s);
       }
       case "offer": {
-        const ok = (o) => o && RES.every((r) => (o[r] || 0) >= 0 && (o[r] || 0) % 1 === 0) && total(o) > 0;
-        if (!ok(a.give) || !ok(a.want)) err("Pon algo en los dos lados.");
+        const d = cuenta(a.give), q = cuenta(a.want), eq = a.to !== void 0;
+        if (eq && (a.to === p || !s.players[a.to] || !ally(s, a.to, p))) err("Eso solo se le pide a tu equipo.");
+        if (d < 0 || q < 1 || !d && !eq) err(eq ? "Elige qué le pides." : "Pon algo en los dos lados.");
         if (!canPay(P3.hand, a.give)) err("No tienes lo que ofreces.");
         s.offers = (s.offers || 0) + 1;
         s.trade = { id: s.cid++, p, give: a.give, want: a.want, ans: {} };
+        if (eq) {
+          s.trade.to = a.to;
+          s.players.forEach((_, i) => {
+            if (i !== p && i !== a.to) s.trade.ans[i] = false;
+          });
+        }
         fx(s, "offer", { p });
-        say(s, P3.name + " ofrece " + listRes(a.give) + " a cambio de " + listRes(a.want) + ".", p);
+        say(s, P3.name + (d ? " ofrece " + (eq ? "a " + name(s, a.to) + " " : "") + listRes(a.give) + " a cambio de " + listRes(a.want) : " le pide " + listRes(a.want) + " a " + name(s, a.to)) + ".", p);
         return done(s);
       }
       case "deal": {
-        const T2 = s.trade, Q = s.players[a.with];
-        if (!T2 || !T2.ans[a.with]) err("Ese jugador no ha aceptado.");
-        if (!canPay(P3.hand, T2.give) || !canPay(Q.hand, T2.want)) err("Alguien ya no tiene los recursos.");
-        pay(P3, T2.give);
-        pay(Q, T2.want);
-        give(P3, T2.want);
-        give(Q, T2.give);
-        P3.deals++;
-        Q.deals++;
-        st(s, p, "cambio");
-        st(s, a.with, "cambio");
-        s.trade = null;
-        fx(s, "deal", { p, q: a.with, give: T2.give, want: T2.want });
-        say(s, P3.name + " y " + Q.name + " cierran un trato.", p);
+        if (!s.trade || !s.trade.ans[a.with]) err("Ese jugador no ha aceptado.");
+        cierra(s, a.with);
         return done(s);
       }
       case "nodeal":
         s.trade = null;
         return done(s);
-      case "gift": {
-        const Q = s.players[a.to], ok = a.res && RES.every((r) => (a.res[r] || 0) >= 0 && (a.res[r] || 0) % 1 === 0), n = ok ? total(a.res) : 0;
-        if (!Q || a.to === p || !ally(s, a.to, p)) err("Solo puedes pasar recursos a tu equipo.");
-        if (n < 1) err("Elige qué le pasas.");
-        if ((s.gifted || 0) + n > GIFT_MAX) err("Puedes pasar " + GIFT_MAX + " recursos por turno.");
-        if (!canPay(P3.hand, a.res)) err("No tienes tanto.");
-        pay(P3, a.res);
-        give(Q, a.res);
-        s.gifted = (s.gifted || 0) + n;
-        st(s, p, "dado", n);
-        fx(s, "gift", { p, q: a.to, res: a.res });
-        say(s, P3.name + " le pasa " + listRes(a.res) + " a " + Q.name + ".", p);
-        return done(s);
-      }
       case "end":
         s.freeRoads = 0;
         s.trade = null;
@@ -1789,9 +1831,14 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       o += '<g class="pk' + (m.sel === "e" + e ? " sel" : "") + '" data-pick="e' + e + '"><line ' + line2(e, 0.1) + ' stroke="transparent" stroke-width=".6"/><line class="lb" ' + line2(e, 0.22) + '/><line class="ln" ' + line2(e, 0.22) + "/></g>";
     });
     (m.verts || []).forEach((v) => {
-      const V2 = g.verts[v], on = !!s.B[v];
-      o += '<g class="pk' + (m.sel === "v" + v ? " sel" : "") + '" data-pick="v' + v + '" transform="translate(' + f(V2.x) + " " + f(V2.y * K) + ')"><ellipse rx=".48" ry=".44" fill="transparent"/>' + (on ? '<ellipse class="ring" rx=".56" ry=".46"/>' : '<ellipse class="dot" rx=".19" ry=".155"/>') + "</g>";
+      const V3 = g.verts[v], on = !!s.B[v];
+      o += '<g class="pk' + (m.sel === "v" + v ? " sel" : "") + '" data-pick="v' + v + '" transform="translate(' + f(V3.x) + " " + f(V3.y * K) + ')"><ellipse rx=".48" ry=".44" fill="transparent"/>' + (on ? '<ellipse class="ring" rx=".56" ry=".46"/>' : '<ellipse class="dot" rx=".19" ry=".155"/>') + "</g>";
     });
+    const cruz = (p) => '<path class="cz" d="M' + f(p.x - 0.13) + " " + f(p.y - 0.11) + 'l.26 .22m0 -.22l-.26 .22"/>', V2 = (i) => pj(g.verts[i]), M2 = (e) => {
+      const a = V2(g.edges[e].a), b2 = V2(g.edges[e].b);
+      return { x: (a.x + b2.x) / 2, y: (a.y + b2.y) / 2 };
+    };
+    if (m.no) o = '<g class="czs">' + m.no.map((i) => cruz(m.b === "camino" ? M2(i) : V2(i)).replace(/class="cz"/, 'class="cz b"') + cruz(m.b === "camino" ? M2(i) : V2(i))).join("") + "</g>" + o;
     return o;
   }
   var hexGlow = (s, i) => '<polygon class="hit" points="' + hexPts(G(s), G(s).hexes[i], 0.98) + '"/>';
@@ -2985,7 +3032,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       case "turno":
         return pic("e_granero", "ban") + '<h3>Qué haces en tu turno</h3><ol class="steps">' + st2(1, "Tira los dados.", "Todas las casillas con ese número dan recursos a quien tenga un asentamiento en sus esquinas: 1 por aldea y 2 por fortaleza. Cobráis todos, no solo quien tira.") + st2(2, "Haz lo que quieras,", "en el orden que quieras: construir, cambiar recursos, mover tropas, atacar una vez y jugar una carta.") + st2(3, "Termina el turno.", "Pasa al siguiente jugador.") + '</ol><div class="res5">' + RES.map((r, i) => "<div>" + icon(r) + "<small>" + ["Bosque", "Cantera", "Campos", "Prado", "Círculo"][i] + "</small></div>").join("") + "</div><h3>Qué números salen más</h3><p>El 6 y el 8, en rojo, son los que más salen. Cuantos más puntitos tenga la ficha, más probable es.</p><p>Si sale un número que no le da nada a nadie, los dados se repiten solos: siempre cobra alguien, menos con un 7.</p><h3>Cambiar recursos</h3><p>Con los demás jugadores, lo que acordéis. Con la banca, 4 iguales por 1. Un mercado lo baja a 3, y dos mercados a 2.</p><h3>Puertos</h3><p>Los barcos de la costa son puertos. Si tienes una aldea o fortaleza en uno de sus dos muelles, cambias más barato: <strong>3 a 1</strong> con cualquier recurso, o <strong>2 a 1</strong> con el recurso que marca el cartel. Como mucho, <strong>" + PORT_MAX + " cambios de puerto por ronda</strong>; a partir de ahí, la banca te cobra lo normal.</p><h3>Cómo se empieza</h3><p>Cada uno coloca dos aldeas con su camino. La primera es tu <strong>capital</strong>. Las dos te dan ya 1 recurso de cada casilla que tocan.</p>";
       case "cons":
-        return "<h3>Lo básico</h3>" + line("camino", "Camino", "Sale de otro camino o asentamiento tuyo.", cost("camino")) + line("aldea", "Aldea", "Al final de un camino tuyo y a 2 tramos o más de cualquier otra. Trae 1 tropa.", cost("aldea")) + line("fortaleza", "Fortaleza", "Mejora una aldea tuya. Produce el doble.", cost("fortaleza")) + line("tropa", "Tropa", "Caben 3 en una aldea y 5 en una fortaleza.", cost("tropa")) + line("carta", "Carta", "Robas una al azar.", cost("carta")) + "<h3>Edificios especiales</h3><p>Uno por asentamiento. No dan recursos: dan ventajas.</p>" + Object.keys(EDIF).map((e) => line(e, EDIF[e].n, EDIF[e].d, cost(e))).join("");
+        return "<h3>Lo básico</h3>" + line("camino", "Camino", "Sale de otro camino o asentamiento tuyo. No puede atravesar un asentamiento rival.", cost("camino")) + line("aldea", "Aldea", "En una esquina a la que llegue un camino tuyo y a 2 tramos o más de cualquier otra. Trae 1 tropa.", cost("aldea")) + line("fortaleza", "Fortaleza", "Mejora una aldea tuya. Produce el doble.", cost("fortaleza")) + line("tropa", "Tropa", "Caben 3 en una aldea y 5 en una fortaleza.", cost("tropa")) + line("carta", "Carta", "Robas una al azar.", cost("carta")) + "<h3>Edificios especiales</h3><p>Uno por asentamiento. No dan recursos: dan ventajas.</p>" + Object.keys(EDIF).map((e) => line(e, EDIF[e].n, EDIF[e].d, cost(e))).join("");
       case "ataq":
         return pic("c_mercenarios", "ban") + '<h3>Cuándo puedes atacar</h3><ul class="dots"><li>Desde la <strong>ronda ' + (TRUCE_ROUNDS + 1) + "</strong>. Antes hay paz.</li><li><strong>Una vez por turno</strong>, contando la caza del dragón.</li><li>A un asentamiento a <strong>" + REACH + ' tramos o menos</strong> del tuyo. Se cuentan los bordes de las casillas, haya camino o no.</li><li>Con al menos <strong>1 tropa</strong> en el sitio desde el que atacas.</li><li>No si el rival tiene un escudo arcano o hay tregua sagrada.</li></ul><h3>Cómo se resuelve</h3><div class="duel"><div><b>Quien ataca</b><p>Tropas que mandas<br>+1 si sale de un cuartel<br>+ un dado</p></div><div><b>Quien defiende</b><p>Tropas que hay dentro<br>+2 si tiene muralla<br>+1 si es fortaleza<br>+ un dado</p></div></div><p><strong>Gana el número más alto. Si hay empate, gana quien defiende.</strong></p><div class="ej"><h4>Ejemplo</h4><div class="cb"><div>' + pic("i_sold0", "sol") + "<small>Mandas 3 tropas</small>" + die(4) + "<b>7</b></div><strong>contra</strong><div>" + pic("i_sold1", "sol flip") + "<small>1 tropa y muralla</small>" + die(1) + "<b>4</b></div></div><p>Ganas por 3, así que puedes quedarte la aldea.</p></div><h3>Si ganas</h3><p>Las tropas que defendían desaparecen. Si había alguna, tú pierdes 1. Le quitas <strong>1 recurso al azar</strong> y además eliges:</p>" + line("trato", "Saquear", "Robas otro recurso al azar, o 2 más si es una fortaleza.") + line("aldea", "Conquistar", "La aldea pasa a ser tuya. Hace falta ganar por 3 o más y que te quede al menos 1 tropa.") + line("muralla", "Arrasar", "Destruyes su edificio especial.") + "<h3>Si pierdes</h3><p>Pierdes la mitad de las tropas que mandaste, redondeando hacia arriba. Si quien defiende tenía 2 o más, pierde 1. Además, quien defiende te quita <strong>1 recurso al azar</strong>.</p><h3>Lo que no se puede conquistar</h3><p>Las <strong>capitales</strong> y las <strong>fortalezas</strong>. Se pueden saquear, pero nadie se queda fuera de la partida.</p><h3>El cañón</h3>" + pic("c_canon", "ban") + "<p>Es un edificio especial que dispara a rivales que están lejos: a <strong>" + GUN_REACH + ' tramos o menos</strong>, el doble que las tropas.</p><ul class="dots"><li><strong>Un disparo por turno</strong>, aparte del ataque de tus tropas.</li><li>Cada bala cuesta <strong>1 de piedra</strong>.</li><li>No conquista, y no cuenta como combate ganado.</li></ul><ul class="tiro"><li><span>' + die(1) + "<i>a</i>" + die(GUN_HIT - 1) + "</span>Falla.</li><li><span>" + die(GUN_HIT) + "<i>a</i>" + die(GUN_FULL - 1) + "</span>Cae 1 tropa y le quitas 1 recurso.</li><li><span>" + die(GUN_FULL) + "</span>De lleno: caen 2 tropas, se rompe su edificio especial y le quitas 1 recurso.</li></ul><p>La <strong>muralla</strong> resta " + GUN_WALL + ' al dado: solo se acierta con 5 o 6, y nunca de lleno.</p><h3>Tus opciones de ganar</h3><div class="odds">' + [-2, -1, 0, 1, 2, 3].map((d) => '<div><i style="height:' + pct(d) + '%"></i><b>' + pct(d) + " %</b><small>" + (d === 0 ? "Igual" : (d > 0 ? "+" : "−") + Math.abs(d)) + "</small></div>").join("") + '</div><p class="dim">Diferencia entre tu fuerza y la suya, sin contar los dados. El juego te enseña el porcentaje antes de atacar.</p>';
       case "drag":
@@ -2997,7 +3044,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       case "misi":
         return pic("c_reliquia", "ban") + "<h3>Dos misiones secretas</h3><p>Solo las ves tú, tocando tus puntos arriba. En cuanto cumples una, se enseña a todos y suma " + MISSION_PTS + " puntos. No se pierde aunque luego dejes de cumplirla.</p>" + Object.keys(MISSIONS).map((m) => line("rollo", MISSIONS[m].n, MISSIONS[m].d)).join("");
       case "equi":
-        return pic("e_levas", "ban") + '<h3>Jugar por equipos</h3><p>Quien manda en la mesa elige <strong>2 equipos</strong> (2 contra 2 o 3 contra 3) o <strong>3 parejas</strong>. Tu color decide tu equipo, y los equipos tienen que ser iguales.</p><div class="eq3">' + ["fuego", "mar", "luna"].map((k2, i) => '<div class="t' + i + '">' + icon(k2) + TEAM_NAME[i] + "</div>").join("") + "</div><h3>Ganáis juntos</h3><p>Se suman los puntos de todo el equipo. En partida normal hacen falta <strong>" + TEAM_TARGETS[2][1] + "</strong> si sois parejas y <strong>" + TEAM_TARGETS[3][1] + "</strong> si sois tríos. Los turnos se alternan entre equipos.</p><h3>Qué cambia con tu equipo</h3>" + line("muralla", "No os podéis atacar", "Ni con tropas, ni con el cañón, ni con cartas. El dragón tampoco le roba.") + line("trato", "Os pasáis recursos", "En tu turno, hasta " + GIFT_MAX + " gratis. Toca su nombre arriba.") + line("camino", "Compartís caminos", "Puedes construir desde los caminos y asentamientos de tu equipo.") + line("tropa", "Os mandáis refuerzos", "Si mueves una tropa a un asentamiento suyo, pasa a ser suya.") + line("carta", "Sin secretos", "Ves sus recursos, sus cartas y sus misiones tocando su nombre.") + "<p>Todo lo demás es de cada uno: tus recursos, tus tropas, tus misiones y los títulos.</p>";
+        return pic("e_levas", "ban") + '<h3>Jugar por equipos</h3><p>Quien manda en la mesa elige <strong>2 equipos</strong> (2 contra 2 o 3 contra 3) o <strong>3 parejas</strong>. Tu color decide tu equipo, y los equipos tienen que ser iguales.</p><div class="eq3">' + ["fuego", "mar", "luna"].map((k2, i) => '<div class="t' + i + '">' + icon(k2) + TEAM_NAME[i] + "</div>").join("") + "</div><h3>Ganáis juntos</h3><p>Se suman los puntos de todo el equipo. En partida normal hacen falta <strong>" + TEAM_TARGETS[2][1] + "</strong> si sois parejas y <strong>" + TEAM_TARGETS[3][1] + "</strong> si sois tríos. Los turnos se alternan entre equipos.</p><h3>Qué cambia con tu equipo</h3>" + line("muralla", "No os podéis atacar", "Ni con tropas, ni con el cañón, ni con cartas. El dragón tampoco le roba.") + line("trato", "Os pasáis recursos", "Los que queráis y sin dar nada a cambio, en cualquier turno de tu equipo. Entra en Cambiar y elige Tu equipo.") + line("camino", "Compartís caminos", "Puedes construir desde los caminos y asentamientos de tu equipo.") + line("tropa", "Os mandáis refuerzos", "Si mueves una tropa a un asentamiento suyo, pasa a ser suya.") + line("carta", "Sin secretos", "Ves sus recursos, sus cartas y sus misiones tocando su nombre.") + "<p>Todo lo demás es de cada uno: tus recursos, tus tropas, tus misiones y los títulos.</p>";
     }
     return "";
   }
@@ -3601,7 +3648,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
         Object.keys(f2.res).forEach((r) => {
           for (let i = 0; i < f2.res[r]; i++) j.push(fly("i_" + r, A(f2.p), A(f2.q), { ms: 1100, delay: k++ * 160, who: f2.q }));
         });
-        const d = mk("note", X.name(f2.p) + (X.isMe(f2.p) ? " le pasas " : " le pasa ") + k + (k === 1 ? " recurso" : " recursos") + " a " + X.name(f2.q), $("map"));
+        const d = mk("note", (X.isMe(f2.p) ? "Le pasas " : X.name(f2.p) + (X.isMe(f2.q) ? " te pasa " : " le pasa ")) + k + (k === 1 ? " recurso" : " recursos") + (X.isMe(f2.q) ? "" : " a " + X.name(f2.q)), $("map"));
         await all(j);
         commit();
         await wait(500);
@@ -3991,6 +4038,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
   }
 
   // src/bot.js
+  var REGALO = 2;
   var pips = (n) => n ? 6 - Math.abs(7 - n) : 0;
   var R = Math.random;
   var best = (arr, f2) => {
@@ -4238,7 +4286,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     if (s.team && !s.gifted && total(h) > 6) {
       const m = best(mates(s, p), (i) => -handSize(s, i)), res = {}, c = Object.assign({}, h);
       if (handSize(s, m) < 6) {
-        for (let i = 0; i < GIFT_MAX; i++) {
+        for (let i = 0; i < REGALO; i++) {
           const r = best(RES, (x) => c[x]);
           c[r]--;
           res[r] = (res[r] || 0) + 1;
@@ -4494,14 +4542,14 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     { k: "socio", ic: "i_trato", n: "Buen compañero", v: (p) => S2(p, "dado"), min: 3, d: (x) => "Pasó " + un(x, "recurso", "recursos") + " a su equipo." }
   ];
   function awards(s, max) {
-    const N3 = s.players.length, tope2 = max || Math.max(4, N3), c = [], casi = [];
+    const N3 = s.players.length, tope2 = max || Math.max(4, N3), c = [], casi2 = [];
     LISTA.forEach((L2, o) => {
       const v = s.players.map((p, i) => L2.v(p, s, i)), ok = v.map((x2, i) => x2 === null ? -1 : i).filter((i) => i >= 0);
       if (!ok.length) return;
       const by = ok.slice().sort((a, b2) => L2.menos ? v[a] - v[b2] : v[b2] - v[a]), x = v[by[0]], y = by.length > 1 ? v[by[1]] : 0, da = (i, m) => ({ k: L2.k, ic: L2.ic, n: L2.n, d: L2.d(v[i], s.players[i]), p: i, o, m });
       if ((L2.menos ? x <= L2.max : x >= L2.min) && (by.length < 2 || x !== y)) c.push(da(by[0], L2.menos ? (y - x) / y : (x - y) / x));
       if (!L2.solo && !L2.menos) by.forEach((i) => {
-        if (v[i] >= L2.min) casi.push(da(i, v[i] / x));
+        if (v[i] >= L2.min) casi2.push(da(i, v[i] / x));
       });
     });
     const mejor = (a, b2) => b2.m - a.m || a.o - b2.o, out = [], de = {}, ya2 = {}, pon2 = (a) => {
@@ -4512,7 +4560,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     c.sort(mejor).forEach((a) => {
       if (!de[a.p]) pon2(a);
     });
-    casi.sort(mejor).forEach((a) => {
+    casi2.sort(mejor).forEach((a) => {
       if (!de[a.p] && !ya2[a.k]) pon2(a);
     });
     s.players.forEach((p, i) => {
@@ -7110,7 +7158,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
         buzz(150);
         U.dis = {};
       }
-      if (v.trade && v.trade.p !== v.me && (!old || !old.trade || old.trade.id !== v.trade.id)) buzz(40);
+      if (v.trade && v.trade.p !== v.me && v.trade.ans[v.me] === void 0 && (!old || !old.trade || old.trade.id !== v.trade.id)) buzz(40);
     }
     const D = { dice: 3e3, event: 4200, combat: 3300, shot: 5600, mission: 2600, title: 2400, dragon: 1700, play: 2100, loot: 1700, win: 2600, deal: 1200, gift: 2600 };
     if (staged()) {
@@ -7250,7 +7298,10 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       vb = null;
       U.pick = dragonPick((hex, victim) => send({ t: "dragon", hex, victim }), 1);
     }
-    if (v.phase === "main" && v.freeRoads) U.pick = { ctx: ctx(), force: 1, ask: "Camino gratis (" + v.freeRoads + ")", edges: legalRoads(v, me()), ok: "Abrir camino", on: (k) => send({ t: "build", k: "camino", at: +k.slice(1) }) };
+    if (v.phase === "main" && v.freeRoads) {
+      U.pick = { ctx: ctx(), force: 1, b: "camino", ask: "Camino gratis (" + v.freeRoads + ")", edges: legalRoads(v, me()), no: casi("camino"), ok: "Abrir camino", on: (k) => send({ t: "build", k: "camino", at: +k.slice(1) }) };
+      fit(U.pick);
+    }
   }
   function dragonPick(go, force) {
     const v = U.v;
@@ -7268,6 +7319,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     (o.verts || []).forEach((i) => p.push(vpos(v, i)));
     (o.edges || []).forEach((i) => p.push(vpos(v, g.edges[i].a), vpos(v, g.edges[i].b)));
     (o.hexes || []).forEach((i) => p.push(hpos(v, i)));
+    if (!p.length && o.no) o.no.forEach((i) => p.push(vpos(v, o.b === "camino" ? g.edges[i].a : i)));
     if (!p.length || U.role === "tv") return;
     const xs = p.map((q) => q.x), ys = p.map((q) => q.y), x0 = Math.min.apply(null, xs) - 1.4, x1 = Math.max.apply(null, xs) + 1.4, y0 = Math.min.apply(null, ys) - 1.9, y1 = Math.max.apply(null, ys) + 1.4;
     const w = Math.max(x1 - x0, 5), h = Math.max(y1 - y0, 5);
@@ -7319,7 +7371,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
   var OVER = '<div id="fly"></div><canvas id="fxc"></canvas>';
   function base() {
     const B = mapBox(U.v), m = $2("map");
-    if (U.role === "tv" || U.all || U.far || U.v.me < 0 || !m || m.clientWidth > 700) return B;
+    if (U.role === "tv" || U.pick || U.all || U.far || U.v.me < 0 || !m || m.clientWidth > 700) return B;
     const v = bv(), g = G(v), p = mine(v, v.me).map((x) => vpos(v, x));
     if (v.phase === "setup" || !p.length) return B;
     Object.keys(v.E).forEach((e) => {
@@ -7409,6 +7461,11 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     cerca = s;
     w.classList.toggle("mv", moving);
     w.style.transform = "translate(" + (r.width / 2 - (cx + W[0] / 2) * u * s).toFixed(1) + "px," + (a0 + q.y + rh / 2 - (cy + W[1] / 2) * u * s).toFixed(1) + "px) scale(" + s.toFixed(4) + ")";
+    const zb = m.querySelector(".zoom"), op = U.pick && !moving ? (U.pick.verts || []).map((i) => vpos(U.v, i)).concat((U.pick.edges || []).map((i) => {
+      const e = G(U.v).edges[i], p = vpos(U.v, e.a), z = vpos(U.v, e.b);
+      return { x: (p.x + z.x) / 2, y: (p.y + z.y) / 2 };
+    }), (U.pick.hexes || []).map((i) => hpos(U.v, i))) : [];
+    if (zb && !moving) zb.classList.toggle("izq", op.some((p) => r.width / 2 + (p.x - cx) * u * s > r.width - 66 && a0 + rh / 2 + (p.y - cy) * u * s > r.height - 66));
     $2("sea").style.transform = "translate(" + (-cx * u * s * 0.6 % 380).toFixed(1) + "px," + (-cy * u * s * 0.6 % 380).toFixed(1) + "px)";
   }
   window.addEventListener("resize", () => {
@@ -7497,6 +7554,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
   var canAct = () => myTurn() && U.v.phase === "main";
   function actions() {
     const v = U.v, p = P2(), pk = staged() && busy() ? null : U.pick;
+    if (pk && pk.nada) return '<button class="btn go wide" data-a="nopick">Volver</button>';
     if (pk) return '<button class="btn go wide" data-a="okpick" ' + (pk.sel ? "" : "disabled") + ">" + (pk.sel ? pk.ok : "Toca una marca en el mapa") + "</button>";
     if (v.phase === "over") return '<div class="wait">Fin de la partida</div>';
     if (v.phase === "setup") return turno("Elige sitio");
@@ -7523,9 +7581,17 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     if (!l.some((x) => shootable(v, x).length)) return "No hay rivales a " + GUN_REACH + " tramos o menos.";
     return P2().hand.piedra < 1 ? "Te falta 1 de piedra para la bala." : "";
   }
+  var casi = (k) => {
+    const v = U.v, m = me(), g = G(v), n = (i) => g.verts[i].e.some((j) => v.E[j] !== void 0 && ally(v, v.E[j], m));
+    return k === "aldea" ? g.verts.map((_, i) => i).filter((i) => !v.B[i] && n(i) && whyNot(v, m, k, i)) : k === "camino" ? g.edges.map((_, i) => i).filter((i) => v.E[i] === void 0 && (n(g.edges[i].a) || n(g.edges[i].b)) && whyNot(v, m, k, i)) : [];
+  };
+  var falta = (k) => {
+    const v = U.v, m = me();
+    return left(v, m, k) < 1 ? k === "aldea" ? "No te quedan. Mejora una a fortaleza." : "No te quedan más." : k === "aldea" ? "Ahora no tienes sitio. Toca y verás por qué." : k === "camino" ? "No tienes por dónde seguir." : k === "fortaleza" ? "No tienes aldeas que mejorar." : k === "templo" && mine(v, m).some((x) => v.B[x].e === k) ? "Ya tienes uno." : "Todos tus asentamientos tienen ya el suyo.";
+  };
   var spots = (k) => {
     const v = U.v, m = me();
-    return k === "camino" ? legalRoads(v, m) : k === "aldea" ? legalVillages(v, m) : k === "fortaleza" ? legalForts(v, m) : k === "tropa" ? legalTroop(v, m) : legalEdif(v, m, k);
+    return left(v, m, k) < 1 ? [] : k === "camino" ? legalRoads(v, m) : k === "aldea" ? legalVillages(v, m) : k === "fortaleza" ? legalForts(v, m) : k === "tropa" ? legalTroop(v, m) : legalEdif(v, m, k);
   };
   var manda = () => !!U.lob && U.lob.me === U.lob.seats.findIndex((x) => !x.bot);
   var wrap = (h, lock2) => '<div class="veil" data-a="' + (lock2 ? "" : "close") + '"><div class="sheet" data-a="" role="dialog">' + h + "</div></div>";
@@ -7546,15 +7612,17 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     return null;
   }
   var five = (f2) => '<div class="pick5">' + RES.map(f2).join("") + "</div>";
-  var amounts = (o, max, key, have) => five((r) => '<div class="step">' + (have ? '<small class="ten">Tienes <b>' + have[r] + "</b></small>" : "") + '<button data-a="' + key + ":" + r + ':1" aria-label="Más ' + RNAME[r] + '" ' + (max && (o[r] || 0) >= (max[r] || 0) ? "disabled" : "") + ">+</button><span>" + icon(r) + (o[r] || 0) + '</span><button data-a="' + key + ":" + r + ':-1" aria-label="Menos ' + RNAME[r] + '" ' + (o[r] ? "" : "disabled") + ">−</button></div>");
+  var amounts = (o, max, key, have, tiene) => five((r) => '<div class="step">' + (have ? '<small class="ten">' + (tiene || "Tienes") + " <b>" + have[r] + "</b></small>" : "") + '<button data-a="' + key + ":" + r + ':1" aria-label="Más ' + RNAME[r] + '" ' + (max && (o[r] || 0) >= (max[r] || 0) ? "disabled" : "") + ">+</button><span>" + icon(r) + (o[r] || 0) + '</span><button data-a="' + key + ":" + r + ':-1" aria-label="Menos ' + RNAME[r] + '" ' + (o[r] ? "" : "disabled") + ">−</button></div>");
   var shw = (o) => RES.filter((r) => o[r]).map((r) => '<b style="font-size:24px">' + o[r] + icon(r) + "</b>").join(" ");
   function sheetHTML(s) {
     if (s.k === "help") return head("Cómo se juega") + '<div class="chap" role="tablist">' + CHAP.map((c) => '<button role="tab" aria-selected="' + (c[0] === s.c) + '" data-a="chap:' + c[0] + '" class="' + (c[0] === s.c ? "on" : "") + '">' + c[1] + "</button>").join("") + '</div><div class="rul">' + rules(s.c, U.v ? U.v.target : U.lob ? U.lob.metas[U.lob.opt.len] : targetsFor(0)[U.len], U.v ? U.v.nteam || 0 : U.lob ? U.lob.opt.teams : 0) + "</div>";
     const v = U.v, m = me(), p = P2(), b2 = s.v !== void 0 ? v.B[s.v] : null;
     switch (s.k) {
       case "build": {
-        const free = (k) => spots(k).length;
-        const it = (k, t, d) => row("b:" + k, k, t, free(k) ? d : "Ahora no tienes sitio.", cost2(COST[k]), !canPay(p.hand, COST[k]) || !free(k), !canAct());
+        const it = (k, t, d) => {
+          const n = spots(k).length, ver = !n && k === "aldea" && left(v, m, k) > 0 && casi(k).length;
+          return row("b:" + k, k, t, n ? d : falta(k), cost2(COST[k]), !ver && (!n || !canPay(p.hand, COST[k])), !canAct());
+        };
         return head("Construir") + look() + it("camino", "Camino", "Te acerca a sitios nuevos.") + it("aldea", "Aldea", "1 punto. Trae 1 tropa. A 2 tramos de otras.") + it("fortaleza", "Fortaleza", "Mejora una aldea: 2 puntos y produce el doble.") + '<h3 style="margin:14px 0 8px">Edificios especiales</h3><p class="dim">Uno por asentamiento.</p>' + Object.keys(EDIF).map((k) => it(k, EDIF[k].n, EDIF[k].d)).join("");
       }
       case "army": {
@@ -7585,23 +7653,28 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       case "who":
         return head(s.t) + s.list.map((i) => '<button class="it" data-a="who:' + i + '"><i class="sw" style="width:30px;height:30px;margin:auto;background:' + col(i).c + '"></i><span><b>' + nm(i) + "</b><small>" + v.players[i].nHand + " recursos, " + v.players[i].pts + " puntos</small></span><span></span></button>").join("");
       case "trade": {
-        const act2 = canAct(), rt = (r) => rate(v, m, r), mp = myPorts(v, m);
-        let h = head("Cambiar") + look() + seg("tt", s.tab, [["j", "Con jugadores"], ["b", "Banca y puertos"]]);
+        const act2 = canAct(), rt = (r) => rate(v, m, r), mp = myPorts(v, m), eq = s.tab === "e";
+        let h = head("Cambiar") + (eq ? "" : look()) + seg("tt", s.tab, (v.team ? [["e", "Tu equipo"]] : []).concat([["j", v.team ? "Todos" : "Con jugadores"], ["b", "Banca y puertos"]]));
+        if (eq) {
+          const q = v.players[s.to], suyo = !act2 && v.phase === "main" && ally(v, v.cur, m), da = total(s.give), pide2 = total(s.want), M2 = mates(v, m);
+          return h + (act2 ? "" : '<p class="nt">' + (suyo ? "Es el turno de " + nm(v.cur) + ": puedes pasarle lo que necesite." : myTurn() ? "Primero tira los dados." : "Podréis pasaros recursos en cuanto le toque a alguien de tu equipo.") + "</p>") + (M2.length > 1 ? seg("pasaa", s.to, M2.map((i) => [i, nm(i)])) : "") + '<p class="dim">Le das a ' + nm(s.to) + "</p>" + amounts(s.give, p.hand, "tg", p.hand) + (suyo ? "" : '<p class="dim">Le pides</p>' + amounts(s.want, q.hand, "tw", q.hand, "Tiene")) + '<button class="btn go wide" data-a="pasaok" ' + ((act2 || suyo) && (da || pide2) ? "" : "disabled") + ">" + (pide2 ? da ? "Proponerle el cambio" : "Pedírselo" : "Pasárselo") + '</button><p class="dim" style="margin-top:10px">' + (suyo ? "Le llega al momento, sin que tenga que darte nada." : "No hace falta que deis los dos: puedes solo dar o solo pedir. Si pides, tiene que decirte que sí.") + "</p>";
+        }
         if (s.tab === "b") h += '<p class="dim">Das</p>' + five((r) => '<button data-a="bg:' + r + '" class="' + (s.g === r ? "on" : "") + '" ' + (p.hand[r] < rt(r) ? "disabled" : "") + ">" + icon(r) + p.hand[r] + '<small class="rt' + (rt(r) < 4 ? " ok" : "") + '">' + rt(r) + ":1</small></button>") + '<p class="dim">Recibes 1</p>' + five((r) => '<button data-a="bw:' + r + '" class="' + (s.w === r ? "on" : "") + '" ' + (s.g === r ? "disabled" : "") + ">" + icon(r) + "</button>") + '<button class="btn go wide" data-a="bank" ' + (act2 && s.g && s.w && p.hand[s.g] >= rt(s.g) ? "" : "disabled") + ">" + (s.g && s.w ? "Dar " + rt(s.g) + " y recibir 1" : "Cambiar") + '</button><p class="dim" style="margin-top:10px">' + (mp.length ? "Tus puertos: " + mp.map((q) => q.r ? "2:1 de " + RNAME[q.r].toLowerCase() : "3:1 de lo que quieras").join(", ") + ". " + (portsLeft(v, m) > 0 ? (portsLeft(v, m) === 1 ? "Te queda <strong>1 cambio</strong>" : "Te quedan <strong>" + portsLeft(v, m) + " cambios</strong>") + " de puerto esta ronda." : "<strong>Ya has hecho tus " + PORT_MAX + " cambios de puerto esta ronda.</strong> La banca sigue abierta.") : "No tienes puertos. Funda una aldea junto a un muelle para cambiar más barato.") + "</p>";
-        else h += '<p class="dim">Das</p>' + amounts(s.give, p.hand, "tg") + '<p class="dim">Pides</p>' + amounts(s.want, null, "tw") + '<button class="btn go wide" data-a="offer" ' + (act2 && total(s.give) && total(s.want) ? "" : "disabled") + ">" + (act2 ? "Ofrecer a todos" : "Podrás ofrecerlo en tu turno") + "</button>";
+        else h += '<p class="dim">Das</p>' + amounts(s.give, p.hand, "tg", p.hand) + '<p class="dim">Pides</p>' + amounts(s.want, null, "tw") + '<button class="btn go wide" data-a="offer" ' + (act2 && total(s.give) && total(s.want) ? "" : "disabled") + ">" + (act2 ? "Ofrecer a todos" : "Podrás ofrecerlo en tu turno") + "</button>";
         return h;
       }
       case "offered": {
         const t = v.trade, ok = canPay(p.hand, t.want);
+        if (t.to === m && !total(t.give)) return head(nm(t.p) + " te pide", 1) + '<div class="vs pide"><div>' + shw(t.want) + '</div></div><p style="text-align:center">Es de tu equipo. Tú tienes ' + RES.filter((r) => t.want[r]).map((r) => "<b>" + p.hand[r] + "</b>" + icon(r)).join(" ") + '</p><div class="g2"><button class="btn" data-a="ans:0">Ahora no</button><button class="btn go" data-a="ans:1" ' + (ok ? "" : "disabled") + ">Dárselo</button></div>";
         return head("Trato de " + nm(t.p), 1) + '<div class="vs"><div>Te da<br>' + shw(t.give) + "</div><span></span><div>Te pide<br>" + shw(t.want) + "</div></div>" + (ok ? "" : '<p class="dim">No tienes lo que pide.</p>') + '<div class="g2"><button class="btn" data-a="ans:0">No</button><button class="btn go" data-a="ans:1" ' + (ok ? "" : "disabled") + ">Acepto</button></div>";
       }
       case "myoffer": {
-        const t = v.trade;
-        return head("Tu oferta", 1) + '<div class="vs"><div>Das<br>' + shw(t.give) + "</div><span></span><div>Pides<br>" + shw(t.want) + "</div></div>" + v.players.map((q, i) => i === m ? "" : '<button class="it" data-a="deal:' + i + '" ' + (t.ans[i] ? "" : "disabled") + '><i class="sw" style="width:30px;height:30px;margin:auto;background:' + col(i).c + '"></i><span><b>' + nm(i) + "</b><small>" + (t.ans[i] === void 0 ? "Pensando…" : t.ans[i] ? "Acepta. Toca para cerrar." : "No quiere") + "</small></span>" + (t.ans[i] ? icon("ok") : "<span></span>") + "</button>").join("") + '<button class="btn wide" data-a="nodeal">Retirar oferta</button>';
+        const t = v.trade, solo2 = t.to !== void 0 && !total(t.give);
+        return head(solo2 ? "Le pides a " + nm(t.to) : "Tu oferta", 1) + (solo2 ? '<div class="vs pide"><div>' + shw(t.want) + "</div></div>" : '<div class="vs"><div>Das<br>' + shw(t.give) + "</div><span></span><div>Pides<br>" + shw(t.want) + "</div></div>") + v.players.map((q, i) => i === m || t.to !== void 0 && i !== t.to ? "" : '<button class="it" data-a="deal:' + i + '" ' + (t.ans[i] ? "" : "disabled") + '><i class="sw" style="width:30px;height:30px;margin:auto;background:' + col(i).c + '"></i><span><b>' + nm(i) + "</b><small>" + (t.ans[i] === void 0 ? "Pensando…" : t.ans[i] ? "Acepta. Toca para cerrar." : t.to === i ? "Ahora no puede" : "No quiere") + "</small></span>" + (t.ans[i] ? icon("ok") : "<span></span>") + "</button>").join("") + '<button class="btn wide" data-a="nodeal">' + (!solo2 ? "Retirar oferta" : t.ans[t.to] === void 0 ? "Ya no hace falta" : "Volver") + "</button>";
       }
       case "discard": {
-        const n = v.need[m], d = U.dis || (U.dis = {}), left = n - total(d);
-        return head("El dragón exige tributo", 1) + "<p>Tienes más de " + HAND_LIMIT + " recursos. Descarta <strong>" + n + "</strong>" + (left > 0 ? ", te faltan " + left : "") + ".</p>" + amounts(d, left > 0 ? p.hand : d, "di", p.hand) + '<button class="btn go wide" data-a="discard" ' + (left === 0 ? "" : "disabled") + ">Descartar</button>";
+        const n = v.need[m], d = U.dis || (U.dis = {}), left2 = n - total(d);
+        return head("El dragón exige tributo", 1) + "<p>Tienes más de " + HAND_LIMIT + " recursos. Descarta <strong>" + n + "</strong>" + (left2 > 0 ? ", te faltan " + left2 : "") + ".</p>" + amounts(d, left2 > 0 ? p.hand : d, "di", p.hand) + '<button class="btn go wide" data-a="discard" ' + (left2 === 0 ? "" : "disabled") + ">Descartar</button>";
       }
       case "loot": {
         const L2 = v.pend, D = v.B[L2.to];
@@ -7634,13 +7707,9 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       case "rival": {
         const q = v.players[s.i], am = mate(s.i), t = v.team ? v.team[s.i] : 0;
         let h = head(sw(q.color) + esc(q.name) + (v.team ? '<small class="eqn">' + (am ? "Tu equipo" : "Equipo " + TEAM_NAME[t]) + "</small>" : ""));
-        if (am) h += five((r) => "<div>" + icon(r) + q.hand[r] + "</div>") + row("gift:" + s.i, "trato", "Pasarle recursos", (v.gifted || 0) >= GIFT_MAX && myTurn() ? "Ya le has pasado " + GIFT_MAX + " este turno." : "Hasta " + GIFT_MAX + " por turno, gratis.", "", (v.gifted || 0) >= GIFT_MAX || !total(p.hand), !canAct()) + (canAct() ? "" : '<p class="dim">Podrás pasarle recursos en tu turno.</p>') + (q.cards.length ? "<p>Sus cartas: " + q.cards.map((c) => CARDS[c.k].n).join(", ") + ".</p>" : "<p>No tiene cartas.</p>") + "<p>Sus misiones: " + q.missions.map((x) => MISSIONS[x.k].n + (x.done ? " (cumplida)" : "")).join(" y ") + ".</p>";
+        if (am) h += five((r) => "<div>" + icon(r) + q.hand[r] + "</div>") + row("pasa:" + s.i, "trato", "Pasarle o pedirle recursos", "Sin dar nada a cambio, en cualquier turno de tu equipo.") + (q.cards.length ? "<p>Sus cartas: " + q.cards.map((c) => CARDS[c.k].n).join(", ") + ".</p>" : "<p>No tiene cartas.</p>") + "<p>Sus misiones: " + q.missions.map((x) => MISSIONS[x.k].n + (x.done ? " (cumplida)" : "")).join(" y ") + ".</p>";
         h += "<p>" + q.pts + " puntos" + (am ? "" : " a la vista") + (v.team ? ". Su equipo lleva " + teamPoints(v, t, false) : "") + ". " + (am ? "" : q.nHand + " recursos, " + q.nCards + " cartas y ") + q.troops + " tropas.</p><p>Combates ganados: " + q.wins + ". Camino más largo: " + q.road + ".</p>";
         return h + (!am && q.missions.length ? "<p>Misiones cumplidas: " + q.missions.map((x) => MISSIONS[x.k].n).join(", ") + ".</p>" : "") + (q.on ? "" : '<p class="dim">Está desconectado. Un bot jugará por él hasta que vuelva.</p>');
-      }
-      case "gift": {
-        const left = GIFT_MAX - (v.gifted || 0) - total(s.res);
-        return head("Pasar recursos a " + nm(s.to)) + "<p>" + (left > 0 ? "Elige " + (left < GIFT_MAX ? "otro, si quieres" : "hasta " + left) + "." : "Es el máximo de este turno.") + "</p>" + amounts(s.res, left > 0 ? p.hand : s.res, "gi") + '<button class="btn go wide" data-a="giok" ' + (total(s.res) ? "" : "disabled") + ">Pasárselo</button>";
       }
       case "event":
         return head(EVENTS[v.event].n) + pic("e_" + v.event, "ban") + "<p>" + EVENTS[v.event].d + '</p><h3 style="margin:12px 0 8px">Lo último</h3>' + v.log.slice(-8).reverse().map((l) => '<p class="dim">' + esc(l.t) + "</p>").join("");
@@ -7684,8 +7753,8 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     const chip = (i) => '<button style="background:' + PCOL[i].c + '" aria-label="' + PCOL[i].n + '" data-a="col:' + i + '" class="' + (i === mc ? "on" : "") + '" ' + (i !== mc && S4.some((x) => x.color === i) ? "disabled" : "") + "></button>";
     const li = (x, i) => "<li>" + sw(x.color) + "<span>" + esc(x.name) + (x.bot ? " (bot)" : i === l.me ? " (tú)" : "") + (x.on ? "" : ", sin conexión") + "</span>" + (boss && i !== l.me ? '<button data-a="drop:' + i + '" aria-label="Quitar a ' + esc(x.name) + '">' + icon("x") + "</button>" : "") + "</li>";
     const gente = eq ? TEAMS[eq].map((c, t) => '<div class="eqb" style="--e:' + ECOL[t] + '"><h3>' + icon(EIC[t]) + "Equipo " + TEAM_NAME[t] + "</h3><ul>" + S4.map((x, i) => c.indexOf(x.color) >= 0 ? li(x, i) : "").join("") + '</ul><div class="cols n' + c.length + '">' + c.map(chip).join("") + "</div></div>").join("") + '<p class="dim">Toca un color libre para cambiar de equipo.</p>' + (boss ? '<button class="btn wide" data-a="rep">Repartir al azar</button>' : "") : '<h3>Tu color</h3><div class="cols">' + PCOL.map((c, i) => chip(i)).join("") + "</div><h3>Jugadores</h3><ul>" + S4.map(li).join("") + "</ul>";
-    const falta = eq && !l.per ? n % eq || n / eq < 2 ? "Sois " + n + ". Para " + eq + " equipos iguales " + (n < eq * 2 ? "hacen falta " + eq * 2 : eq === 2 && n === 5 ? "hacen falta 6" : "hacen falta 6") + ": añade bots." : "Los equipos no están igualados. Cambiad de color o repartid al azar." : "";
-    page(scene() + '<div class="lob"><h1>Mesa <span class="cd">' + esc(l.code) + "</span></h1><p>" + (boss ? "Tú mandas: empieza cuando estéis todos." : "Esperando a que empiece " + esc((S4.filter((x) => !x.bot)[0] || {}).name || "") + ".") + "</p>" + gente + (boss ? '<button class="btn wide" data-a="bot" ' + (n > 5 ? "disabled" : "") + ">Añadir bot</button><h3>Equipos</h3>" + seg("oe", eq, [[0, "Sin equipos"], [2, "2 equipos"], [3, "3 parejas"]]) + "<h3>Puntos para ganar" + (eq ? ", por equipo" : "") + "</h3>" + seg("ot", l.opt.len, LENS(l.metas)) + "<h3>Casillas de la isla</h3>" + seg("os", l.size || 3, [[2, "19, pequeña"], [3, "37, mediana"], [4, "61, grande"]]) + "<h3>Tiempo por turno</h3>" + seg("oc", l.opt.timer, [[0, "Sin límite"], [60, "60 s"], [90, "90 s"]]) + (falta ? '<p class="falta">' + falta + "</p>" : "") + '<button class="btn go wide" data-a="start" ' + (n < 2 || falta ? "disabled" : "") + ">Empezar</button>" : falta ? '<p class="falta">' + falta + "</p>" : "") + '<button class="btn wide" data-a="help">' + icon("rollo") + 'Cómo se juega</button><div style="text-align:center">' + (boss ? '<button class="lnk" data-a="tson">Tele: ' + SON[l.son === void 0 ? 2 : l.son].toLowerCase() + "</button>" : "") + '<button class="lnk" data-a="quit">Salir</button></div></div><div id="veil">' + (U.sheet ? wrap(sheetHTML(U.sheet)) : "") + "</div>");
+    const falta2 = eq && !l.per ? n % eq || n / eq < 2 ? "Sois " + n + ". Para " + eq + " equipos iguales " + (n < eq * 2 ? "hacen falta " + eq * 2 : eq === 2 && n === 5 ? "hacen falta 6" : "hacen falta 6") + ": añade bots." : "Los equipos no están igualados. Cambiad de color o repartid al azar." : "";
+    page(scene() + '<div class="lob"><h1>Mesa <span class="cd">' + esc(l.code) + "</span></h1><p>" + (boss ? "Tú mandas: empieza cuando estéis todos." : "Esperando a que empiece " + esc((S4.filter((x) => !x.bot)[0] || {}).name || "") + ".") + "</p>" + gente + (boss ? '<button class="btn wide" data-a="bot" ' + (n > 5 ? "disabled" : "") + ">Añadir bot</button><h3>Equipos</h3>" + seg("oe", eq, [[0, "Sin equipos"], [2, "2 equipos"], [3, "3 parejas"]]) + "<h3>Puntos para ganar" + (eq ? ", por equipo" : "") + "</h3>" + seg("ot", l.opt.len, LENS(l.metas)) + "<h3>Casillas de la isla</h3>" + seg("os", l.size || 3, [[2, "19, pequeña"], [3, "37, mediana"], [4, "61, grande"]]) + "<h3>Tiempo por turno</h3>" + seg("oc", l.opt.timer, [[0, "Sin límite"], [60, "60 s"], [90, "90 s"]]) + (falta2 ? '<p class="falta">' + falta2 + "</p>" : "") + '<button class="btn go wide" data-a="start" ' + (n < 2 || falta2 ? "disabled" : "") + ">Empezar</button>" : falta2 ? '<p class="falta">' + falta2 + "</p>" : "") + '<button class="btn wide" data-a="help">' + icon("rollo") + 'Cómo se juega</button><div style="text-align:center">' + (boss ? '<button class="lnk" data-a="tson">Tele: ' + SON[l.son === void 0 ? 2 : l.son].toLowerCase() + "</button>" : "") + '<button class="lnk" data-a="quit">Salir</button></div></div><div id="veil">' + (U.sheet ? wrap(sheetHTML(U.sheet)) : "") + "</div>");
     cache = {};
   }
   var WEB = window.VB_URL || (GO && /^https?:\/\//.test(GO.web || "") ? GO.web.split("#")[0] : /^(localhost|127\.|\[::1\])/.test(location.hostname) ? "" : location.href.split("#")[0]);
@@ -7694,7 +7763,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
   var diapo = () => {
     const R2 = (U.rank || []).filter((f2) => f2.g > 0), C = R2.filter((f2) => f2.k), y = (l) => l.slice(0, -1).join(", ") + (l.length > 1 ? " y " : "") + l[l.length - 1], vic = (n) => n + (n === 1 ? " victoria" : " victorias");
     if (C.length && slide % 4 === 3) return ["i_coronaxl", (C.length > 1 ? "Campeones: " : "Campeón: ") + y(C.map((f2) => esc(f2.n))), (C.length > 1 ? "Llevan " : "Lleva ") + vic(C[0].g) + " en " + C[0].j + (C[0].j === 1 ? " partida." : " partidas.") + (R2.length > C.length ? " Detrás, " + y(R2.slice(C.length, C.length + 3).map((f2) => esc(f2.n) + " con " + f2.g)) + "." : ""), "ico"];
-    const L2 = SLIDES.concat(T && T.opt.teams ? [["e_levas", "Por equipos", "No podéis atacaros entre compañeros. En tu turno puedes pasarles " + GIFT_MAX + " recursos y construir desde sus caminos."]] : []);
+    const L2 = SLIDES.concat(T && T.opt.teams ? [["e_levas", "Por equipos", "No podéis atacaros entre compañeros. Podéis pasaros recursos sin dar nada a cambio y construir desde los caminos del otro."]] : []);
     return L2[slide % L2.length];
   };
   setInterval(() => {
@@ -7758,7 +7827,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     put("ft", "<span>" + (v.round ? "Ronda " + v.round + " · " : "") + "Gana con " + v.target + "</span><span>" + (U.net === "ok" ? "Mesa " + T.code : "Reconectando…") + '</span><button data-a="son">' + (U.mudo && snd.on ? "Pulsa para oír" : SON[sonN()]) + "</button>" + (APP ? '<button data-a="bye">' + (Date.now() - (U.bye || 0) < 5e3 ? "¿Seguro?" : "Salir") + "</button>" : ""));
     if (!vb) layout();
     const t = R2.trade;
-    put("ofr", t ? '<div class="of" style="--c:' + PCOL[R2.players[t.p].color].c + '">' + pic("i_sold" + R2.players[t.p].color, "sol") + "<div><b>" + esc(R2.players[t.p].name) + " ofrece un trato</b><p>Da " + show2(t.give) + " <em>" + icon("trato") + "</em> Pide " + show2(t.want) + '</p><div class="rs">' + R2.players.map((q, i) => i === t.p ? "" : '<span class="' + (t.ans[i] === void 0 ? "" : t.ans[i] ? "si" : "no") + '" style="--c:' + PCOL[q.color].c + '">' + esc(q.name) + (t.ans[i] === void 0 ? "…" : icon(t.ans[i] ? "ok" : "x")) + "</span>").join("") + "</div></div></div>" : "");
+    put("ofr", t ? '<div class="of" style="--c:' + PCOL[R2.players[t.p].color].c + '">' + pic("i_sold" + R2.players[t.p].color, "sol") + "<div><b>" + esc(R2.players[t.p].name) + " " + (t.to === void 0 ? "ofrece un trato" : (total(t.give) ? "propone un cambio a " : "le pide a ") + esc(R2.players[t.to].name)) + "</b><p>" + (total(t.give) ? "Da " + show2(t.give) + " <em>" + icon("trato") + "</em> Pide " : "") + show2(t.want) + '</p><div class="rs">' + R2.players.map((q, i) => i === t.p || t.to !== void 0 && i !== t.to ? "" : '<span class="' + (t.ans[i] === void 0 ? "" : t.ans[i] ? "si" : "no") + '" style="--c:' + PCOL[q.color].c + '">' + esc(q.name) + (t.ans[i] === void 0 ? "…" : icon(t.ans[i] ? "ok" : "x")) + "</span>").join("") + "</div></div></div>" : "");
   }
   var show2 = (o) => RES.filter((r) => o[r]).map((r) => "<strong>" + o[r] + "</strong>" + icon(r)).join(" ");
   function finish() {
@@ -7816,7 +7885,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       toast(myTurn() ? "Primero tira los dados." : "Todavía no es tu turno.");
     },
     s: (k) => {
-      U.sheet = k === "trade" ? { k, tab: "j", give: {}, want: {}, g: null, w: null } : { k };
+      U.sheet = k === "trade" ? { k, tab: U.v.team ? "e" : "j", to: mates(U.v, me())[0], give: {}, want: {}, g: null, w: null } : { k };
     },
     mine: () => {
       U.sheet = { k: "mine", keep: 1 };
@@ -7940,6 +8009,11 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       send({ t: "end" });
     },
     fit: () => {
+      if (U.pick) {
+        if (vb) vb = null;
+        else fit(U.pick);
+        return;
+      }
       U.all = vb ? U.all : !U.all;
       vb = null;
     },
@@ -7962,7 +8036,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
         return;
       }
       const sp = spots(k), e = k === "camino";
-      const o = { ask: k === "camino" ? "Elige un tramo" : k === "tropa" ? "¿Dónde reclutas?" : "Elige el sitio", ok: k === "tropa" ? "Reclutar aquí" : "Construir aquí", on: (x) => send({ t: "build", k, at: +x.slice(1) }) };
+      const o = { b: k, no: casi(k), nada: !sp.length, ask: !sp.length ? "No hay sitio. Toca una cruz y verás por qué" : k === "camino" ? "Elige un tramo" : k === "tropa" ? "¿Dónde reclutas?" : "Elige el sitio", ok: k === "tropa" ? "Reclutar aquí" : "Construir aquí", on: (x) => send({ t: "build", k, at: +x.slice(1) }) };
       o[e ? "edges" : "verts"] = sp;
       if (sp.length === 1) o.pre = (e ? "e" : "v") + sp[0];
       choose(o);
@@ -8029,18 +8103,18 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
         go(l[0]);
       } else choose({ ask: "¿De dónde sale la tropa?", verts: l, ok: "Desde aquí", on: (k) => go(+k.slice(1)) });
     },
-    gift: (i) => {
-      U.sheet = { k: "gift", to: +i, res: {} };
+    pasa: (i) => {
+      CMD.s("trade");
+      U.sheet.to = +i;
     },
-    gi: (r, d) => {
-      const s = U.sheet;
-      if (+d > 0 && total(s.res) >= GIFT_MAX - (U.v.gifted || 0)) return;
-      s.res[r] = Math.max(0, Math.min(P2().hand[r], (s.res[r] || 0) + +d));
+    pasaa: (i) => {
+      U.sheet.to = +i;
+      U.sheet.want = {};
     },
-    giok: () => {
+    pasaok: () => {
       const s = U.sheet;
       U.sheet = null;
-      send({ t: "gift", to: s.to, res: s.res });
+      send(total(s.want) ? { t: "offer", to: s.to, give: s.give, want: s.want } : { t: "gift", to: s.to, res: s.give });
     },
     card: (id) => {
       const v = U.v, m = me(), c = P2().cards.filter((x) => x.id === +id)[0];
@@ -8083,7 +8157,12 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       s.go(+i);
     },
     tt: (k) => {
-      U.sheet.tab = k;
+      const s = U.sheet;
+      if (s.tab === "e" !== (k === "e")) {
+        s.give = {};
+        s.want = {};
+      }
+      s.tab = k;
     },
     bg: (r) => {
       U.sheet.g = r;
@@ -8102,8 +8181,8 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       o[r] = Math.max(0, Math.min(P2().hand[r], (o[r] || 0) + +d));
     },
     tw: (r, d) => {
-      const o = U.sheet.want;
-      o[r] = Math.max(0, Math.min(9, (o[r] || 0) + +d));
+      const s = U.sheet, o = s.want;
+      o[r] = Math.max(0, Math.min(s.tab === "e" ? U.v.players[s.to].hand[r] : 9, (o[r] || 0) + +d));
     },
     offer: () => {
       const s = U.sheet;
@@ -8179,6 +8258,36 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       N2.send({ t: "again" });
     }
   };
+  function apunta(x, y) {
+    const v = U.v, g = G(v), P3 = U.pick, W = world(v), r = $2("world").getBoundingClientRect(), s = r.width / W[0], mx = (x - r.left) / s - W[0] / 2, my = (y - r.top) / s - W[1] / 2, dedo = 28 / s;
+    const lejos = { v: (i) => {
+      const p = vpos(v, i), d = Math.hypot(p.x - mx, p.y - my);
+      return v.B[i] ? Math.min(d, Math.hypot(p.x - mx, p.y - 0.4 - my)) : d;
+    }, h: (i) => {
+      const p = hpos(v, i);
+      return Math.hypot(p.x - mx, p.y - my);
+    }, e: (i) => {
+      const a = vpos(v, g.edges[i].a), b2 = vpos(v, g.edges[i].b), dx = b2.x - a.x, dy = b2.y - a.y, t = Math.max(0.15, Math.min(0.85, ((mx - a.x) * dx + (my - a.y) * dy) / (dx * dx + dy * dy)));
+      return Math.hypot(a.x + dx * t - mx, a.y + dy * t - my);
+    } };
+    const cerca2 = (c, l) => l.reduce((m, i) => {
+      const d = lejos[c](i);
+      return d < m.d ? { c, i, d } : m;
+    }, { c, i: -1, d: 1e9 }), hasta = (c) => c === "h" ? 0.95 : Math.max(0.5, dedo);
+    const M2 = [cerca2("v", P3.verts || []), cerca2("e", P3.edges || []), cerca2("h", P3.hexes || [])].filter((m) => m.d < hasta(m.c)).sort((a, b2) => a.d - b2.d)[0];
+    if (P3.b) {
+      const o = P3.b === "camino" ? cerca2("e", g.edges.map((_, i) => i)) : cerca2("v", g.verts.map((_, i) => i)), no = o.d < hasta(o.c) && whyNot(v, me(), P3.b, o.i);
+      if (no && (!M2 || o.d < M2.d - Math.min(0.22, dedo * 0.4))) return toast(no);
+    }
+    if (!M2) return;
+    P3.sel = M2.c + M2.i;
+    buzz(15);
+    if (s < 33) {
+      const q = M2.c === "h" ? hpos(v, M2.i) : vpos(v, M2.c === "v" ? M2.i : g.edges[M2.i].a);
+      vb = [q.x - 3.2, q.y - 3.2, 6.4, 6.4];
+    }
+    paint();
+  }
   app.addEventListener("click", (e) => {
     wake();
     if (window.VB_AWAKE) awake();
@@ -8192,17 +8301,8 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       show.skip();
       if (!e.target.closest("#act,#top,.sheet")) return;
     }
-    const pk = e.target.closest("[data-pick]");
-    if (pk) {
-      if (moved || !U.pick) return;
-      const k = pk.getAttribute("data-pick"), sc = $2("world").getBoundingClientRect().width / world(U.v)[0];
-      U.pick.sel = k;
-      buzz(15);
-      if (sc < 33) {
-        const i = +k.slice(1), g = G(U.v), q = k[0] === "v" ? vpos(U.v, i) : k[0] === "h" ? hpos(U.v, i) : vpos(U.v, g.edges[i].a);
-        vb = [q.x - 3.2, q.y - 3.2, 6.4, 6.4];
-      }
-      paint();
+    if (U.pick && U.v && !(staged() && busy()) && e.target.closest("#map") && !e.target.closest("button,.ask,.tip")) {
+      if (!moved) apunta(e.clientX, e.clientY);
       return;
     }
     const st3 = e.target.closest("[data-s]");
@@ -8258,6 +8358,9 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     const lim = (w) => Math.max(3.4, Math.min(mapBox(U.v)[2] * 1.25, w));
     el.addEventListener("pointerdown", (e) => {
       if (e.target.closest("button")) return;
+      if (e.isPrimary) Object.keys(pt).forEach((i) => {
+        delete pt[i];
+      });
       if (!Object.keys(pt).length) moved = false;
       pt[e.pointerId] = [e.clientX, e.clientY];
       start();

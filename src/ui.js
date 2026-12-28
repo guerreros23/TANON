@@ -1,5 +1,5 @@
 import { VER, act, RES, RNAME, TERR, TNAME, COST, EDIF, CARDS, EVENTS, MISSIONS, MISSION_PTS, TRUCE_ROUNDS, REACH, HAND_LIMIT, DRAGON_HP, G, total, canPay, mine, troops, cap, rate, longest,
-  legalVillages, legalRoads, legalForts, legalEdif, legalTroop, targets, canHunt, attackers, burnable, power, defence, winChance, points, dragonVictims, peace, autoSize, myPorts, portsLeft, PORT_MAX, targetsFor, TEAMS, TEAM_NAME, teamOf, teamPoints, ally, mates, legalMove, GIFT_MAX, guns, shootable, gunNeed, GUN_REACH, GUN_HIT, GUN_FULL } from './engine.js';
+  legalVillages, legalRoads, legalForts, legalEdif, legalTroop, targets, canHunt, attackers, burnable, power, defence, winChance, points, dragonVictims, peace, autoSize, myPorts, portsLeft, PORT_MAX, targetsFor, TEAMS, TEAM_NAME, teamOf, teamPoints, ally, mates, legalMove, whyNot, left, guns, shootable, gunNeed, GUN_REACH, GUN_HIT, GUN_FULL } from './engine.js';
 import { makeShow } from './show.js';
 import { icon, die, pic, art, cssArt, preload, paintTerrain, pieces, marks, hexGlow, rise, vpos, hpos, world, mapBox, portPos, PCOL } from './map.js';
 import { rules, cardHTML, CHAP, SLIDES, TIPS, shotLine } from './rules.js';
@@ -203,7 +203,7 @@ function take(v) {
     const was = old && old.cur === old.me && old.phase !== 'over', is = v.cur === v.me && v.phase !== 'over';
     if (is && !was) { buzz([60, 50, 60]); play('turn'); }
     if (v.phase === 'discard' && v.need[v.me] && !(old && old.phase === 'discard')) { buzz(150); U.dis = {}; }
-    if (v.trade && v.trade.p !== v.me && (!old || !old.trade || old.trade.id !== v.trade.id)) buzz(40);
+    if (v.trade && v.trade.p !== v.me && v.trade.ans[v.me] === undefined && (!old || !old.trade || old.trade.id !== v.trade.id)) buzz(40);
   }
   const D = { dice: 3000, event: 4200, combat: 3300, shot: 5600, mission: 2600, title: 2400, dragon: 1700, play: 2100, loot: 1700, win: 2600, deal: 1200, gift: 2600 };
   if (staged()) {
@@ -265,7 +265,7 @@ function autoPick() {
   if (v.phase === 'setup' && v.sub === 'aldea') U.pick = { ctx: ctx(), force: 1, ask: mine(v, me()).length ? 'Funda tu segunda aldea' : 'Funda tu capital. Nadie podrá conquistarla', verts: legalVillages(v, me()), ok: 'Fundar aquí', on: k => send({ t: 'place', v: +k.slice(1) }) };
   if (v.phase === 'setup' && v.sub === 'camino') { U.pick = { ctx: ctx(), force: 1, ask: 'Elige hacia dónde sale tu camino', edges: legalRoads(v, me()), ok: 'Abrir camino', on: k => send({ t: 'place', e: +k.slice(1) }) }; fit(U.pick); }
   if (v.phase === 'dragon') { vb = null; U.pick = dragonPick((hex, victim) => send({ t: 'dragon', hex, victim }), 1); }
-  if (v.phase === 'main' && v.freeRoads) U.pick = { ctx: ctx(), force: 1, ask: 'Camino gratis (' + v.freeRoads + ')', edges: legalRoads(v, me()), ok: 'Abrir camino', on: k => send({ t: 'build', k: 'camino', at: +k.slice(1) }) };
+  if (v.phase === 'main' && v.freeRoads) { U.pick = { ctx: ctx(), force: 1, b: 'camino', ask: 'Camino gratis (' + v.freeRoads + ')', edges: legalRoads(v, me()), no: casi('camino'), ok: 'Abrir camino', on: k => send({ t: 'build', k: 'camino', at: +k.slice(1) }) }; fit(U.pick); }
 }
 function dragonPick(go, force) {
   const v = U.v;
@@ -274,7 +274,7 @@ function dragonPick(go, force) {
   } };
 }
 function fit(o) { // acerca el mapa a las opciones
-  const v = U.v, g = G(v), B = mapBox(v), p = []; (o.verts || []).forEach(i => p.push(vpos(v, i))); (o.edges || []).forEach(i => p.push(vpos(v, g.edges[i].a), vpos(v, g.edges[i].b))); (o.hexes || []).forEach(i => p.push(hpos(v, i)));
+  const v = U.v, g = G(v), B = mapBox(v), p = []; (o.verts || []).forEach(i => p.push(vpos(v, i))); (o.edges || []).forEach(i => p.push(vpos(v, g.edges[i].a), vpos(v, g.edges[i].b))); (o.hexes || []).forEach(i => p.push(hpos(v, i))); if (!p.length && o.no) o.no.forEach(i => p.push(vpos(v, o.b === 'camino' ? g.edges[i].a : i)));
   if (!p.length || U.role === 'tv') return; const xs = p.map(q => q.x), ys = p.map(q => q.y), x0 = Math.min.apply(null, xs) - 1.4, x1 = Math.max.apply(null, xs) + 1.4, y0 = Math.min.apply(null, ys) - 1.9, y1 = Math.max.apply(null, ys) + 1.4;
   const w = Math.max(x1 - x0, 5), h = Math.max(y1 - y0, 5); if (w > B[2] * .85 && h > B[3] * .85) { vb = null; return; } vb = [(x0 + x1 - w) / 2, (y0 + y1 - h) / 2, w, h];
 }
@@ -307,7 +307,7 @@ const MAP = '<div class="map" id="map"><div class="sea" id="sea"><div></div></di
 const OVER = '<div id="fly"></div><canvas id="fxc"></canvas>';
 // En el móvil se ve de cerca tu zona; el botón del mapa enseña la isla entera
 function base() {
-  const B = mapBox(U.v), m = $('map'); if (U.role === 'tv' || U.all || U.far || U.v.me < 0 || !m || m.clientWidth > 700) return B; const v = bv(), g = G(v), p = mine(v, v.me).map(x => vpos(v, x)); if (v.phase === 'setup' || !p.length) return B;
+  const B = mapBox(U.v), m = $('map'); if (U.role === 'tv' || U.pick || U.all || U.far || U.v.me < 0 || !m || m.clientWidth > 700) return B; const v = bv(), g = G(v), p = mine(v, v.me).map(x => vpos(v, x)); if (v.phase === 'setup' || !p.length) return B;
   Object.keys(v.E).forEach(e => { if (v.E[e] === v.me) p.push(vpos(v, g.edges[e].a), vpos(v, g.edges[e].b)); }); const xs = p.map(q => q.x), ys = p.map(q => q.y), x0 = Math.min.apply(null, xs) - 2, x1 = Math.max.apply(null, xs) + 2, y0 = Math.min.apply(null, ys) - 2.2, y1 = Math.max.apply(null, ys) + 1.8, w = Math.max(6.4, x1 - x0), h = Math.max(6, y1 - y0);
   return w > B[2] * .86 ? B : [(x0 + x1 - w) / 2, (y0 + y1 - h) / 2, w, h];
 }
@@ -339,6 +339,8 @@ function layout() { // coloca el mundo según el encuadre
   if (Math.abs(u - unit) > .01 || w.dataset.k !== boardKey) { unit = u; w.dataset.k = boardKey; w.style.width = (W[0] * u) + 'px'; w.style.height = (W[1] * u) + 'px'; $('board').setAttribute('viewBox', [-W[0] / 2, -W[1] / 2, W[0], W[1]].map(n => n.toFixed(3)).join(' ')); }
   const q = U.role === 'tv' && !vb ? cabe(r, a0, B) : { z: 1, y: 0 }, b = vb || base(), s = Math.min(r.width / b[2], rh / b[3]) / u * q.z, cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2;
   cerca = s; w.classList.toggle('mv', moving); w.style.transform = 'translate(' + (r.width / 2 - (cx + W[0] / 2) * u * s).toFixed(1) + 'px,' + (a0 + q.y + rh / 2 - (cy + W[1] / 2) * u * s).toFixed(1) + 'px) scale(' + s.toFixed(4) + ')';
+  const zb = m.querySelector('.zoom'), op = U.pick && !moving ? (U.pick.verts || []).map(i => vpos(U.v, i)).concat((U.pick.edges || []).map(i => { const e = G(U.v).edges[i], p = vpos(U.v, e.a), z = vpos(U.v, e.b); return { x: (p.x + z.x) / 2, y: (p.y + z.y) / 2 }; }), (U.pick.hexes || []).map(i => hpos(U.v, i))) : []; // el botón del mapa se aparta si tapa una marca
+  if (zb && !moving) zb.classList.toggle('izq', op.some(p => r.width / 2 + (p.x - cx) * u * s > r.width - 66 && a0 + rh / 2 + (p.y - cy) * u * s > r.height - 66));
   $('sea').style.transform = 'translate(' + (-cx * u * s * .6 % 380).toFixed(1) + 'px,' + (-cy * u * s * .6 % 380).toFixed(1) + 'px)';
 }
 window.addEventListener('resize', () => { if (U.scr === 'home') { if (!document.querySelector('input:focus')) home(); } else { unit = 0; layout(); } });
@@ -367,6 +369,7 @@ const turno = t => { const q = U.v.players[U.v.cur]; return '<div class="wait tu
 const canAct = () => myTurn() && U.v.phase === 'main';
 function actions() {
   const v = U.v, p = P(), pk = staged() && busy() ? null : U.pick;
+  if (pk && pk.nada) return '<button class="btn go wide" data-a="nopick">Volver</button>';
   if (pk) return '<button class="btn go wide" data-a="okpick" ' + (pk.sel ? '' : 'disabled') + '>' + (pk.sel ? pk.ok : 'Toca una marca en el mapa') + '</button>';
   if (v.phase === 'over') return '<div class="wait">Fin de la partida</div>';
   if (v.phase === 'setup') return turno('Elige sitio');
@@ -388,7 +391,10 @@ function gunWhy(from) {
   if (v.fired && myTurn()) return 'Ya has disparado este turno.'; if (peace(v)) return peace(v); if (!l.some(x => shootable(v, x).length)) return 'No hay rivales a ' + GUN_REACH + ' tramos o menos.';
   return P().hand.piedra < 1 ? 'Te falta 1 de piedra para la bala.' : '';
 }
-const spots = k => { const v = U.v, m = me(); return k === 'camino' ? legalRoads(v, m) : k === 'aldea' ? legalVillages(v, m) : k === 'fortaleza' ? legalForts(v, m) : k === 'tropa' ? legalTroop(v, m) : legalEdif(v, m, k); };
+// Sitios a los que llega un camino tuyo pero donde no se puede: se marcan con una cruz
+const casi = k => { const v = U.v, m = me(), g = G(v), n = i => g.verts[i].e.some(j => v.E[j] !== undefined && ally(v, v.E[j], m)); return k === 'aldea' ? g.verts.map((_, i) => i).filter(i => !v.B[i] && n(i) && whyNot(v, m, k, i)) : k === 'camino' ? g.edges.map((_, i) => i).filter(i => v.E[i] === undefined && (n(g.edges[i].a) || n(g.edges[i].b)) && whyNot(v, m, k, i)) : []; };
+const falta = k => { const v = U.v, m = me(); return left(v, m, k) < 1 ? (k === 'aldea' ? 'No te quedan. Mejora una a fortaleza.' : 'No te quedan más.') : k === 'aldea' ? 'Ahora no tienes sitio. Toca y verás por qué.' : k === 'camino' ? 'No tienes por dónde seguir.' : k === 'fortaleza' ? 'No tienes aldeas que mejorar.' : k === 'templo' && mine(v, m).some(x => v.B[x].e === k) ? 'Ya tienes uno.' : 'Todos tus asentamientos tienen ya el suyo.'; };
+const spots = k => { const v = U.v, m = me(); return left(v, m, k) < 1 ? [] : k === 'camino' ? legalRoads(v, m) : k === 'aldea' ? legalVillages(v, m) : k === 'fortaleza' ? legalForts(v, m) : k === 'tropa' ? legalTroop(v, m) : legalEdif(v, m, k); };
 
 /* ---------- hojas ---------- */
 const manda = () => !!U.lob && U.lob.me === U.lob.seats.findIndex(x => !x.bot); // el primero que entró
@@ -406,15 +412,14 @@ function autoSheet() {
   return null;
 }
 const five = f => '<div class="pick5">' + RES.map(f).join('') + '</div>';
-const amounts = (o, max, key, have) => five(r => '<div class="step">' + (have ? '<small class="ten">Tienes <b>' + have[r] + '</b></small>' : '') + '<button data-a="' + key + ':' + r + ':1" aria-label="Más ' + RNAME[r] + '" ' + (max && (o[r] || 0) >= (max[r] || 0) ? 'disabled' : '') + '>+</button><span>' + icon(r) + (o[r] || 0) + '</span><button data-a="' + key + ':' + r + ':-1" aria-label="Menos ' + RNAME[r] + '" ' + (o[r] ? '' : 'disabled') + '>−</button></div>');
+const amounts = (o, max, key, have, tiene) => five(r => '<div class="step">' + (have ? '<small class="ten">' + (tiene || 'Tienes') + ' <b>' + have[r] + '</b></small>' : '') + '<button data-a="' + key + ':' + r + ':1" aria-label="Más ' + RNAME[r] + '" ' + (max && (o[r] || 0) >= (max[r] || 0) ? 'disabled' : '') + '>+</button><span>' + icon(r) + (o[r] || 0) + '</span><button data-a="' + key + ':' + r + ':-1" aria-label="Menos ' + RNAME[r] + '" ' + (o[r] ? '' : 'disabled') + '>−</button></div>');
 const shw = o => RES.filter(r => o[r]).map(r => '<b style="font-size:24px">' + o[r] + icon(r) + '</b>').join(' ');
 function sheetHTML(s) {
   if (s.k === 'help') return head('Cómo se juega') + '<div class="chap" role="tablist">' + CHAP.map(c => '<button role="tab" aria-selected="' + (c[0] === s.c) + '" data-a="chap:' + c[0] + '" class="' + (c[0] === s.c ? 'on' : '') + '">' + c[1] + '</button>').join('') + '</div><div class="rul">' + rules(s.c, U.v ? U.v.target : U.lob ? U.lob.metas[U.lob.opt.len] : targetsFor(0)[U.len], U.v ? U.v.nteam || 0 : U.lob ? U.lob.opt.teams : 0) + '</div>';
   const v = U.v, m = me(), p = P(), b = s.v !== undefined ? v.B[s.v] : null;
   switch (s.k) {
     case 'build': {
-      const free = k => spots(k).length;
-      const it = (k, t, d) => row('b:' + k, k, t, free(k) ? d : 'Ahora no tienes sitio.', cost(COST[k]), !canPay(p.hand, COST[k]) || !free(k), !canAct());
+      const it = (k, t, d) => { const n = spots(k).length, ver = !n && k === 'aldea' && left(v, m, k) > 0 && casi(k).length; return row('b:' + k, k, t, n ? d : falta(k), cost(COST[k]), !ver && (!n || !canPay(p.hand, COST[k])), !canAct()); };
       return head('Construir') + look() + it('camino', 'Camino', 'Te acerca a sitios nuevos.') + it('aldea', 'Aldea', '1 punto. Trae 1 tropa. A 2 tramos de otras.') + it('fortaleza', 'Fortaleza', 'Mejora una aldea: 2 puntos y produce el doble.') +
         '<h3 style="margin:14px 0 8px">Edificios especiales</h3><p class="dim">Uno por asentamiento.</p>' + Object.keys(EDIF).map(k => it(k, EDIF[k].n, EDIF[k].d)).join('');
     }
@@ -444,13 +449,20 @@ function sheetHTML(s) {
     case 'res2': return head('Coge 2 recursos') + five(r => '<button data-a="r2:' + r + '">' + icon(r) + (s.res.filter(x => x === r).length || '') + '</button>') + '<button class="btn go wide" data-a="r2ok" ' + (s.res.length === 2 ? '' : 'disabled') + '>Coger</button>';
     case 'who': return head(s.t) + s.list.map(i => '<button class="it" data-a="who:' + i + '"><i class="sw" style="width:30px;height:30px;margin:auto;background:' + col(i).c + '"></i><span><b>' + nm(i) + '</b><small>' + v.players[i].nHand + ' recursos, ' + v.players[i].pts + ' puntos</small></span><span></span></button>').join('');
     case 'trade': {
-      const act = canAct(), rt = r => rate(v, m, r), mp = myPorts(v, m); let h = head('Cambiar') + look() + seg('tt', s.tab, [['j', 'Con jugadores'], ['b', 'Banca y puertos']]);
+      const act = canAct(), rt = r => rate(v, m, r), mp = myPorts(v, m), eq = s.tab === 'e'; let h = head('Cambiar') + (eq ? '' : look()) + seg('tt', s.tab, (v.team ? [['e', 'Tu equipo']] : []).concat([['j', v.team ? 'Todos' : 'Con jugadores'], ['b', 'Banca y puertos']]));
+      if (eq) { // entre compañeros no hace falta dar nada a cambio, y se puede ayudar también en el turno del otro
+        const q = v.players[s.to], suyo = !act && v.phase === 'main' && ally(v, v.cur, m), da = total(s.give), pide = total(s.want), M = mates(v, m);
+        return h + (act ? '' : '<p class="nt">' + (suyo ? 'Es el turno de ' + nm(v.cur) + ': puedes pasarle lo que necesite.' : myTurn() ? 'Primero tira los dados.' : 'Podréis pasaros recursos en cuanto le toque a alguien de tu equipo.') + '</p>') + (M.length > 1 ? seg('pasaa', s.to, M.map(i => [i, nm(i)])) : '') +
+          '<p class="dim">Le das a ' + nm(s.to) + '</p>' + amounts(s.give, p.hand, 'tg', p.hand) + (suyo ? '' : '<p class="dim">Le pides</p>' + amounts(s.want, q.hand, 'tw', q.hand, 'Tiene')) +
+          '<button class="btn go wide" data-a="pasaok" ' + ((act || suyo) && (da || pide) ? '' : 'disabled') + '>' + (pide ? (da ? 'Proponerle el cambio' : 'Pedírselo') : 'Pasárselo') + '</button><p class="dim" style="margin-top:10px">' + (suyo ? 'Le llega al momento, sin que tenga que darte nada.' : 'No hace falta que deis los dos: puedes solo dar o solo pedir. Si pides, tiene que decirte que sí.') + '</p>';
+      }
       if (s.tab === 'b') h += '<p class="dim">Das</p>' + five(r => '<button data-a="bg:' + r + '" class="' + (s.g === r ? 'on' : '') + '" ' + (p.hand[r] < rt(r) ? 'disabled' : '') + '>' + icon(r) + p.hand[r] + '<small class="rt' + (rt(r) < 4 ? ' ok' : '') + '">' + rt(r) + ':1</small></button>') + '<p class="dim">Recibes 1</p>' + five(r => '<button data-a="bw:' + r + '" class="' + (s.w === r ? 'on' : '') + '" ' + (s.g === r ? 'disabled' : '') + '>' + icon(r) + '</button>') + '<button class="btn go wide" data-a="bank" ' + (act && s.g && s.w && p.hand[s.g] >= rt(s.g) ? '' : 'disabled') + '>' + (s.g && s.w ? 'Dar ' + rt(s.g) + ' y recibir 1' : 'Cambiar') + '</button><p class="dim" style="margin-top:10px">' + (mp.length ? 'Tus puertos: ' + mp.map(q => (q.r ? '2:1 de ' + RNAME[q.r].toLowerCase() : '3:1 de lo que quieras')).join(', ') + '. ' + (portsLeft(v, m) > 0 ? (portsLeft(v, m) === 1 ? 'Te queda <strong>1 cambio</strong>' : 'Te quedan <strong>' + portsLeft(v, m) + ' cambios</strong>') + ' de puerto esta ronda.' : '<strong>Ya has hecho tus ' + PORT_MAX + ' cambios de puerto esta ronda.</strong> La banca sigue abierta.') : 'No tienes puertos. Funda una aldea junto a un muelle para cambiar más barato.') + '</p>';
-      else h += '<p class="dim">Das</p>' + amounts(s.give, p.hand, 'tg') + '<p class="dim">Pides</p>' + amounts(s.want, null, 'tw') + '<button class="btn go wide" data-a="offer" ' + (act && total(s.give) && total(s.want) ? '' : 'disabled') + '>' + (act ? 'Ofrecer a todos' : 'Podrás ofrecerlo en tu turno') + '</button>';
+      else h += '<p class="dim">Das</p>' + amounts(s.give, p.hand, 'tg', p.hand) + '<p class="dim">Pides</p>' + amounts(s.want, null, 'tw') + '<button class="btn go wide" data-a="offer" ' + (act && total(s.give) && total(s.want) ? '' : 'disabled') + '>' + (act ? 'Ofrecer a todos' : 'Podrás ofrecerlo en tu turno') + '</button>';
       return h;
     }
-    case 'offered': { const t = v.trade, ok = canPay(p.hand, t.want); return head('Trato de ' + nm(t.p), 1) + '<div class="vs"><div>Te da<br>' + shw(t.give) + '</div><span></span><div>Te pide<br>' + shw(t.want) + '</div></div>' + (ok ? '' : '<p class="dim">No tienes lo que pide.</p>') + '<div class="g2"><button class="btn" data-a="ans:0">No</button><button class="btn go" data-a="ans:1" ' + (ok ? '' : 'disabled') + '>Acepto</button></div>'; }
-    case 'myoffer': { const t = v.trade; return head('Tu oferta', 1) + '<div class="vs"><div>Das<br>' + shw(t.give) + '</div><span></span><div>Pides<br>' + shw(t.want) + '</div></div>' + v.players.map((q, i) => i === m ? '' : '<button class="it" data-a="deal:' + i + '" ' + (t.ans[i] ? '' : 'disabled') + '><i class="sw" style="width:30px;height:30px;margin:auto;background:' + col(i).c + '"></i><span><b>' + nm(i) + '</b><small>' + (t.ans[i] === undefined ? 'Pensando…' : t.ans[i] ? 'Acepta. Toca para cerrar.' : 'No quiere') + '</small></span>' + (t.ans[i] ? icon('ok') : '<span></span>') + '</button>').join('') + '<button class="btn wide" data-a="nodeal">Retirar oferta</button>'; }
+    case 'offered': { const t = v.trade, ok = canPay(p.hand, t.want); if (t.to === m && !total(t.give)) return head(nm(t.p) + ' te pide', 1) + '<div class="vs pide"><div>' + shw(t.want) + '</div></div><p style="text-align:center">Es de tu equipo. Tú tienes ' + RES.filter(r => t.want[r]).map(r => '<b>' + p.hand[r] + '</b>' + icon(r)).join(' ') + '</p><div class="g2"><button class="btn" data-a="ans:0">Ahora no</button><button class="btn go" data-a="ans:1" ' + (ok ? '' : 'disabled') + '>Dárselo</button></div>';
+      return head('Trato de ' + nm(t.p), 1) + '<div class="vs"><div>Te da<br>' + shw(t.give) + '</div><span></span><div>Te pide<br>' + shw(t.want) + '</div></div>' + (ok ? '' : '<p class="dim">No tienes lo que pide.</p>') + '<div class="g2"><button class="btn" data-a="ans:0">No</button><button class="btn go" data-a="ans:1" ' + (ok ? '' : 'disabled') + '>Acepto</button></div>'; }
+    case 'myoffer': { const t = v.trade, solo = t.to !== undefined && !total(t.give); return head(solo ? 'Le pides a ' + nm(t.to) : 'Tu oferta', 1) + (solo ? '<div class="vs pide"><div>' + shw(t.want) + '</div></div>' : '<div class="vs"><div>Das<br>' + shw(t.give) + '</div><span></span><div>Pides<br>' + shw(t.want) + '</div></div>') + v.players.map((q, i) => i === m || (t.to !== undefined && i !== t.to) ? '' : '<button class="it" data-a="deal:' + i + '" ' + (t.ans[i] ? '' : 'disabled') + '><i class="sw" style="width:30px;height:30px;margin:auto;background:' + col(i).c + '"></i><span><b>' + nm(i) + '</b><small>' + (t.ans[i] === undefined ? 'Pensando…' : t.ans[i] ? 'Acepta. Toca para cerrar.' : t.to === i ? 'Ahora no puede' : 'No quiere') + '</small></span>' + (t.ans[i] ? icon('ok') : '<span></span>') + '</button>').join('') + '<button class="btn wide" data-a="nodeal">' + (!solo ? 'Retirar oferta' : t.ans[t.to] === undefined ? 'Ya no hace falta' : 'Volver') + '</button>'; }
     case 'discard': { const n = v.need[m], d = U.dis || (U.dis = {}), left = n - total(d); return head('El dragón exige tributo', 1) + '<p>Tienes más de ' + HAND_LIMIT + ' recursos. Descarta <strong>' + n + '</strong>' + (left > 0 ? ', te faltan ' + left : '') + '.</p>' + amounts(d, left > 0 ? p.hand : d, 'di', p.hand) + '<button class="btn go wide" data-a="discard" ' + (left === 0 ? '' : 'disabled') + '>Descartar</button>'; }
     case 'loot': { const L = v.pend, D = v.B[L.to]; return head('¡Victoria!', 1) + '<p>¿Qué haces con ' + (D.lv === 2 ? 'la fortaleza' : 'la aldea') + ' de ' + nm(D.o) + '?</p>' + L.opts.map(k => row('loot:' + k, { conquistar: 'aldea', saquear: 'trato', arrasar: 'muralla' }[k], { conquistar: 'Conquistarla', saquear: 'Saquear', arrasar: 'Arrasar' }[k], { conquistar: 'Pasa a ser tuya. Pierde su edificio especial.', saquear: D.lv === 2 ? 'Robas otros 2 recursos al azar.' : 'Robas otro recurso al azar.', arrasar: D.e ? 'Destruyes: ' + EDIF[D.e].n.toLowerCase() + '.' : '' }[k])).join(''); }
     case 'set': {
@@ -478,12 +490,11 @@ function sheetHTML(s) {
     }
     case 'rival': {
       const q = v.players[s.i], am = mate(s.i), t = v.team ? v.team[s.i] : 0; let h = head(sw(q.color) + esc(q.name) + (v.team ? '<small class="eqn">' + (am ? 'Tu equipo' : 'Equipo ' + TEAM_NAME[t]) + '</small>' : ''));
-      if (am) h += five(r => '<div>' + icon(r) + q.hand[r] + '</div>') + row('gift:' + s.i, 'trato', 'Pasarle recursos', (v.gifted || 0) >= GIFT_MAX && myTurn() ? 'Ya le has pasado ' + GIFT_MAX + ' este turno.' : 'Hasta ' + GIFT_MAX + ' por turno, gratis.', '', (v.gifted || 0) >= GIFT_MAX || !total(p.hand), !canAct()) + (canAct() ? '' : '<p class="dim">Podrás pasarle recursos en tu turno.</p>') +
+      if (am) h += five(r => '<div>' + icon(r) + q.hand[r] + '</div>') + row('pasa:' + s.i, 'trato', 'Pasarle o pedirle recursos', 'Sin dar nada a cambio, en cualquier turno de tu equipo.') +
         (q.cards.length ? '<p>Sus cartas: ' + q.cards.map(c => CARDS[c.k].n).join(', ') + '.</p>' : '<p>No tiene cartas.</p>') + '<p>Sus misiones: ' + q.missions.map(x => MISSIONS[x.k].n + (x.done ? ' (cumplida)' : '')).join(' y ') + '.</p>';
       h += '<p>' + q.pts + ' puntos' + (am ? '' : ' a la vista') + (v.team ? '. Su equipo lleva ' + teamPoints(v, t, false) : '') + '. ' + (am ? '' : q.nHand + ' recursos, ' + q.nCards + ' cartas y ') + q.troops + ' tropas.</p><p>Combates ganados: ' + q.wins + '. Camino más largo: ' + q.road + '.</p>';
       return h + (!am && q.missions.length ? '<p>Misiones cumplidas: ' + q.missions.map(x => MISSIONS[x.k].n).join(', ') + '.</p>' : '') + (q.on ? '' : '<p class="dim">Está desconectado. Un bot jugará por él hasta que vuelva.</p>');
     }
-    case 'gift': { const left = GIFT_MAX - (v.gifted || 0) - total(s.res); return head('Pasar recursos a ' + nm(s.to)) + '<p>' + (left > 0 ? 'Elige ' + (left < GIFT_MAX ? 'otro, si quieres' : 'hasta ' + left) + '.' : 'Es el máximo de este turno.') + '</p>' + amounts(s.res, left > 0 ? p.hand : s.res, 'gi') + '<button class="btn go wide" data-a="giok" ' + (total(s.res) ? '' : 'disabled') + '>Pasárselo</button>'; }
     case 'event': return head(EVENTS[v.event].n) + pic('e_' + v.event, 'ban') + '<p>' + EVENTS[v.event].d + '</p><h3 style="margin:12px 0 8px">Lo último</h3>' + v.log.slice(-8).reverse().map(l => '<p class="dim">' + esc(l.t) + '</p>').join('');
     case 'menu': return head('Menú') + row('help', 'rollo', 'Cómo se juega', 'Reglas con dibujos y ejemplos.') + row('son', 'son', U.role === 'pad' ? 'Sonido de este móvil' : 'Sonido', U.role === 'pad' ? (snd.on ? 'Activado' : 'Apagado') : SON[sonN()]) + (U.role === 'pad' && manda() ? row('tson', 'son', 'Sonido de la tele', SON[U.lob.son === undefined ? 2 : U.lob.son]) : '') + (U.role === 'solo' ? row('fast', 'reloj', 'Bots rápidos', U.fast ? 'Activado' : 'Apagado') : '') + (U.role === 'pad' && manda() && !myTurn() ? row('skip', 'reloj', 'Saltar a ' + esc(v.players[v.cur].name), 'Termina su turno si se ha quedado parado.') : '') + row('quit', 'salir', 'Salir', U.role === 'solo' ? 'La partida se guarda.' : GO ? 'Puedes volver a entrar cuando quieras.' : 'Puedes volver con el mismo código.');
   }
@@ -522,7 +533,7 @@ const slideHTML = x => pic(x[0], x[3]) + '<span><b>' + x[1] + '</b><small>' + x[
 const diapo = () => { // de vez en cuando, cómo va el ranking
   const R = (U.rank || []).filter(f => f.g > 0), C = R.filter(f => f.k), y = l => l.slice(0, -1).join(', ') + (l.length > 1 ? ' y ' : '') + l[l.length - 1], vic = n => n + (n === 1 ? ' victoria' : ' victorias');
   if (C.length && slide % 4 === 3) return ['i_coronaxl', (C.length > 1 ? 'Campeones: ' : 'Campeón: ') + y(C.map(f => esc(f.n))), (C.length > 1 ? 'Llevan ' : 'Lleva ') + vic(C[0].g) + ' en ' + C[0].j + (C[0].j === 1 ? ' partida.' : ' partidas.') + (R.length > C.length ? ' Detrás, ' + y(R.slice(C.length, C.length + 3).map(f => esc(f.n) + ' con ' + f.g)) + '.' : ''), 'ico'];
-  const L = SLIDES.concat(T && T.opt.teams ? [['e_levas', 'Por equipos', 'No podéis atacaros entre compañeros. En tu turno puedes pasarles ' + GIFT_MAX + ' recursos y construir desde sus caminos.']] : []); return L[slide % L.length];
+  const L = SLIDES.concat(T && T.opt.teams ? [['e_levas', 'Por equipos', 'No podéis atacaros entre compañeros. Podéis pasaros recursos sin dar nada a cambio y construir desde los caminos del otro.']] : []); return L[slide % L.length];
 };
 setInterval(() => { slide++; const e = $('sld'); if (e) e.innerHTML = slideHTML(diapo()); }, 7000);
 function lobbyTV() {
@@ -548,7 +559,7 @@ function paintTV() {
   put('lg', v.log.filter(l => !/^Ronda \d/.test(l.t)).slice(-3).reverse().map(l => '<p' + (l.p !== null && l.p !== undefined ? ' style="--c:' + PCOL[v.players[l.p].color].c + '" class="c"' : '') + '>' + esc(l.t) + '</p>').join(''));
   put('ft', '<span>' + (v.round ? 'Ronda ' + v.round + ' · ' : '') + 'Gana con ' + v.target + '</span><span>' + (U.net === 'ok' ? 'Mesa ' + T.code : 'Reconectando…') + '</span><button data-a="son">' + (U.mudo && snd.on ? 'Pulsa para oír' : SON[sonN()]) + '</button>' + (APP ? '<button data-a="bye">' + (Date.now() - (U.bye || 0) < 5000 ? '¿Seguro?' : 'Salir') + '</button>' : ''));
   if (!vb) layout(); // ya con los paneles puestos
-  const t = R.trade; put('ofr', t ? '<div class="of" style="--c:' + PCOL[R.players[t.p].color].c + '">' + pic('i_sold' + R.players[t.p].color, 'sol') + '<div><b>' + esc(R.players[t.p].name) + ' ofrece un trato</b><p>Da ' + show2(t.give) + ' <em>' + icon('trato') + '</em> Pide ' + show2(t.want) + '</p><div class="rs">' + R.players.map((q, i) => (i === t.p ? '' : '<span class="' + (t.ans[i] === undefined ? '' : t.ans[i] ? 'si' : 'no') + '" style="--c:' + PCOL[q.color].c + '">' + esc(q.name) + (t.ans[i] === undefined ? '…' : icon(t.ans[i] ? 'ok' : 'x')) + '</span>')).join('') + '</div></div></div>' : '');
+  const t = R.trade; put('ofr', t ? '<div class="of" style="--c:' + PCOL[R.players[t.p].color].c + '">' + pic('i_sold' + R.players[t.p].color, 'sol') + '<div><b>' + esc(R.players[t.p].name) + ' ' + (t.to === undefined ? 'ofrece un trato' : (total(t.give) ? 'propone un cambio a ' : 'le pide a ') + esc(R.players[t.to].name)) + '</b><p>' + (total(t.give) ? 'Da ' + show2(t.give) + ' <em>' + icon('trato') + '</em> Pide ' : '') + show2(t.want) + '</p><div class="rs">' + R.players.map((q, i) => (i === t.p || (t.to !== undefined && i !== t.to) ? '' : '<span class="' + (t.ans[i] === undefined ? '' : t.ans[i] ? 'si' : 'no') + '" style="--c:' + PCOL[q.color].c + '">' + esc(q.name) + (t.ans[i] === undefined ? '…' : icon(t.ans[i] ? 'ok' : 'x')) + '</span>')).join('') + '</div></div></div>' : '');
 }
 const show2 = o => RES.filter(r => o[r]).map(r => '<strong>' + o[r] + '</strong>' + icon(r)).join(' ');
 function finish() {
@@ -576,15 +587,15 @@ function pickTarget(from) {
 const aim = (from, to) => { U.pick = null; U.sheet = { k: 'aim', from, to }; paint(); };
 const gunTarget = from => choose({ ask: '¿A quién disparas?', verts: shootable(U.v, from), ok: 'Apuntar aquí', on: k => aim(from, +k.slice(1)) });
 const CMD = {
-  close: () => { U.sheet = null; }, noturn: () => { toast(myTurn() ? 'Primero tira los dados.' : 'Todavía no es tu turno.'); }, s: k => { U.sheet = k === 'trade' ? { k, tab: 'j', give: {}, want: {}, g: null, w: null } : { k }; }, mine: () => { U.sheet = { k: 'mine', keep: 1 }; }, menu: () => { U.sheet = { k: 'menu', keep: 1 }; }, event: () => { U.sheet = { k: 'event', keep: 1 }; }, help: c => { U.sheet = { k: 'help', c: c || 'meta', keep: 1 }; if (U.scr === 'home') { $('veil').innerHTML = wrap(sheetHTML(U.sheet)); return 1; } },
+  close: () => { U.sheet = null; }, noturn: () => { toast(myTurn() ? 'Primero tira los dados.' : 'Todavía no es tu turno.'); }, s: k => { U.sheet = k === 'trade' ? { k, tab: U.v.team ? 'e' : 'j', to: mates(U.v, me())[0], give: {}, want: {}, g: null, w: null } : { k }; }, mine: () => { U.sheet = { k: 'mine', keep: 1 }; }, menu: () => { U.sheet = { k: 'menu', keep: 1 }; }, event: () => { U.sheet = { k: 'event', keep: 1 }; }, help: c => { U.sheet = { k: 'help', c: c || 'meta', keep: 1 }; if (U.scr === 'home') { $('veil').innerHTML = wrap(sheetHTML(U.sheet)); return 1; } },
   chap: c => { U.sheet.c = c; if (U.scr === 'home') $('veil').innerHTML = wrap(sheetHTML(U.sheet)); else paint(); const q = document.querySelector('.sheet'); if (q) q.scrollTop = 0; const o = document.querySelector('.chap .on'); if (o && o.parentNode.scrollTo) o.parentNode.scrollTo(o.offsetLeft - 60, 0); return 1; }, hm: k => { U.home = k; home(); return 1; },
   tipok: k => { U.tips.push(k); ls.set('vb-tips', U.tips.join(',')); }, tiprule: (k, c) => { CMD.tipok(k); CMD.help(c); },
   rival: i => { U.sheet = { k: 'rival', i: +i, keep: 1 }; },
   nb: n => { U.nb = +n; home(); return 1; }, eq: n => { U.eq = +n; home(); return 1; }, len: n => { U.len = +n; home(); return 1; }, sz: n => { U.size = +n; home(); return 1; }, os: n => { N.send({ t: 'opt', size: +n }); }, solonew: () => { solo(); return 1; }, soloold: () => { solo(saved('solo')); return 1; }, tvnew: () => { table(); return 1; }, tvold: () => { table(saved('tv')); return 1; },
   quit: () => { quit(); if (APP) leave(); return 1; }, leave: () => { leave(); return 1; }, bye: () => { if (Date.now() - (U.bye || 0) < 5000) { U.bye = 0; return CMD.quit(); } U.bye = Date.now(); setTimeout(paint, 5100); }, enter: () => { if (GO && GO.nombre) join(undefined, true); else { U.home = 'join'; home(); } return 1; }, tvforce: () => { table(U.park.old ? saved('tv') : null, true); return 1; }, seat: i => { join(+i); return 1; },
   roll: () => { send({ t: 'roll' }); }, end: () => { U.sheet = null; send({ t: 'end' }); },
-  fit: () => { U.all = vb ? U.all : !U.all; vb = null; }, nopick: () => { U.pick = null; vb = null; }, okpick: () => { const p = U.pick; if (!p || !p.sel) return; const k = p.sel; U.pick = null; vb = null; p.on(k); },
-  b: k => { if (k === 'carta') { U.sheet = { k: 'cards' }; send({ t: 'build', k }); return; } const sp = spots(k), e = k === 'camino'; const o = { ask: k === 'camino' ? 'Elige un tramo' : k === 'tropa' ? '¿Dónde reclutas?' : 'Elige el sitio', ok: k === 'tropa' ? 'Reclutar aquí' : 'Construir aquí', on: x => send({ t: 'build', k, at: +x.slice(1) }) }; o[e ? 'edges' : 'verts'] = sp; if (sp.length === 1) o.pre = (e ? 'e' : 'v') + sp[0]; choose(o); if (o.pre) { U.pick.sel = o.pre; } },
+  fit: () => { if (U.pick) { if (vb) vb = null; else fit(U.pick); return; } U.all = vb ? U.all : !U.all; vb = null; }, nopick: () => { U.pick = null; vb = null; }, okpick: () => { const p = U.pick; if (!p || !p.sel) return; const k = p.sel; U.pick = null; vb = null; p.on(k); },
+  b: k => { if (k === 'carta') { U.sheet = { k: 'cards' }; send({ t: 'build', k }); return; } const sp = spots(k), e = k === 'camino'; const o = { b: k, no: casi(k), nada: !sp.length, ask: !sp.length ? 'No hay sitio. Toca una cruz y verás por qué' : k === 'camino' ? 'Elige un tramo' : k === 'tropa' ? '¿Dónde reclutas?' : 'Elige el sitio', ok: k === 'tropa' ? 'Reclutar aquí' : 'Construir aquí', on: x => send({ t: 'build', k, at: +x.slice(1) }) }; o[e ? 'edges' : 'verts'] = sp; if (sp.length === 1) o.pre = (e ? 'e' : 'v') + sp[0]; choose(o); if (o.pre) { U.pick.sel = o.pre; } },
   sa: k => { const at = U.sheet.v; U.sheet = null; send({ t: 'build', k, at }); },
   atk: () => { const a = attackers(U.v, me()); if (a.length === 1) pickTarget(a[0]); else choose({ ask: '¿Desde dónde atacas?', verts: a, ok: 'Desde aquí', on: k => pickTarget(+k.slice(1)) }); },
   af: v => { pickTarget(+v); }, ao: v => { const f = mine(U.v, me()).filter(x => targets(U.v, x).indexOf(+v) >= 0).sort((a, b) => power(U.v, b, U.v.B[b].tr) - power(U.v, a, U.v.B[a].tr))[0]; if (f !== undefined) fight(f, +v); },
@@ -592,7 +603,7 @@ const CMD = {
   gun: () => { const l = guns(U.v, me()).filter(x => shootable(U.v, x).length); if (l.length === 1) gunTarget(l[0]); else choose({ ask: '¿Qué cañón disparas?', verts: l, ok: 'Este', on: k => gunTarget(+k.slice(1)) }); }, gf: v => { gunTarget(+v); }, gt: v => { const f = guns(U.v, me()).filter(x => shootable(U.v, x).indexOf(+v) >= 0)[0]; if (f !== undefined) aim(f, +v); }, boom: () => { const s = U.sheet; U.sheet = null; send({ t: 'shoot', from: s.from, to: s.to }); },
   mv: () => { const v = U.v, m = me(); choose({ ask: '¿De dónde sale la tropa?', verts: mine(v, m).filter(x => v.B[x].tr && legalMove(v, m, x).length), ok: 'Desde aquí', on: a => { const from = +a.slice(1), go = () => choose({ ask: 'Quedan ' + U.v.B[from].tr + '. ¿A dónde va?', verts: legalMove(U.v, m, from), ok: 'Mover 1 tropa', on: b => { send({ t: 'move', from, to: +b.slice(1) }); if (U.role === 'solo' && U.v.B[from].tr && legalMove(U.v, m, from).length) go(); } }); go(); } }); },
   ref: v => { const m = me(), l = mine(U.v, m).filter(f => U.v.B[f].tr && legalMove(U.v, m, f).indexOf(+v) >= 0), go = from => send({ t: 'move', from, to: +v }); if (l.length === 1) { U.sheet = null; go(l[0]); } else choose({ ask: '¿De dónde sale la tropa?', verts: l, ok: 'Desde aquí', on: k => go(+k.slice(1)) }); },
-  gift: i => { U.sheet = { k: 'gift', to: +i, res: {} }; }, gi: (r, d) => { const s = U.sheet; if (+d > 0 && total(s.res) >= GIFT_MAX - (U.v.gifted || 0)) return; s.res[r] = Math.max(0, Math.min(P().hand[r], (s.res[r] || 0) + +d)); }, giok: () => { const s = U.sheet; U.sheet = null; send({ t: 'gift', to: s.to, res: s.res }); },
+  pasa: i => { CMD.s('trade'); U.sheet.to = +i; }, pasaa: i => { U.sheet.to = +i; U.sheet.want = {}; }, pasaok: () => { const s = U.sheet; U.sheet = null; send(total(s.want) ? { t: 'offer', to: s.to, give: s.give, want: s.want } : { t: 'gift', to: s.to, res: s.give }); },
   card: id => {
     const v = U.v, m = me(), c = P().cards.filter(x => x.id === +id)[0]; if (!c) return; const go = o => { U.sheet = null; send(Object.assign({ t: 'card', id: c.id }, o)); };
     if (c.k === 'mercenarios') choose({ ask: '¿Dónde llegan los mercenarios?', verts: legalTroop(v, m), ok: 'Aquí', on: k => go({ at: +k.slice(1) }) });
@@ -604,20 +615,29 @@ const CMD = {
     else go({});
   },
   r2: r => { const s = U.sheet; if (s.res.length === 2) s.res.shift(); s.res.push(r); }, r2ok: () => { U.sheet.go({ res: U.sheet.res }); }, who: i => { const s = U.sheet; U.sheet = null; s.go(+i); },
-  tt: k => { U.sheet.tab = k; }, bg: r => { U.sheet.g = r; if (U.sheet.w === r) U.sheet.w = null; }, bw: r => { U.sheet.w = r; }, bank: () => { const s = U.sheet; send({ t: 'bank', give: s.g, get: s.w }); s.g = s.w = null; },
-  tg: (r, d) => { const o = U.sheet.give; o[r] = Math.max(0, Math.min(P().hand[r], (o[r] || 0) + +d)); }, tw: (r, d) => { const o = U.sheet.want; o[r] = Math.max(0, Math.min(9, (o[r] || 0) + +d)); },
+  tt: k => { const s = U.sheet; if ((s.tab === 'e') !== (k === 'e')) { s.give = {}; s.want = {}; } s.tab = k; }, bg: r => { U.sheet.g = r; if (U.sheet.w === r) U.sheet.w = null; }, bw: r => { U.sheet.w = r; }, bank: () => { const s = U.sheet; send({ t: 'bank', give: s.g, get: s.w }); s.g = s.w = null; },
+  tg: (r, d) => { const o = U.sheet.give; o[r] = Math.max(0, Math.min(P().hand[r], (o[r] || 0) + +d)); }, tw: (r, d) => { const s = U.sheet, o = s.want; o[r] = Math.max(0, Math.min(s.tab === 'e' ? U.v.players[s.to].hand[r] : 9, (o[r] || 0) + +d)); },
   offer: () => { const s = U.sheet; U.sheet = null; send({ t: 'offer', give: s.give, want: s.want }); }, ans: y => { send({ t: 'answer', yes: y === '1' }); }, deal: i => { send({ t: 'deal', with: +i }); }, nodeal: () => { send({ t: 'nodeal' }); },
   di: (r, d) => { if (+d > 0 && total(U.dis) >= U.v.need[me()]) return; U.dis[r] = Math.max(0, Math.min(P().hand[r], (U.dis[r] || 0) + +d)); }, discard: () => { send({ t: 'discard', res: U.dis }); }, loot: k => { send({ t: 'loot', k }); },
   son: () => { if (U.role === 'pad') ponSon(snd.on ? 0 : 2); else if (!U.mudo) ponSon((sonN() + 2) % 3); }, tson: () => { N.send({ t: 'son' }); }, fast: () => { U.fast = !U.fast; ls.set('vb-rap', U.fast ? '1' : '0'); const o = saved('solo'); if (o) solo(o); return 1; },
   skip: () => { N.send({ t: 'skip' }); U.sheet = null; }, col: i => { N.send({ t: 'color', c: +i }); }, bot: () => { N.send({ t: 'bot' }); }, drop: i => { N.send({ t: 'drop', i: +i }); }, start: () => { N.send({ t: 'start' }); }, ot: n => { N.send({ t: 'opt', len: +n }); }, oe: n => { N.send({ t: 'opt', teams: +n }); }, rep: () => { N.send({ t: 'reparte' }); }, oc: n => { N.send({ t: 'opt', timer: +n }); },
   again: () => { if (U.role === 'solo') { quit(); return 1; } N.send({ t: 'again' }); },
 };
+// El dedo no es exacto: vale la marca más cercana. Si lo que se toca es un sitio que no vale, se explica por qué
+function apunta(x, y) {
+  const v = U.v, g = G(v), P = U.pick, W = world(v), r = $('world').getBoundingClientRect(), s = r.width / W[0], mx = (x - r.left) / s - W[0] / 2, my = (y - r.top) / s - W[1] / 2, dedo = 28 / s;
+  const lejos = { v: i => { const p = vpos(v, i), d = Math.hypot(p.x - mx, p.y - my); return v.B[i] ? Math.min(d, Math.hypot(p.x - mx, p.y - .4 - my)) : d; }, h: i => { const p = hpos(v, i); return Math.hypot(p.x - mx, p.y - my); }, e: i => { const a = vpos(v, g.edges[i].a), b = vpos(v, g.edges[i].b), dx = b.x - a.x, dy = b.y - a.y, t = Math.max(.15, Math.min(.85, ((mx - a.x) * dx + (my - a.y) * dy) / (dx * dx + dy * dy))); return Math.hypot(a.x + dx * t - mx, a.y + dy * t - my); } };
+  const cerca = (c, l) => l.reduce((m, i) => { const d = lejos[c](i); return d < m.d ? { c, i, d } : m; }, { c, i: -1, d: 1e9 }), hasta = c => (c === 'h' ? .95 : Math.max(.5, dedo));
+  const M = [cerca('v', P.verts || []), cerca('e', P.edges || []), cerca('h', P.hexes || [])].filter(m => m.d < hasta(m.c)).sort((a, b) => a.d - b.d)[0];
+  if (P.b) { const o = P.b === 'camino' ? cerca('e', g.edges.map((_, i) => i)) : cerca('v', g.verts.map((_, i) => i)), no = o.d < hasta(o.c) && whyNot(v, me(), P.b, o.i); if (no && (!M || o.d < M.d - Math.min(.22, dedo * .4))) return toast(no); }
+  if (!M) return; P.sel = M.c + M.i; buzz(15);
+  if (s < 33) { const q = M.c === 'h' ? hpos(v, M.i) : vpos(v, M.c === 'v' ? M.i : g.edges[M.i].a); vb = [q.x - 3.2, q.y - 3.2, 6.4, 6.4]; } paint();
+}
 app.addEventListener('click', e => {
   wake(); if (window.VB_AWAKE) awake();
   if (U.role === 'pad' && pop && pop.type === 'dice') { const p = pop; setTimeout(() => { if (pop === p) nextPop(); }); } // un toque quita los dados
   if (U.role === 'solo' && running) { show.skip(); if (!e.target.closest('#act,#top,.sheet')) return; }
-  const pk = e.target.closest('[data-pick]'); if (pk) { if (moved || !U.pick) return; const k = pk.getAttribute('data-pick'), sc = $('world').getBoundingClientRect().width / world(U.v)[0]; U.pick.sel = k; buzz(15);
-    if (sc < 33) { const i = +k.slice(1), g = G(U.v), q = k[0] === 'v' ? vpos(U.v, i) : k[0] === 'h' ? hpos(U.v, i) : vpos(U.v, g.edges[i].a); vb = [q.x - 3.2, q.y - 3.2, 6.4, 6.4]; } paint(); return; }
+  if (U.pick && U.v && !(staged() && busy()) && e.target.closest('#map') && !e.target.closest('button,.ask,.tip')) { if (!moved) apunta(e.clientX, e.clientY); return; }
   const st = e.target.closest('[data-s]'); if (st && U.v && U.v.me >= 0) { if (moved || U.pick) return; U.sheet = { k: 'set', v: +st.getAttribute('data-s') }; paint(); return; }
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.getAttribute('data-a'); if (!a) return; const x = a.split(':'), fn = CMD[x[0]]; if (!fn) return;
   if (U.scr === 'home' && a === 'close') { if (APP && GO.go === 'reglas') return leave(); U.sheet = null; $('veil').innerHTML = ''; return; }
@@ -632,7 +652,7 @@ function mapGestures(el) {
   const draw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; layout(); }); };
   const clamp = () => { const B = mapBox(U.v); let cx = vb[0] + vb[2] / 2, cy = vb[1] + vb[3] / 2; const d = Math.hypot(cx / (B[2] * .42), cy / (B[3] * .4)); if (d > 1) { cx /= d; cy /= d; } vb[0] = cx - vb[2] / 2; vb[1] = cy - vb[3] / 2; };
   const lim = w => Math.max(3.4, Math.min(mapBox(U.v)[2] * 1.25, w));
-  el.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; if (!Object.keys(pt).length) moved = false; pt[e.pointerId] = [e.clientX, e.clientY]; start(); });
+  el.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; if (e.isPrimary) Object.keys(pt).forEach(i => { delete pt[i]; }); if (!Object.keys(pt).length) moved = false; pt[e.pointerId] = [e.clientX, e.clientY]; start(); });
   window.addEventListener('pointermove', e => {
     if (!pt[e.pointerId] || !st || !U.v) return; pt[e.pointerId] = [e.clientX, e.clientY]; const k = Object.keys(pt), s = st.vb[2] / el.getBoundingClientRect().width;
     if (k.length === 1) { const dx = e.clientX - st.p[0][0], dy = e.clientY - st.p[0][1]; if (!moved && Math.hypot(dx, dy) < 9) return; moved = true; vb = [st.vb[0] - dx * s, st.vb[1] - dy * s, st.vb[2], st.vb[3]]; }

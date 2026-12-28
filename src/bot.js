@@ -1,6 +1,7 @@
 // Rival automático: decide la siguiente acción, o null si le toca esperar.
 import { RES, TERR, COST, CARDS, EDIF, G, act, mine, total, canPay, rate, legalVillages, legalRoads, legalForts, legalEdif, legalTroop,
-  targets, canHunt, burnable, power, defence, winChance, points, dragonVictims, cap, troops, DRAGON_HP, reach, shootable, guns, gunNeed, handSize, GUN_REACH, GUN_FULL, GUN_HIT, ally, mates, GIFT_MAX } from './engine.js';
+  targets, canHunt, burnable, power, defence, winChance, points, dragonVictims, cap, troops, DRAGON_HP, reach, shootable, guns, gunNeed, handSize, GUN_REACH, GUN_FULL, GUN_HIT, ally, mates } from './engine.js';
+const REGALO = 2; // lo que un bot le pasa a su compañero cuando le sobra
 const pips = n => n ? 6 - Math.abs(7 - n) : 0;
 const R = Math.random;
 const best = (arr, f) => { let b = null, bv = -Infinity; arr.forEach(x => { const v = f(x) + R() * .3; if (v > bv) { bv = v; b = x; } }); return b; };
@@ -122,7 +123,7 @@ export function botAct(s, p) {
   if (h.piedra > 0) { const b = gunShot(s, p, .75); if (b) return b; } // con lo que sobra, un cañonazo
   // y si la mano va llena, algo para el compañero que menos tenga
   if (s.team && !s.gifted && total(h) > 6) {
-    const m = best(mates(s, p), i => -handSize(s, i)), res = {}, c = Object.assign({}, h); if (handSize(s, m) < 6) { for (let i = 0; i < GIFT_MAX; i++) { const r = best(RES, x => c[x]); c[r]--; res[r] = (res[r] || 0) + 1; } return { t: 'gift', to: m, res }; }
+    const m = best(mates(s, p), i => -handSize(s, i)), res = {}, c = Object.assign({}, h); if (handSize(s, m) < 6) { for (let i = 0; i < REGALO; i++) { const r = best(RES, x => c[x]); c[r]--; res[r] = (res[r] || 0) + 1; } return { t: 'gift', to: m, res }; }
   }
   return { t: 'end' };
 }
