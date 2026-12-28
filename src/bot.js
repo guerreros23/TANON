@@ -1,6 +1,6 @@
 // Rival automático: decide la siguiente acción, o null si le toca esperar.
 import { RES, TERR, COST, CARDS, EDIF, G, act, mine, total, canPay, rate, legalVillages, legalRoads, legalForts, legalEdif, legalTroop,
-  targets, canHunt, burnable, power, defence, winChance, points, dragonVictims, cap, troops, DRAGON_HP, reach, shootable, guns, gunNeed, handSize, GUN_REACH, GUN_FULL, GUN_HIT } from './engine.js';
+  targets, canHunt, burnable, power, defence, winChance, points, dragonVictims, cap, troops, DRAGON_HP, reach, shootable, guns, gunNeed, handSize, GUN_REACH, GUN_FULL, GUN_HIT, ally, mates, GIFT_MAX } from './engine.js';
 const pips = n => n ? 6 - Math.abs(7 - n) : 0;
 const R = Math.random;
 const best = (arr, f) => { let b = null, bv = -Infinity; arr.forEach(x => { const v = f(x) + R() * .3; if (v > bv) { bv = v; b = x; } }); return b; };
@@ -10,11 +10,11 @@ function vval(s, p, v, inc) {
   G(s).verts[v].h.forEach(h => { const H = s.hexes[h], r = TERR[H.t]; if (!r) return; t += pips(H.n) + (inc[r] < 3 && !seen[r] ? 2.2 : 0); seen[r] = 1; });
   (s.ports || []).forEach(q => { const e = G(s).edges[q.e]; if (e.a === v || e.b === v) t += q.r ? (inc[q.r] > 5 ? 2.6 : .7) : 1.3; }); return t;
 }
-const leader = (s, p) => best(s.players.map((_, i) => i).filter(i => i !== p), i => points(s, i).total);
+const leader = (s, p) => best(s.players.map((_, i) => i).filter(i => !ally(s, i, p)), i => points(s, i).total);
 function dragonMove(s, p) {
   const L = leader(s, p);
   const hex = best(s.hexes.map((_, i) => i).filter(i => i !== s.dragon && s.hexes[i].t !== 'guarida'), i => {
-    let v = 0; G(s).hexes[i].v.forEach(x => { const b = s.B[x]; if (b) v += (b.o === p ? -3 : b.o === L ? 1.6 : 1) * b.lv * pips(s.hexes[i].n); }); return v;
+    let v = 0; G(s).hexes[i].v.forEach(x => { const b = s.B[x]; if (b) v += (ally(s, b.o, p) ? -3 : b.o === L ? 1.6 : 1) * b.lv * pips(s.hexes[i].n); }); return v;
   });
   const vs = dragonVictims(s, p, hex); return { hex, victim: vs.length ? best(vs, q => total(s.players[q].hand)) : undefined };
 }
@@ -31,6 +31,7 @@ function gunShot(s, p, bv) {
 }
 export function botAnswer(s, p) {
   const T = s.trade, P = s.players[p]; if (!T || T.p === p || T.ans[p] !== undefined) return null;
+  if (ally(s, p, T.p)) return { t: 'answer', yes: canPay(P.hand, T.want) && RES.every(r => !T.want[r] || P.hand[r] - T.want[r] >= 1) }; // a un compañero se le ayuda
   const good = canPay(P.hand, T.want) && total(T.give) >= total(T.want) && points(s, T.p).total < s.target - 2 &&
     RES.every(r => !T.want[r] || P.hand[r] - T.want[r] >= 1) && RES.some(r => T.give[r] && P.hand[r] <= 1);
   return { t: 'answer', yes: good };
@@ -71,9 +72,9 @@ export function botAct(s, p) {
   if (!s.played) for (const c of P.cards) {
     if (c.new || c.k === 'reliquia') continue;
     if (c.k === 'mercenarios' && legalTroop(s, p).length) return { t: 'card', id: c.id, at: best(legalTroop(s, p), v => (s.B[v].cap ? 0 : 1) + targets(s, v).length + (cap(s.B[v]) - s.B[v].tr >= 2 ? 2 : 0)) };
-    if (c.k === 'rayo') { const t = Object.keys(s.B).map(Number).filter(v => s.B[v].o !== p && s.B[v].tr > 1); if (t.length) return { t: 'card', id: c.id, at: best(t, v => s.B[v].tr + points(s, s.B[v].o).total / 3) }; }
+    if (c.k === 'rayo') { const t = Object.keys(s.B).map(Number).filter(v => !ally(s, s.B[v].o, p) && s.B[v].tr > 1); if (t.length) return { t: 'card', id: c.id, at: best(t, v => s.B[v].tr + points(s, s.B[v].o).total / 3) }; }
     if (c.k === 'incendio') { const t = burnable(s, p); if (t.length) return { t: 'card', id: c.id, at: best(t, e => points(s, s.E[e]).total) }; }
-    if (c.k === 'espia') { const t = s.players.map((_, i) => i).filter(i => i !== p && total(s.players[i].hand) > 2); if (t.length) return { t: 'card', id: c.id, who: best(t, i => total(s.players[i].hand)) }; }
+    if (c.k === 'espia') { const t = s.players.map((_, i) => i).filter(i => !ally(s, i, p) && total(s.players[i].hand) > 2); if (t.length) return { t: 'card', id: c.id, who: best(t, i => total(s.players[i].hand)) }; }
     if (c.k === 'cosecha') { const m = missing(h, legalForts(s, p).length ? COST.fortaleza : COST.aldea), r = []; Object.keys(m).forEach(x => { for (let i = 0; i < m[x]; i++) r.push(x); }); while (r.length < 2) r.push('trigo'); return { t: 'card', id: c.id, res: r.slice(0, 2) }; }
     if (c.k === 'silbato') { const mineHit = G(s).hexes[s.dragon].v.some(v => s.B[v] && s.B[v].o === p); if (mineHit || R() < .3) return Object.assign({ t: 'card', id: c.id }, dragonMove(s, p)); }
     if (c.k === 'escudo' && points(s, p).total >= s.target - 4) return { t: 'card', id: c.id };
@@ -100,7 +101,7 @@ export function botAct(s, p) {
   if (mine(s, p).length > 2) {
     if (!has('templo') && legalEdif(s, p, 'templo').length) goals.push(['templo', best(legalEdif(s, p, 'templo'), v => s.B[v].lv)]);
     // cada rival tiene sus manías: empiezan por un edificio distinto
-    const L = ['mercado', 'canon', 'cuartel', 'torre', 'muralla'], ks = L.map((_, i) => L[(i + p) % 5]).filter(k => !has(k)), near = v => { const d = reach(s, v, GUN_REACH); return Object.keys(d).filter(x => s.B[x] && s.B[x].o !== p).length; };
+    const L = ['mercado', 'canon', 'cuartel', 'torre', 'muralla'], ks = L.map((_, i) => L[(i + p) % 5]).filter(k => !has(k)), near = v => { const d = reach(s, v, GUN_REACH); return Object.keys(d).filter(x => s.B[x] && !ally(s, s.B[x].o, p)).length; };
     if (ks.length && legalEdif(s, p, ks[0]).length > 1) goals.push([ks[0], best(legalEdif(s, p, ks[0]), v => (ks[0] === 'canon' ? near(v) : s.B[v].lv))]);
   }
   const lt = legalTroop(s, p);
@@ -119,5 +120,9 @@ export function botAct(s, p) {
     if (total(missing(h, c)) === 1 && s1.length && (s.offers || 0) < 1) return { t: 'offer', give: { [best(s1, r => h[r])]: 1 }, want: { [m[0]]: 1 } };
   }
   if (h.piedra > 0) { const b = gunShot(s, p, .75); if (b) return b; } // con lo que sobra, un cañonazo
+  // y si la mano va llena, algo para el compañero que menos tenga
+  if (s.team && !s.gifted && total(h) > 6) {
+    const m = best(mates(s, p), i => -handSize(s, i)), res = {}, c = Object.assign({}, h); if (handSize(s, m) < 6) { for (let i = 0; i < GIFT_MAX; i++) { const r = best(RES, x => c[x]); c[r]--; res[r] = (res[r] || 0) + 1; } return { t: 'gift', to: m, res }; }
+  }
   return { t: 'end' };
 }

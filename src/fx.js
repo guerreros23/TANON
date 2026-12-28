@@ -1,26 +1,85 @@
-// Sonidos sintetizados y vibración.
-let ac = null; export const snd = { on: true };
-try { snd.on = localStorage.getItem('vb-son') !== '0'; } catch (e) {}
-export function wake() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) {} }
-function tone(f, t, d, type, v, f2) { const o = ac.createOscillator(), g = ac.createGain(), a = ac.currentTime + t; o.type = type || 'triangle'; o.frequency.setValueAtTime(f, a); if (f2) o.frequency.exponentialRampToValueAtTime(f2, a + d); g.gain.setValueAtTime(0.0001, a); g.gain.exponentialRampToValueAtTime(v || .15, a + .015); g.gain.exponentialRampToValueAtTime(.0001, a + d); o.connect(g); g.connect(ac.destination); o.start(a); o.stop(a + d + .05); }
-function noise(t, d, v, fq) { const n = ac.sampleRate * d, b = ac.createBuffer(1, n, ac.sampleRate), x = b.getChannelData(0); for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / n); const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.value = fq || 900; g.gain.value = v || .2; s.connect(f); f.connect(g); g.connect(ac.destination); s.start(ac.currentTime + t); }
+// Sonido: instrumentos y golpes grabados (carpeta sonidos/), efectos y vibración. La música está en musica.js
+export const snd = { on: true, mus: true }; // efectos y música, por separado
+try { snd.on = localStorage.getItem('vb-son') !== '0'; snd.mus = localStorage.getItem('vb-mus') !== '0'; } catch (e) {}
+const MU = {}, M = () => window.VB_NOTAS || {}; // muestras ya descomprimidas
+const FX = ['taco1', 'taco2', 'taco3', 'taco4', 'crotalo', 'yunque', 'yunque2', 'sordo', 'marco', 'marco2', 'sonaja2', 'papel', 'campana', 'bombo', 'canon', 'rugido', 'espada1', 'espada2', 'espada3', 'caja', 'mecha', 'fuego', 'trueno', 'magia', 'brillo', 'oveja1', 'oveja2', 'redoble', 'timbal', 'aplauso', 'plato', 'arpa60', 'arpa64', 'arpa68', 'arpa72', 'arpa76', 'clarin70', 'clarin74', 'clarin77', 'clarin81', 'trompa50', 'trompa57', 'laud50', 'laud55', 'laud59'];
+
+/* ---------- mezcla ---------- */
+// Vale para sonar en directo y para grabarlo a un archivo en las pruebas
+export function monta(ac, lite) {
+  const g = v => { const n = ac.createGain(); n.gain.value = v; return n; }, A = { ac, mas: g(.95), fx: g(1), mus: g(.62) }, c = ac.createDynamicsCompressor();
+  c.threshold.value = -13; c.knee.value = 10; c.ratio.value = 5; c.attack.value = .004; c.release.value = .24; A.mas.connect(c); c.connect(ac.destination); A.fx.connect(A.mas); A.mus.connect(A.mas);
+  if (!lite) { // sala de piedra: ruido que se apaga en segundo y medio
+    const n = Math.round(ac.sampleRate * 1.7), b = ac.createBuffer(2, n, ac.sampleRate); for (let k = 0; k < 2; k++) { const x = b.getChannelData(k); let z = 0; for (let i = 0; i < n; i++) { const t = i / ac.sampleRate, w = (Math.random() * 2 - 1) * Math.exp(-t * 4.3) * Math.min(1, t / .012); z += (w - z) * (.62 - .42 * t / 1.7); x[i] = z; } }
+    const r = ac.createConvolver(), s1 = g(.26), s2 = g(.13); r.buffer = b; A.mus.connect(s1); A.fx.connect(s2); s1.connect(r); s2.connect(r); r.connect(A.mas); A.rev = r;
+  }
+  return A;
+}
+export function trae(ac, l) { // descomprime lo que falte
+  return Promise.all(l.map(k => (MU[k] ? MU[k].p : (MU[k] = { p: new Promise(ok => {
+    const d = (window.VB_SND || {})[k]; if (!d) { console.warn('falta el sonido', k); return ok(); } const s = atob(d), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+    const bien = b => { const x = b.getChannelData(0), n = Math.min(x.length, b.sampleRate * .2); let m = 0, i = 0; for (let j = 0; j < x.length; j += 3) m = Math.max(m, Math.abs(x[j])); while (i < n && Math.abs(x[i]) < m * .012) i++; MU[k].b = b; MU[k].o = Math.max(0, i / b.sampleRate - .002); ok(); }; // el mp3 mete un silencio delante
+    try { const q = ac.decodeAudioData(u.buffer, bien, () => ok()); if (q && q.catch) q.catch(() => {}); } catch (e) { ok(); }
+  }) }).p)));
+}
+// Un golpe. o: v volumen, r velocidad, d lo que dura, a entrada suave, f salida suave, p lado (-1 a 1)
+export function toca(A, bus, k, t, o) {
+  const m = MU[k]; if (!m || !m.b) return; const ac = A.ac, s = ac.createBufferSource(), g = ac.createGain(), v = o.v === undefined ? 1 : o.v, r = o.r || 1; s.buffer = m.b; s.playbackRate.value = r;
+  if (o.a) { g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + o.a); } else g.gain.setValueAtTime(v, t);
+  const fin = (m.b.duration - m.o) / r; let x = 0; if (o.d && o.d < fin) { const f = o.f || .12; g.gain.setValueAtTime(v, t + Math.max(o.d, o.a || 0)); g.gain.exponentialRampToValueAtTime(.0008, t + o.d + f); x = t + o.d + f + .02; }
+  s.connect(g); let out = g; if (o.p && ac.createStereoPanner) { out = ac.createStereoPanner(); out.pan.value = o.p; g.connect(out); } out.connect(bus); s.start(t, m.o); if (x) s.stop(x);
+}
+// Una nota de un instrumento: coge la grabación más cercana y la afina
+const INS = {}; const tabla = i => INS[i] || (INS[i] = Object.keys(M()).filter(k => k.replace(/\d+$/, '') === i).map(k => ({ k, m: M()[k] })).sort((a, b) => a.m - b.m));
+export const muestras = i => tabla(i).map(x => x.k);
+export function nota(A, bus, i, m, t, o) { const l = tabla(i); let q = l[0]; l.forEach(x => { if (Math.abs(x.m - m) < Math.abs(q.m - m)) q = x; }); if (q) toca(A, bus, q.k, t, Object.assign({}, o, { r: Math.pow(2, (m - q.m) / 12) })); }
+
+/* ---------- en directo ---------- */
+let V = null, listo = false; const avisa = []; export const alSonar = f => { avisa.push(f); if (sonando()) f(); };
+export const ligera = () => { if (V && V.rev) { V.rev.disconnect(); V.rev = null; } }; // sin eco, para teles justas de potencia
+export const sonando = () => !!V && V.ac.state === 'running', mesa = () => V;
+export function wake() { // el navegador solo deja sonar después de un toque (o si la app da permiso)
+  try {
+    if (!V) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; V = monta(new C(), document.documentElement.classList.contains('lite')); V.ac.onstatechange = () => { if (sonando()) avisa.forEach(f => f()); }; }
+    if (V.ac.state !== 'running' && !document.hidden) { const p = V.ac.resume(); if (p && p.catch) p.catch(() => {}); }
+    if (!listo) { listo = true; trae(V.ac, FX); }
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (!V) return; try { if (document.hidden) V.ac.suspend(); else V.ac.resume(); } catch (e) {} });
+['keydown', 'pointerdown', 'touchend'].forEach(k => window.addEventListener(k, () => { if (V && V.ac.state !== 'running') wake(); }, { passive: true }));
+
+const az = (a, b) => a + Math.random() * (b - a), uno = l => l[Math.floor(Math.random() * l.length)];
+function soplo(A, t, d, v, f1, f2, q) { // aire: viento, bala que pasa
+  const ac = A.ac, n = Math.round(ac.sampleRate * d), b = ac.createBuffer(1, n, ac.sampleRate), x = b.getChannelData(0); for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / n); const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; f.type = 'bandpass'; f.Q.value = q || 5; f.frequency.setValueAtTime(f1, t); f.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.value = v; s.connect(f); f.connect(g); g.connect(A.fx); s.start(t);
+}
+// g: golpe; n: nota. x: un detalle más (qué se construye, qué premio va)
 const S = {
-  dice: () => { for (let i = 0; i < 6; i++) noise(i * .07, .05, .35, 1500 + i * 200); },
-  build: () => { noise(0, .08, .5, 600); tone(180, 0, .15, 'square', .06); noise(.16, .08, .5, 700); },
-  turn: () => { tone(392, 0, .18, 'triangle', .16); tone(523, .16, .3, 'triangle', .16); },
-  combat: () => { for (let i = 0; i < 4; i++) { noise(i * .19, .12, .5, 3200); tone(900 + i * 120, i * .19, .1, 'square', .04); } },
-  win: () => [392, 494, 587, 784, 587, 784].forEach((f, i) => tone(f, i * .16, .4, 'triangle', .18)),
-  dragon: () => { tone(120, 0, .9, 'sawtooth', .16, 45); noise(.1, .8, .4, 300); },
-  event: () => { tone(220, 0, 1.2, 'sine', .2); tone(330, .05, 1.1, 'sine', .1); },
-  coin: () => { tone(988, 0, .09, 'square', .05); tone(1319, .08, .2, 'square', .05); },
-  tap: () => { noise(0, .03, .16, 2200); },
-  bad: () => tone(200, 0, .2, 'sawtooth', .07, 120),
-  fuse: () => { for (let i = 0; i < 9; i++) noise(i * .1, .11, .1 + i * .008, 5200 + (i % 3) * 500); },
-  boom: () => { noise(0, .9, 1.1, 90); noise(0, .35, .8, 420); noise(0, .12, .5, 1800); tone(110, 0, .7, 'sine', .55, 32); },
-  whistle: () => tone(1500, .05, .9, 'sine', .045, 520),
-  thud: () => { noise(0, .3, .7, 160); tone(90, 0, .25, 'sine', .3, 40); },
+  dice: (g, n) => { [0, .07, .12, .2, .27, .38, .5, .57].forEach((t, i) => g(uno(['taco1', 'taco2', 'taco3', 'taco4']), t + az(0, .02), { v: .75 - i * .06, r: az(.72, 1.15), p: az(-.4, .4) })); },
+  tap: g => g('taco3', 0, { v: .22, r: 1.5 }),
+  turn: (g, n) => { [[62, 0], [69, .11], [74, .22]].forEach(x => n('arpa', x[0], x[1], { v: .8 })); },
+  coin: g => { g('crotalo', 0, { v: .2, r: az(1.6, 1.8), d: .12 }); g('crotalo', .07, { v: .16, r: az(2, 2.3), d: .16 }); },
+  r_madera: g => { g('taco2', 0, { v: .5, r: az(.5, .6) }); g('taco1', .06, { v: .35, r: az(.6, .7) }); }, r_piedra: g => { g('taco4', 0, { v: .5, r: az(.7, .8) }); g('sordo', 0, { v: .25, r: 1.6, d: .1 }); }, r_trigo: g => g('papel', 0, { v: .28, r: az(.8, 1) }), r_oveja: g => (Math.random() < .3 ? g(uno(['oveja1', 'oveja2']), 0, { v: .2, r: az(.95, 1.15) }) : g('papel', 0, { v: .2, r: .6 })), r_mana: g => g('crotalo', 0, { v: .16, r: az(2.4, 2.9), d: .3 }),
+  build: (g, n, x) => {
+    if (x === 'camino') return [0, .13, .27].forEach((t, i) => { g(uno(['taco2', 'taco4']), t, { v: .7, r: az(.55, .75) }); g('sordo', t, { v: .3, r: az(1.3, 1.6), d: .12 }); });
+    if (x === 'tropa') return [0, .15].forEach(t => { g('sordo', t, { v: .5, r: 1.1 }); g('sonaja2', t, { v: .25, r: .8 }); });
+    if (x === 'canon') { g('yunque2', 0, { v: .4, r: .8 }); g('yunque2', .2, { v: .4, r: .85 }); return g('bombo', .42, { v: .7 }); }
+    [0, .19].forEach((t, i) => { g('yunque', t, { v: .34, r: 1.25 + i * .06 }); g('taco1', t, { v: .5, r: .7 }); });
+    if (x === 'fortaleza') { g('yunque', .38, { v: .36, r: 1.4 }); g('marco2', .56, { v: .8 }); n('trompa', 50, .56, { v: .5, d: .5 }); n('trompa', 57, .56, { v: .5, d: .5 }); }
+    if (x === 'templo' || x === 'torre') g('magia', .3, { v: .35 });
+  },
+  marcha: g => { for (let i = 0; i < 7; i++) { g('sordo', i * .17, { v: .42, r: i % 2 ? 1.05 : .95 }); g('sonaja2', i * .17 + .01, { v: .15, r: .75 }); } },
+  combat: g => { [0, .16, .33, .5, .66].forEach((t, i) => g(uno(['espada1', 'espada2', 'espada3']), t + az(0, .02), { v: i % 2 ? .35 : .55, r: az(.92, 1.1), p: az(-.4, .4) })); },
+  win: (g, n) => { [[69, 0, .12], [69, .16, .12], [74, .32, .8]].forEach(x => { n('clarin', x[0], x[1], { v: .5, d: x[2] }); n('clarin', x[0] - 5, x[1], { v: .34, d: x[2] }); }); g('timbal', .32, { v: .7 }); g('crotalo', .32, { v: .3 }); },
+  bad: (g, n) => { n('laud', 53, 0, { v: .5, d: .25 }); n('laud', 47, .12, { v: .5, d: .35 }); },
+  dragon: g => { g('rugido', 0, { v: .95, r: az(.94, 1.04) }); g('bombo', 0, { v: .5, r: .7 }); },
+  event: g => { g('campana', 0, { v: .6 }); g('marco2', 0, { v: .5, r: .8 }); },
+  fuse: g => g('mecha', 0, { v: .5 }), boom: g => g('canon', 0, { v: 1 }), impacto: g => { g('canon', 0, { v: .95, r: 1.28 }); g('yunque2', .02, { v: .12, r: .6 }); }, whistle: (g, n, x, A, t) => soplo(A, t, .95, .5, 2400, 700, 9), thud: g => { g('bombo', 0, { v: .9, r: .75 }); g('marco', .02, { v: .5, r: .8 }); },
+  rayo: g => g('trueno', 0, { v: .95, r: az(.95, 1.1) }), fuego: g => g('fuego', 0, { v: .7 }), magia: g => g('brillo', 0, { v: .45 }), papel: g => g('papel', 0, { v: .45 }), oveja: g => { g('oveja1', 0, { v: .5, p: -.3 }); g('oveja2', .5, { v: .45, p: .35 }); g('oveja1', 1.15, { v: .4, r: 1.15 }); },
+  horda: (g, n) => { n('trompa', 45, 0, { v: .7, d: 1.1 }); n('trompa', 52, 0, { v: .5, d: 1.1 }); for (let i = 0; i < 12; i++) g('bombo', .3 + i * .2, { v: i % 3 ? .35 : .6, r: .9 }); }, redoble: g => g('redoble', 0, { v: .5 }), aplauso: g => g('aplauso', 0, { v: .5 }),
+  premio: (g, n, x) => { const e = [62, 64, 65, 67, 69, 72][(x || 0) % 6]; [0, 7, 12].forEach((d, i) => n('arpa', e + d, i * .06, { v: .75 })); n('clarin', e + 12, .16, { v: .3, d: .35 }); g('timbal', .16, { v: .35 }); g('crotalo', .16, { v: .22 }); },
 };
-export function play(k) { if (!snd.on || !ac || !S[k]) return; try { S[k](); } catch (e) {} }
+let ult = {}; export const suena = (A, k, x, t) => { S[k]((s, d, o) => toca(A, A.fx, s, t + d, o || {}), (i, m, d, o) => nota(A, A.fx, i, m, t + d, o || {}), x, A, t); };
+export function play(k, x) { if (!snd.on || !sonando() || !S[k]) return; const n = Date.now(); if (n - (ult[k] || 0) < 45) return; ult[k] = n; try { suena(V, k, x, V.ac.currentTime + .005); } catch (e) {} }
 export function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
 let lock = null; export async function awake() { try { if (navigator.wakeLock && !lock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && window.VB_AWAKE) awake(); });

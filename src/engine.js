@@ -1,5 +1,5 @@
 // Motor de reglas de TANON. Sin pantalla ni red: solo estado + acciones.
-export const VER = 3; // súbelo si cambian las reglas o los recursos: tele y móviles tienen que llevar la misma
+export const VER = 4; // súbelo si cambian las reglas o los recursos: tele y móviles tienen que llevar la misma
 export const RES = ['madera', 'piedra', 'trigo', 'oveja', 'mana'];
 export const RNAME = { madera: 'Madera', piedra: 'Piedra', trigo: 'Trigo', oveja: 'Ovejas', mana: 'Maná' };
 export const cuanto = (n, r) => (r === 'oveja' ? n + (n === 1 ? ' oveja' : ' ovejas') : n + ' de ' + RNAME[r].toLowerCase());
@@ -75,6 +75,15 @@ export const HAND_LIMIT = 8;       // con más, al salir un 7 se descarta la mit
 export const PORT_MAX = 2;         // cambios en puertos por turno
 export const TARGETS = [10, 15, 20]; // puntos para ganar: corta, normal y larga
 export const DRAGON_HP = 7;
+// Equipos: el color decide con quién vas. Colores cálidos contra fríos; con tres equipos, el rosa y el marfil van aparte
+export const TEAMS = { 2: [[0, 3, 5], [1, 4, 2]], 3: [[0, 3], [1, 4], [5, 2]] };
+export const TEAM_NAME = ['Fuego', 'Mar', 'Luna'];
+export const teamOf = (color, n) => (TEAMS[n] ? TEAMS[n].findIndex(l => l.indexOf(color) >= 0) : -1);
+export const TEAM_TARGETS = { 2: [18, 26, 34], 3: [24, 36, 48] }; // puntos entre todos, según cuántos sois por equipo
+export const GIFT_MAX = 2;         // recursos que puedes pasar a tu equipo en cada turno
+// ¿Salen equipos iguales con estos colores? Devuelve cuántos hay en cada uno, o null si no cuadra
+export function teamSize(colors, n) { if (!TEAMS[n]) return null; const c = TEAMS[n].map((_, t) => colors.filter(x => teamOf(x, n) === t).length); return c[0] > 0 && c.every(x => x === c[0]) && colors.length > n ? c[0] : null; }
+export const targetsFor = (n, per) => (n ? TEAM_TARGETS[per] || TEAM_TARGETS[2] : TARGETS);
 export const LIMITS = { camino: 26, aldea: 8, fortaleza: 6 };
 // Radio de la isla según jugadores: 2 = 19 casillas, 3 = 37, 4 = 61
 export const autoSize = n => (n > 4 ? 4 : n > 2 ? 3 : 2);
@@ -129,13 +138,14 @@ export function newGame(players, opt) {
     R: [2, 3, 4].indexOf(opt.size) >= 0 ? opt.size : autoSize(players.length), target: opt.target || TARGETS[1], timer: opt.timer || 0,
     phase: 'setup', round: 0, turn: 0, step: 0, order: [], event: null, dice: null,
     hexes: [], dragon: 0, B: {}, E: {}, log: [], fx: [], fxn: 0, trade: null, pend: null, need: {},
-    attacked: false, played: false, freeRoads: 0, titles: { guerra: null, calzada: null }, winner: null, cid: 1, evDeck: [],
+    id: Math.random().toString(36).slice(2, 10) + Date.now().toString(36), team: null, hist: [], attacked: false, played: false, freeRoads: 0, titles: { guerra: null, calzada: null }, winner: null, cid: 1, evDeck: [],
   };
   s.players = players.map((p, i) => ({
     id: p.id, name: p.name, color: p.color === undefined ? i : p.color, bot: !!p.bot,
     hand: { madera: 0, piedra: 0, trigo: 0, oveja: 0, mana: 0 }, cards: [], missions: [],
-    wins: 0, conq: 0, scales: 0, played: 0, deals: 0, shield: false,
+    wins: 0, conq: 0, scales: 0, played: 0, deals: 0, shield: false, st: {},
   }));
+  if (teamSize(s.players.map(p => p.color), opt.teams)) { s.nteam = opt.teams; s.team = s.players.map(p => teamOf(p.color, opt.teams)); }
   const g = geo(s.R), center = g.hexes.findIndex(h => h.q === 0 && h.r === 0);
   const TT = { 2: [4, 4, 4, 3, 3], 3: [8, 7, 8, 7, 6], 4: [13, 12, 13, 11, 11] }[s.R], NN = { 2: [1, 2, 2, 2, 2, 2, 2, 2, 2, 1], 3: [2, 4, 4, 4, 4, 4, 4, 4, 4, 2], 4: [3, 7, 7, 7, 6, 6, 7, 7, 7, 3] }[s.R];
   const land = shuffle(s, g.hexes.map((_, i) => i).filter(i => i !== center));
@@ -162,18 +172,24 @@ export function newGame(players, opt) {
   const kinds = shuffle(s, RES.concat({ 2: [null, null, null, null], 3: [null, null, null, null, null, null], 4: RES.concat([null, null, null, null]) }[s.R])), off = ri(s, coast.length);
   s.ports = kinds.map((k, i) => ({ e: coast[(off + Math.round(i * coast.length / kinds.length)) % coast.length].i, r: k }));
   s.dragon = center;
-  const ord = shuffle(s, s.players.map((_, i) => i));
+  let ord = shuffle(s, s.players.map((_, i) => i));
+  if (s.team) { // los equipos se van turnando
+    const T = TEAMS[s.nteam].map((_, t) => ord.filter(i => s.team[i] === t)), k = shuffle(s, T.map((_, t) => t)); ord = []; for (let j = 0; j < T[0].length; j++) k.forEach(t => ord.push(T[t][j]));
+  }
   s.order = ord; s.snake = ord.concat(ord.slice().reverse());
   s.cur = s.snake[0]; s.sub = 'aldea';
   const ms = shuffle(s, Object.keys(MISSIONS));
   s.players.forEach((p, i) => { p.missions = [ms[(i * 2) % ms.length], ms[(i * 2 + 1) % ms.length]].map(k => ({ k, done: false })); });
-  say(s, 'La niebla se levanta sobre TANON. Cada casa funda su capital.');
+  say(s, 'La niebla se levanta. Cada casa funda su capital.');
   return s;
 }
 
 /* ---------- ayudas ---------- */
 function say(s, t, p) { s.log.push({ t, p: p === undefined ? null : p, i: s.fxn }); if (s.log.length > 40) s.log.shift(); }
 function fx(s, type, d) { s.fx.push(Object.assign({ i: ++s.fxn, type }, d)); if (s.fx.length > 14) s.fx.shift(); }
+export const ally = (s, a, b) => a === b || (!!s.team && s.team[a] === s.team[b]); // del mismo equipo (uno mismo también cuenta)
+export const mates = (s, p) => s.players.map((_, i) => i).filter(i => i !== p && ally(s, i, p));
+const st = (s, p, k, n) => { const o = s.players[p].st || (s.players[p].st = {}); o[k] = (o[k] || 0) + (n === undefined ? 1 : n); }; // lo que hace cada uno, para los premios
 export const total = h => RES.reduce((a, r) => a + (h[r] || 0), 0);
 export const canPay = (h, c) => RES.every(r => (h[r] || 0) >= (c[r] || 0));
 const pay = (p, c) => RES.forEach(r => { p.hand[r] -= c[r] || 0; });
@@ -202,7 +218,7 @@ export function legalVillages(s, p) {
   const g = G(s), out = [];
   g.verts.forEach((v, i) => {
     if (s.B[i] || v.n.some(j => s.B[j])) return;
-    if (s.phase === 'setup' || v.e.some(e => s.E[e] === p)) out.push(i);
+    if (s.phase === 'setup' || v.e.some(e => s.E[e] !== undefined && ally(s, s.E[e], p))) out.push(i);
   });
   return out;
 }
@@ -212,7 +228,7 @@ export function legalRoads(s, p) {
   const out = [];
   g.edges.forEach((e, i) => {
     if (s.E[i] !== undefined) return;
-    const ok = v => (s.B[v] ? s.B[v].o === p : g.verts[v].e.some(j => s.E[j] === p));
+    const ok = v => (s.B[v] ? ally(s, s.B[v].o, p) : g.verts[v].e.some(j => s.E[j] !== undefined && ally(s, s.E[j], p)));
     if (ok(e.a) || ok(e.b)) out.push(i);
   });
   return out;
@@ -220,6 +236,8 @@ export function legalRoads(s, p) {
 export const legalForts = (s, p) => mine(s, p).filter(v => s.B[v].lv === 1);
 export const legalEdif = (s, p, k) => (k === 'templo' && mine(s, p).some(v => s.B[v].e === 'templo')) ? [] : mine(s, p).filter(v => !s.B[v].e);
 export const legalTroop = (s, p) => mine(s, p).filter(v => s.B[v].tr < cap(s.B[v]));
+// Las tropas también pueden ir a reforzar a un compañero
+export const legalMove = (s, p, from) => Object.keys(s.B).map(Number).filter(v => v !== from && ally(s, s.B[v].o, p) && s.B[v].tr < cap(s.B[v]));
 export function reach(s, from, max) {
   const g = G(s), d = { [from]: 0 }; let q = [from];
   for (let k = 1; k <= (max || REACH); k++) { const nx = []; q.forEach(v => g.verts[v].n.forEach(w => { if (d[w] === undefined) { d[w] = k; nx.push(w); } })); q = nx; }
@@ -232,12 +250,12 @@ export function peace(s, p) {
 }
 export function targets(s, from) {
   const b = s.B[from]; if (!b || b.tr < 1 || peace(s)) return [];
-  return Object.keys(reach(s, from)).map(Number).filter(v => s.B[v] && s.B[v].o !== b.o && !s.players[s.B[v].o].shield);
+  return Object.keys(reach(s, from)).map(Number).filter(v => s.B[v] && !ally(s, s.B[v].o, b.o) && !s.players[s.B[v].o].shield);
 }
 // Cañón: a quién llega y qué puede pasar
 export function shootable(s, from) {
   const b = s.B[from]; if (!b || b.e !== 'canon' || peace(s)) return [];
-  return Object.keys(reach(s, from, GUN_REACH)).map(Number).filter(v => s.B[v] && s.B[v].o !== b.o && !s.players[s.B[v].o].shield);
+  return Object.keys(reach(s, from, GUN_REACH)).map(Number).filter(v => s.B[v] && !ally(s, s.B[v].o, b.o) && !s.players[s.B[v].o].shield);
 }
 export const guns = (s, p) => mine(s, p).filter(v => s.B[v].e === 'canon');
 export const gunNeed = (s, v) => GUN_HIT + (s.B[v].e === 'muralla' ? GUN_WALL : 0); // lo que hay que sacar para acertar
@@ -246,7 +264,7 @@ export const attackers = (s, p) => mine(s, p).filter(v => s.B[v].tr > 0 && (targ
 export function burnable(s, p) {
   const g = G(s);
   return Object.keys(s.E).map(Number).filter(e => {
-    const o = s.E[e]; if (o === p) return false;
+    const o = s.E[e]; if (ally(s, o, p)) return false;
     const free = v => !(s.B[v] && s.B[v].o === o) && !g.verts[v].e.some(j => j !== e && s.E[j] === o);
     return free(g.edges[e].a) || free(g.edges[e].b);
   });
@@ -260,7 +278,7 @@ export function longest(s, p) {
   let best = 0; const used = {};
   const go = (v, len) => {
     if (len > best) best = len;
-    if (len && s.B[v] && s.B[v].o !== p) return;
+    if (len && s.B[v] && !ally(s, s.B[v].o, p)) return;
     g.verts[v].e.forEach(e => { if (s.E[e] === p && !used[e]) { used[e] = 1; const ed = g.edges[e]; go(ed.a === v ? ed.b : ed.a, len + 1); used[e] = 0; } });
   };
   const seen = {}; es.forEach(e => [g.edges[e].a, g.edges[e].b].forEach(v => { if (!seen[v]) { seen[v] = 1; go(v, 0); } }));
@@ -277,6 +295,7 @@ export function points(s, p, secret) {
   };
   out.total = Object.keys(out).reduce((a, k) => a + out[k], 0); return out;
 }
+export const teamPoints = (s, t, secret) => s.players.reduce((a, _, i) => a + (s.team[i] === t ? points(s, i, secret).total : 0), 0);
 function missionOk(s, p, k, endTurn) {
   const P = s.players[p], b = mine(s, p);
   switch (k) {
@@ -312,8 +331,8 @@ function refresh(s, endTurn) {
       m.done = true; say(s, P.name + ' cumple su misión secreta: ' + MISSIONS[m.k].n + ' (+' + MISSION_PTS + ').', i); fx(s, 'mission', { p: i, k: m.k });
     }
   }));
-  if (s.phase !== 'setup' && s.winner === null && points(s, s.cur, true).total >= s.target) {
-    s.winner = s.cur; s.phase = 'over'; s.trade = null; say(s, name(s, s.cur) + ' gana la corona de TANON.', s.cur); fx(s, 'win', { p: s.cur });
+  if (s.phase !== 'setup' && s.winner === null && (s.team ? teamPoints(s, s.team[s.cur], true) : points(s, s.cur, true).total) >= s.target) {
+    s.winner = s.cur; s.phase = 'over'; s.trade = null; say(s, (s.team ? 'El equipo ' + TEAM_NAME[s.team[s.cur]] : name(s, s.cur)) + ' gana la corona de TANON.', s.cur); fx(s, 'win', { p: s.cur });
   }
 }
 const name = (s, p) => s.players[p].name;
@@ -323,14 +342,14 @@ const listRes = o => lista(RES.filter(r => o[r]).map(r => cuanto(o[r], r)));
 
 /* ---------- rondas y turnos ---------- */
 function startTurn(s) {
-  s.phase = 'roll'; s.dice = null; s.attacked = false; s.played = false; s.freeRoads = 0; s.trade = null; s.offers = 0; s.ported = 0; s.fired = false;
+  s.phase = 'roll'; s.dice = null; s.attacked = false; s.played = false; s.freeRoads = 0; s.trade = null; s.offers = 0; s.ported = 0; s.fired = false; s.gifted = 0;
   const P = s.players[s.cur]; P.shield = false;
   const t = mine(s, s.cur).filter(v => s.B[v].e === 'torre').length;
   if (t) P.hand.mana += t;
   fx(s, 'turn', { p: s.cur });
 }
 function newRound(s) {
-  s.round++; s.event = null;
+  s.round++; s.event = null; if (s.hist) s.hist.push(s.players.map((_, i) => points(s, i).total));
   if (s.round < 2) return;
   if (!s.evDeck.length) s.evDeck = shuffle(s, Object.keys(EVENTS));
   let k = s.evDeck.pop();
@@ -358,20 +377,21 @@ function produce(s, sum) {
     hit.push(i);
     g.hexes[i].v.forEach(v => { const b = s.B[v]; if (!b) return; const n = b.lv * (ev.x2 === r ? 2 : 1); gains[b.o] = gains[b.o] || {}; gains[b.o][r] = (gains[b.o][r] || 0) + n; });
   });
-  Object.keys(gains).forEach(p => give(s.players[p], gains[p]));
+  Object.keys(gains).forEach(p => { give(s.players[p], gains[p]); st(s, p, 'prod', total(gains[p])); });
   fx(s, 'gain', { gains, hit });
 }
+const robo = (s, a, b, got) => { const n = total(got); if (n) { st(s, a, 'robo', n); st(s, b, 'perd', n); } };
 function moveDragon(s, p, hex, victim) {
   if (hex === s.dragon || !s.hexes[hex] || s.hexes[hex].t === 'guarida') err('Elige otra casilla para el dragón.');
   const vs = dragonVictims(s, p, hex);
   if (vs.length && vs.indexOf(victim) < 0) err('Elige a quién robar.');
   s.was = s.dragon; s.dragon = hex; let got = {};
-  if (vs.length) { got = takeRandom(s, s.players[victim], 1); give(s.players[p], got); }
+  if (vs.length) { got = takeRandom(s, s.players[victim], 1); give(s.players[p], got); robo(s, p, victim, got); }
   say(s, name(s, p) + ' manda el dragón a ' + TNAME[s.hexes[hex].t].toLowerCase() + ' ' + s.hexes[hex].n + (vs.length ? ' y roba a ' + name(s, victim) : '') + '.', p);
   fx(s, 'dragon', { p, from: s.was, hex, victim: vs.length ? victim : null });
 }
 export function dragonVictims(s, p, hex) {
-  const set = {}; G(s).hexes[hex].v.forEach(v => { const b = s.B[v]; if (b && b.o !== p && handSize(s, b.o) > 0) set[b.o] = 1; });
+  const set = {}; G(s).hexes[hex].v.forEach(v => { const b = s.B[v]; if (b && !ally(s, b.o, p) && handSize(s, b.o) > 0) set[b.o] = 1; });
   return Object.keys(set).map(Number);
 }
 export const handSize = (s, p) => s.players[p].hand ? total(s.players[p].hand) : s.players[p].nHand;
@@ -385,7 +405,7 @@ export function act(s, p, a) {
   if (a.t === 'discard') {
     const n = s.need[p]; if (s.phase !== 'discard' || !n) err('No tienes que descartar.');
     if (RES.some(r => (a.res[r] || 0) < 0 || (a.res[r] || 0) % 1) || total(a.res) !== n || !canPay(P.hand, a.res)) err('Descarta exactamente ' + n + '.');
-    pay(P, a.res); delete s.need[p]; fx(s, 'burn', { p, n }); say(s, P.name + ' pierde ' + n + ' recursos por el fuego.', p);
+    pay(P, a.res); delete s.need[p]; st(s, p, 'quema', n); fx(s, 'burn', { p, n }); say(s, P.name + ' pierde ' + n + ' recursos por el fuego.', p);
     if (!Object.keys(s.need).length) s.phase = 'dragon';
     return done(s);
   }
@@ -415,7 +435,7 @@ export function act(s, p, a) {
       if (s.phase !== 'roll') err('Ya has tirado.');
       const d = [1 + ri(s, 6), 1 + ri(s, 6)], sum = d[0] + d[1]; s.dice = d; fx(s, 'dice', { p, d });
       if (sum === 7) {
-        s.need = {}; s.players.forEach((q, i) => { const t = total(q.hand); if (t > HAND_LIMIT) s.need[i] = Math.floor(t / 2); });
+        st(s, p, 'siete'); s.need = {}; s.players.forEach((q, i) => { const t = total(q.hand); if (t > HAND_LIMIT) s.need[i] = Math.floor(t / 2); });
         s.phase = Object.keys(s.need).length ? 'discard' : 'dragon';
         say(s, P.name + ' saca un 7: despierta el dragón.', p);
       } else { s.phase = 'main'; produce(s, sum); say(s, P.name + ' saca un ' + sum + '.', p); }
@@ -430,7 +450,7 @@ export function act(s, p, a) {
         const k = Math.min(L.n, cap(b)); b.o = p; b.e = null; b.tr = k; home.tr -= k; P.conq++;
         say(s, P.name + ' conquista una aldea de ' + D.name + '.', p);
       } else if (a.k === 'arrasar') { say(s, P.name + ' arrasa ' + EDIF[b.e].n.toLowerCase() + ' de ' + D.name + '.', p); b.e = null; }
-      else { const got = takeRandom(s, D, b.lv); give(P, got); say(s, P.name + ' saquea ' + total(got) + (total(got) === 1 ? ' recurso más a ' : ' recursos más a ') + D.name + '.', p); }
+      else { const got = takeRandom(s, D, b.lv); give(P, got); robo(s, p, old, got); say(s, P.name + ' saquea ' + total(got) + (total(got) === 1 ? ' recurso más a ' : ' recursos más a ') + D.name + '.', p); }
       fx(s, 'loot', { p, k: a.k, v: L.to, d: old }); s.pend = null; s.phase = 'main'; return done(s);
     }
   }
@@ -467,13 +487,14 @@ export function act(s, p, a) {
         P.cards.push({ id: s.cid++, k: bag[ri(s, bag.length)], new: true }); fx(s, 'card', { p }); say(s, P.name + ' roba una carta.', p);
       }
       if (!free) pay(P, c);
+      if (k !== 'carta' && k !== 'tropa') st(s, p, 'obra');
       return done(s);
     }
     case 'move': {
       const A = s.B[a.from], B = s.B[a.to];
-      if (!A || !B || A.o !== p || B.o !== p || a.from === a.to || A.tr < 1) err('No se puede mover esa tropa.');
+      if (!A || !B || A.o !== p || !ally(s, B.o, p) || a.from === a.to || A.tr < 1) err('No se puede mover esa tropa.');
       if (B.tr >= cap(B)) err('Ahí no caben más tropas.');
-      A.tr--; B.tr++; fx(s, 'move', { p, from: a.from, to: a.to }); return done(s);
+      A.tr--; B.tr++; if (B.o !== p) say(s, P.name + ' manda una tropa de refuerzo a ' + name(s, B.o) + '.', p); fx(s, 'move', { p, from: a.from, to: a.to }); return done(s);
     }
     case 'attack': case 'hunt': {
       if (s.attacked) err('Solo un ataque por turno.');
@@ -492,17 +513,18 @@ export function act(s, p, a) {
       }
       const B = s.B[a.to], D = s.players[B.o], def = B.o, d2 = 1 + ri(s, 6), D1 = defence(s, a.to), win = A1 + d1 > D1 + d2, had = B.tr;
       // Quien pierde la batalla entrega siempre 1 recurso al azar, si le queda alguno
-      const prize = takeRandom(s, win ? D : P, 1), rob = total(prize), tail = rob ? ' y le quita 1 recurso' : ''; give(win ? P : D, prize);
+      st(s, p, 'atq'); st(s, def, 'def'); st(s, p, 'dn'); st(s, p, 'ds', d1); st(s, def, 'dn'); st(s, def, 'ds', d2); st(s, win ? p : def, win ? 'atqG' : 'defG');
+      const prize = takeRandom(s, win ? D : P, 1), rob = total(prize), tail = rob ? ' y le quita 1 recurso' : ''; give(win ? P : D, prize); robo(s, win ? p : def, win ? def : p, prize);
       fx(s, 'combat', { p, def, n, m: had, a: A1, da: d1, d: D1, dd: d2, win, rob, from: a.from, v: a.to });
       if (win) {
-        P.wins++; B.tr = 0; let left = n; if (had) { A.tr--; left--; }
+        P.wins++; B.tr = 0; let left = n; if (had) { A.tr--; left--; st(s, p, 'baja', had); st(s, def, 'baja'); }
         say(s, P.name + ' vence a ' + D.name + ' (' + (A1 + d1) + ' contra ' + (D1 + d2) + ')' + tail + '.', p);
         const opts = ['saquear'];
         if (B.lv === 1 && !B.cap && left >= 1 && A1 + d1 - D1 - d2 >= 3) opts.unshift('conquistar');
         if (B.e) opts.push('arrasar');
         s.pend = { from: a.from, to: a.to, n: left, opts }; s.phase = 'loot';
       } else {
-        D.wins++; const l = Math.ceil(n / 2); A.tr -= l; if (B.tr > 1) B.tr--;
+        D.wins++; const l = Math.ceil(n / 2); A.tr -= l; st(s, def, 'baja', l); if (B.tr > 1) { B.tr--; st(s, p, 'baja'); }
         say(s, D.name + ' rechaza a ' + P.name + ' (' + (D1 + d2) + ' contra ' + (A1 + d1) + ')' + tail + '.', def);
       }
       return done(s);
@@ -515,7 +537,7 @@ export function act(s, p, a) {
       P.hand.piedra--; s.fired = true;
       const D = s.players[B.o], def = B.o, d = 1 + ri(s, 6), wall = B.e === 'muralla', r = d - (wall ? GUN_WALL : 0), hit = r >= GUN_HIT, full = r >= GUN_FULL, had = B.tr;
       const kill = hit ? Math.min(B.tr, full ? 2 : 1) : 0, broke = full && B.e ? B.e : null; B.tr -= kill; if (broke) B.e = null;
-      const prize = hit ? takeRandom(s, D, 1) : {}, rob = total(prize); give(P, prize);
+      const prize = hit ? takeRandom(s, D, 1) : {}, rob = total(prize); give(P, prize); robo(s, p, def, prize); st(s, p, 'tiro'); st(s, p, 'dn'); st(s, p, 'ds', d); if (hit) st(s, p, 'diana'); if (kill) st(s, p, 'baja', kill);
       const bits = [kill ? 'cae' + (kill > 1 ? 'n ' : ' ') + kill + (kill > 1 ? ' tropas' : ' tropa') : '', broke ? 'se rompe su ' + EDIF[broke].n.toLowerCase() : '', rob ? 'le quita 1 recurso' : ''].filter(Boolean);
       say(s, P.name + (hit ? ' acierta un cañonazo a ' : ' dispara el cañón a ') + D.name + (hit ? (bits.length ? ': ' + lista(bits) : '') : ' y falla') + '.', p);
       fx(s, 'shot', { p, def, from: a.from, v: a.to, die: d, wall, hit, full, kill, broke, rob, m: had }); return done(s);
@@ -526,9 +548,9 @@ export function act(s, p, a) {
       if (c.new) err('Esta carta podrás jugarla en tu próximo turno.'); if (s.played) err('Solo una carta por turno.');
       const B = s.B[a.at];
       if (c.k === 'mercenarios') { if (legalTroop(s, p).indexOf(a.at) < 0) err('Elige un asentamiento tuyo con sitio.'); B.tr = Math.min(cap(B), B.tr + 2); }
-      if (c.k === 'rayo') { if (!B || B.o === p || !B.tr) err('Elige un rival con tropas.'); B.tr = Math.max(0, B.tr - 2); }
+      if (c.k === 'rayo') { if (!B || ally(s, B.o, p) || !B.tr) err('Elige un rival con tropas.'); st(s, p, 'baja', Math.min(2, B.tr)); B.tr = Math.max(0, B.tr - 2); }
       if (c.k === 'incendio') { if (burnable(s, p).indexOf(a.at) < 0) err('Ese camino no se puede quemar.'); delete s.E[a.at]; }
-      if (c.k === 'espia') { const V = s.players[a.who]; if (!V || a.who === p || !total(V.hand)) err('Elige un rival con recursos.'); give(P, takeRandom(s, V, 2)); }
+      if (c.k === 'espia') { const V = s.players[a.who]; if (!V || ally(s, a.who, p) || !total(V.hand)) err('Elige un rival con recursos.'); const got = takeRandom(s, V, 2); give(P, got); robo(s, p, a.who, got); }
       if (c.k === 'cosecha') { if (!Array.isArray(a.res) || a.res.length !== 2 || a.res.some(r => RES.indexOf(r) < 0)) err('Elige 2 recursos.'); a.res.forEach(r => P.hand[r]++); }
       if (c.k === 'silbato') moveDragon(s, p, a.hex, a.victim);
       if (c.k === 'escudo') P.shield = true;
@@ -541,7 +563,7 @@ export function act(s, p, a) {
     }
     case 'bank': {
       const r = rate(s, p, a.give); if (RES.indexOf(a.give) < 0 || RES.indexOf(a.get) < 0 || a.give === a.get) err('Elige recursos distintos.');
-      if (P.hand[a.give] < r) err('Necesitas ' + r + ' iguales.'); const port = byPort(s, p, a.give); if (port) s.ported = (s.ported || 0) + 1; P.hand[a.give] -= r; P.hand[a.get]++;
+      if (P.hand[a.give] < r) err('Necesitas ' + r + ' iguales.'); const port = byPort(s, p, a.give); if (port) s.ported = (s.ported || 0) + 1; P.hand[a.give] -= r; P.hand[a.get]++; st(s, p, 'cambio');
       say(s, P.name + ' cambia ' + cuanto(r, a.give) + ' por ' + cuanto(1, a.get) + (port ? ' en el puerto' : '') + '.', p); fx(s, 'bank', { p, give: a.give, n: r, get: a.get }); return done(s);
     }
     case 'offer': {
@@ -553,10 +575,16 @@ export function act(s, p, a) {
     case 'deal': {
       const T = s.trade, Q = s.players[a.with]; if (!T || !T.ans[a.with]) err('Ese jugador no ha aceptado.');
       if (!canPay(P.hand, T.give) || !canPay(Q.hand, T.want)) err('Alguien ya no tiene los recursos.');
-      pay(P, T.give); pay(Q, T.want); give(P, T.want); give(Q, T.give); P.deals++; Q.deals++; s.trade = null;
+      pay(P, T.give); pay(Q, T.want); give(P, T.want); give(Q, T.give); P.deals++; Q.deals++; st(s, p, 'cambio'); st(s, a.with, 'cambio'); s.trade = null;
       fx(s, 'deal', { p, q: a.with, give: T.give, want: T.want }); say(s, P.name + ' y ' + Q.name + ' cierran un trato.', p); return done(s);
     }
     case 'nodeal': s.trade = null; return done(s);
+    case 'gift': { // pasar recursos a un compañero
+      const Q = s.players[a.to], ok = a.res && RES.every(r => (a.res[r] || 0) >= 0 && (a.res[r] || 0) % 1 === 0), n = ok ? total(a.res) : 0;
+      if (!Q || a.to === p || !ally(s, a.to, p)) err('Solo puedes pasar recursos a tu equipo.'); if (n < 1) err('Elige qué le pasas.');
+      if ((s.gifted || 0) + n > GIFT_MAX) err('Puedes pasar ' + GIFT_MAX + ' recursos por turno.'); if (!canPay(P.hand, a.res)) err('No tienes tanto.');
+      pay(P, a.res); give(Q, a.res); s.gifted = (s.gifted || 0) + n; st(s, p, 'dado', n); fx(s, 'gift', { p, q: a.to, res: a.res }); say(s, P.name + ' le pasa ' + listRes(a.res) + ' a ' + Q.name + '.', p); return done(s);
+    }
     case 'end': s.freeRoads = 0; s.trade = null; P.cards.forEach(c => { c.new = false; }); refresh(s, p); if (s.phase !== 'over') { nextTurn(s); refresh(s); } return s;
   }
   err('Acción desconocida.');
@@ -567,8 +595,9 @@ function done(s) { refresh(s); return s; }
 export function view(s, me) {
   const o = Object.assign({}, s); delete o.rng; delete o.evDeck;
   o.me = me; o.players = s.players.map((p, i) => {
-    const q = Object.assign({}, p, { nHand: total(p.hand), nCards: p.cards.length, pts: points(s, i, i === me || s.phase === 'over').total, troops: troops(s, i), road: longest(s, i) });
-    if (i !== me && s.phase !== 'over') { delete q.hand; delete q.cards; q.missions = p.missions.filter(m => m.done); }
+    const mio = i === me || (me >= 0 && ally(s, i, me)); // entre compañeros no hay secretos
+    const q = Object.assign({}, p, { nHand: total(p.hand), nCards: p.cards.length, pts: points(s, i, mio || s.phase === 'over').total, troops: troops(s, i), road: longest(s, i) });
+    if (!mio && s.phase !== 'over') { delete q.hand; delete q.cards; q.missions = p.missions.filter(m => m.done); }
     return q;
   });
   return o;

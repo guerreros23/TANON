@@ -25,6 +25,9 @@ const I = {
   reloj: '<circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.200" fill="none"/><path d="M12 7v5l3 3" stroke="currentColor" stroke-width="2.200" fill="none" stroke-linecap="round"/>',
   mapa: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="2.400" fill="none" stroke-linecap="round"/>',
   son: '<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9q3 3 0 6M18.500 6.500q5 5.500 0 11" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>',
+  fuego: '<path d="M12.500 1.500c.6 4 5.500 6 5.500 12a6 6 0 0 1-12 .5c0-2.600 1.300-4.300 2.600-5.700.2 1.900.9 2.900 1.900 3.300C10 8 10 4.500 12.500 1.500z" fill="currentColor"/>',
+  mar: '<path d="M1.500 9.500c2.300-3 4.800-3 7 0s4.700 3 7 0 4.700-3 7 0v4c-2.300-3-4.700-3-7 0s-4.700 3-7 0-4.700-3-7 0zM1.500 16c2.300-2 4.800-2 7 0s4.700 2 7 0 4.700-2 7 0v3c-2.300-2-4.700-2-7 0s-4.700 2-7 0-4.700-2-7 0z" fill="currentColor"/>',
+  luna: '<path d="M20.500 14.800A9 9 0 1 1 9.600 3.200a7.300 7.300 0 0 0 10.900 11.600z" fill="currentColor"/>',
   salir: '<path d="M10 4H4v16h6M9 12h11M16 7l5 5-5 5" stroke="currentColor" stroke-width="2.400" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
 };
 
@@ -41,7 +44,7 @@ export function world(s) { return SIZE[s.R]; }
 export function mapBox(s) { const w = Math.sqrt(3) * (2 * s.R + 1) + 1.9, h = (3 * s.R + 2) * K + 2.3; return [-w / 2, -h / 2 - .1, w, h]; }
 
 // Terreno: se compone una sola vez en un lienzo
-export async function paintTerrain(cv, s) {
+export async function paintTerrain(cv, s, big) { // big: en la tele, números y carteles más grandes
   const g = G(s), W = world(s), px = Math.round(Math.min(s.R === 4 ? 2700 : 2300, Math.max(1500, window.innerWidth * (window.devicePixelRatio || 1) * 1.6)) / W[0]);
   const PT = (s.ports || []).map(q => portPos(s, q)), names = ['isla' + s.R, 'ficha', 'a_barco'].concat(s.ports ? ['i_madera', 'i_piedra', 'i_trigo', 'i_oveja', 'i_mana'] : []).concat(s.hexes.map((h, i) => 't_' + h.t + (h.t === 'guarida' ? 0 : (i * 7 + 1) % 3)));
   const im = {}; (await preload(names)).forEach((m, i) => { im[names[i]] = m; });
@@ -51,13 +54,13 @@ export async function paintTerrain(cv, s) {
   // Puertos: muelles, barco y cartel con el cambio
   PT.forEach(q => { [q.a, q.b].forEach(v => { const dx = q.x - v.x, dy = q.y - v.y, L = Math.hypot(dx, dy), x0 = v.x + dx * .08, y0 = v.y + dy * .08, k = .74; c.lineCap = 'butt'; c.strokeStyle = 'rgba(8,30,50,.35)'; c.lineWidth = .15; c.beginPath(); c.moveTo(x0 + .03, y0 + .06); c.lineTo(x0 + dx * k + .03, y0 + dy * k + .06); c.stroke(); c.strokeStyle = '#5b3218'; c.lineWidth = .14; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0 + dx * k, y0 + dy * k); c.stroke(); c.strokeStyle = '#b5793f'; c.lineWidth = .11; c.setLineDash([.075, .02]); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0 + dx * k, y0 + dy * k); c.stroke(); c.setLineDash([]); }); });
   PT.forEach(q => { const f = q.x < 0; c.save(); c.translate(q.x + q.nx * .16, q.y + q.ny * .12 - .16); if (f) c.scale(-1, 1); c.drawImage(im.a_barco, -.56, -.62, 1.12, 1.12); c.restore(); });
-  PT.forEach(q => { const x = q.x + q.nx * .16, y = q.y + q.ny * .12 + .3, w = q.r ? .74 : .5, h = .3; c.fillStyle = '#3a1a10'; c.strokeStyle = '#f0b440'; c.lineWidth = .035; c.beginPath(); c.moveTo(x - w / 2 + .1, y - h / 2); c.arcTo(x + w / 2, y - h / 2, x + w / 2, y + h / 2, .12); c.arcTo(x + w / 2, y + h / 2, x - w / 2, y + h / 2, .12); c.arcTo(x - w / 2, y + h / 2, x - w / 2, y - h / 2, .12); c.arcTo(x - w / 2, y - h / 2, x + w / 2, y - h / 2, .12); c.closePath(); c.fill(); c.stroke();
-    c.save(); c.translate(x + (q.r ? .16 : 0), y); c.scale(.01, .01); c.font = '800 23px "Alegreya Sans",sans-serif'; c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText(q.r ? '2:1' : '3:1', 0, 8); c.restore(); if (q.r) c.drawImage(im['i_' + q.r], x - .39, y - .22, .42, .42); });
+  PT.forEach(q => { const x = q.x + q.nx * .16, y = q.y + q.ny * .12 + .3, m = big ? 1.28 : 1, w = (q.r ? .74 : .5) * m, h = .3 * m; c.fillStyle = '#3a1a10'; c.strokeStyle = '#f0b440'; c.lineWidth = .035; c.beginPath(); c.moveTo(x - w / 2 + .1, y - h / 2); c.arcTo(x + w / 2, y - h / 2, x + w / 2, y + h / 2, .12); c.arcTo(x + w / 2, y + h / 2, x - w / 2, y + h / 2, .12); c.arcTo(x - w / 2, y + h / 2, x - w / 2, y - h / 2, .12); c.arcTo(x - w / 2, y - h / 2, x + w / 2, y - h / 2, .12); c.closePath(); c.fill(); c.stroke();
+    c.save(); c.translate(x + (q.r ? .16 * m : 0), y); c.scale(.01 * m, .01 * m); c.font = '800 23px "Alegreya Sans",sans-serif'; c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText(q.r ? '2:1' : '3:1', 0, 8); c.restore(); if (q.r) c.drawImage(im['i_' + q.r], x - .39 * m, y - .22 * m, .42 * m, .42 * m); });
   g.hexes.forEach((h, i) => {
     const n = s.hexes[i].n; if (!n) return; const hot = n === 6 || n === 8, p = 6 - Math.abs(7 - n), x = h.x, y = tokY(h);
-    c.drawImage(im.ficha, x - .45, y - .45, .9, .9); c.fillStyle = hot ? '#cf1029' : '#2a1a10'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
-    c.save(); c.translate(x, y); c.scale(.01, .01); c.font = '800 38px "Alegreya Sans",sans-serif'; c.fillText(String(n), 0, 4); c.restore();
-    for (let q = 0; q < p; q++) { c.beginPath(); c.arc(x + (q - (p - 1) / 2) * .07, y + .105, .026, 0, 7); c.fill(); }
+    const m = big ? 1.12 : 1; c.drawImage(im.ficha, x - .45 * m, y - .45 * m, .9 * m, .9 * m); c.fillStyle = hot ? '#cf1029' : '#2a1a10'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    c.save(); c.translate(x, y); c.scale(.01, .01); c.font = '800 ' + (big ? 49 : 38) + 'px "Alegreya Sans",sans-serif'; c.fillText(String(n), 0, big ? 9 : 4); c.restore();
+    for (let q = 0; q < p; q++) { c.beginPath(); c.arc(x + (q - (p - 1) / 2) * .07 * m, y + .105 + (big ? .055 : 0), .026 * m, 0, 7); c.fill(); }
   });
 }
 const hexPts = (g, h, k) => h.v.map(v => f(h.x + (g.verts[v].x - h.x) * k) + ',' + f((h.y + (g.verts[v].y - h.y) * k) * K)).join(' ');
@@ -66,7 +69,7 @@ const image = (n, x, y, w, extra) => '<image href="' + art(n) + '" x="' + f(x - 
 export const SPOT = { e: { x: -.31, y: .37 }, s: { x: .33, y: .33 } }; // dónde van el edificio especial y la tropa, respecto a la esquina
 const EDGE = '#2b160a';
 // Piezas vivas, cada una con su clave para no redibujar lo que no cambia
-export function pieces(s, no) {
+export function pieces(s, no, big) {
   const g = G(s), out = []; const col = p => s.players[p].color;
   if (no) g.hexes.forEach((h, i) => { if (TERR[s.hexes[i].t] === no) out.push({ k: 'n' + i, y: -99, h: '<polygon points="' + hexPts(g, h, .97) + '" fill="#0b1230" opacity=".5"/>' }); });
   // Caminos por capas (borde oscuro, canto, bordillo claro y adoquines): los tramos seguidos se funden en uno
@@ -86,7 +89,7 @@ export function pieces(s, no) {
     o += b.lv === 1 ? image('aldea' + c, x, y + .02, 1.2) : image('fort' + c, x, y - .03, 1.36);
     if (b.cap) o += image('corona', x + (b.lv === 2 ? .47 : .38), y - (b.lv === 2 ? .5 : .4), .46);
     if (b.e) o += image('e_' + b.e, x + SPOT.e.x, y + SPOT.e.y - .1, b.e === 'canon' ? .86 : .74);
-    if (b.tr) o += image('sold' + c, x + SPOT.s.x, y + SPOT.s.y - .13, .78) + '<g transform="translate(' + f(x + .37) + ' ' + f(y + .5) + ')"><circle r=".165" fill="#1c120c" stroke="#f0b440" stroke-width=".036"/><text y=".088" text-anchor="middle" font-size=".265" font-weight="800" fill="#fff">' + b.tr + '</text></g>';
+    if (b.tr) o += image('sold' + c, x + SPOT.s.x, y + SPOT.s.y - .13, .78) + '<g transform="translate(' + f(x + .37) + ' ' + f(y + .5) + ')' + (big ? ' scale(1.25)' : '') + '"><circle r=".165" fill="#1c120c" stroke="#f0b440" stroke-width=".036"/><text y=".088" text-anchor="middle" font-size=".265" font-weight="800" fill="#fff">' + b.tr + '</text></g>';
     out.push({ k: 'b' + v + '_' + b.lv + '_' + b.o, y: V.y, c: 'set', d: 'data-s="' + v + '"', h: '<ellipse cx="' + f(x) + '" cy="' + f(y) + '" rx=".5" ry=".5" fill="transparent"/>' + o });
   });
   const D = g.hexes[s.dragon]; out.push({ k: 'drg', y: D.y - .1, c: 'drg', st: 'transform:translate(' + f(D.x) + 'px,' + f((D.y - .42) * K) + 'px)', h: '<g class="breath">' + image('dragon', 0, -.5 * H * .7, 2.3 * .7) + '</g>' });

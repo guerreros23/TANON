@@ -5,7 +5,8 @@
   "scripts": {
     "build": "node build.mjs",
     "simular": "node pruebas/simular.mjs 60",
-    "reglas": "node pruebas/reglas.mjs"
+    "reglas": "node pruebas/reglas.mjs",
+    "equipos": "node pruebas/equipos.mjs 40"
   },
   "devDependencies": {
     "@fontsource/alegreya-sans": "6.0.1",

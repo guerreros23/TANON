@@ -1,12 +1,14 @@
 import { VER, act, RES, RNAME, TERR, TNAME, COST, EDIF, CARDS, EVENTS, MISSIONS, MISSION_PTS, TRUCE_ROUNDS, REACH, HAND_LIMIT, DRAGON_HP, G, total, canPay, mine, troops, cap, rate, longest,
-  legalVillages, legalRoads, legalForts, legalEdif, legalTroop, targets, canHunt, attackers, burnable, power, defence, winChance, points, dragonVictims, peace, autoSize, myPorts, portsLeft, PORT_MAX, TARGETS, guns, shootable, gunNeed, GUN_REACH, GUN_HIT, GUN_FULL } from './engine.js';
+  legalVillages, legalRoads, legalForts, legalEdif, legalTroop, targets, canHunt, attackers, burnable, power, defence, winChance, points, dragonVictims, peace, autoSize, myPorts, portsLeft, PORT_MAX, targetsFor, TEAMS, TEAM_NAME, teamOf, teamPoints, ally, mates, legalMove, GIFT_MAX, guns, shootable, gunNeed, GUN_REACH, GUN_HIT, GUN_FULL } from './engine.js';
 import { makeShow } from './show.js';
-import { icon, die, pic, art, cssArt, preload, paintTerrain, pieces, marks, hexGlow, rise, vpos, hpos, world, mapBox, PCOL } from './map.js';
+import { icon, die, pic, art, cssArt, preload, paintTerrain, pieces, marks, hexGlow, rise, vpos, hpos, world, mapBox, portPos, PCOL } from './map.js';
 import { rules, cardHTML, CHAP, SLIDES, TIPS, shotLine } from './rules.js';
 import { makeTable, saved } from './table.js';
+import { awards } from './premios.js';
 import { openTable, joinTable, newCode } from './net.js';
 import { botAct } from './bot.js';
-import { play, buzz, wake, awake, snd } from './fx.js';
+import { play, buzz, wake, awake, snd, sonando, alSonar, ligera, mesa } from './fx.js';
+import { musica, lucha, vivo, calla } from './musica.js';
 import qrcode from 'qrcode-generator';
 
 const DEMO = !!window.VB_DEMO;
@@ -25,13 +27,35 @@ const GO = (() => {
 })();
 const APP = !!GO && window.parent !== window, leave = () => { try { window.parent.postMessage({ tanon: 'salir' }, '*'); } catch (e) {} };
 if (GO && /^[\w-]{12,50}$/.test(GO.id || '')) uid = 'a-' + GO.id;
+/* Ranking: las partidas las guarda la app que contiene el juego. Al acabar una se le cuenta cómo ha quedado, y ella devuelve la tabla */
+let contada = null;
+function contar() {
+  const g = T && T.g; if (!APP || !g || g.phase !== 'over' || contada === g.id) return; contada = g.id;
+  const partida = { id: g.id, rondas: g.round, meta: g.target, casillas: g.hexes.length, equipos: g.nteam || 0, jugadores: g.players.map((p, i) => ({ nombre: p.name, cuenta: T.seats[i].cuenta || '', bot: !!T.seats[i].bot, puntos: points(g, i, true).total, gana: ally(g, i, g.winner), equipo: g.team ? TEAM_NAME[g.team[i]] : '' })) };
+  try { window.parent.postMessage({ tanon: 'fin', partida }, location.origin); } catch (e) {}
+}
+window.addEventListener('message', e => {
+  const d = e.data; if (!APP || e.source !== window.parent || e.origin !== location.origin || !d || d.tanon !== 'ranking' || !Array.isArray(d.filas)) return;
+  U.rank = d.filas.slice(0, 40).map(f => ({ n: String(f.nombre || '').slice(0, 24), c: String(f.cuenta || ''), g: +f.ganadas || 0, j: +f.jugadas || 0, r: +f.racha || 0, p: +f.puesto || 0, k: !!f.campeon })).filter(f => f.n);
+  if (U.role === 'tv' && U.scr !== 'home') { if (U.v && U.v.phase === 'over') sync(); else paint(); }
+});
+const campeon = x => !!x && !x.bot && (U.rank || []).some(c => c.k && (c.c ? x.cuenta === c.c : x.name.toLowerCase() === c.n.toLowerCase()));
+const rankHTML = () => !(U.rank && U.rank.length) ? '' : '<h2>' + icon('corona') + 'Ranking del local</h2><table><tr class="cab"><td colspan="3">Victorias</td></tr>' + U.rank.slice(0, 8).map(f => '<tr class="' + (f.k ? 'uno' : '') + '"><td>' + f.p + '</td><td>' + esc(f.n) + (f.r > 1 ? '<small>' + f.r + ' seguidas</small>' : '') + '</td><td><b>' + f.g + '</b> de ' + f.j + '</td></tr>').join('') + '</table>';
 
-const U = { scr: 'home', role: null, v: null, lob: null, sheet: null, pick: null, err: '', net: null, fast: ls.get('vb-rap') === '1', nb: 3, len: TARGETS[1], size: 0, bv: null, all: false };
+const U = { scr: 'home', role: null, v: null, lob: null, sheet: null, pick: null, err: '', net: null, fast: ls.get('vb-rap') === '1', nb: 3, eq: 0, len: 1, size: 0, bv: null, all: false };
 let T = null, N = null, conns = [], lastFx = 0, queue = [], pop = null, popT = 0, rises = [], flash = null, slide = 0, cache = {}, prevHand = null, delta = {}, vb = null, boardKey = '', toastT = 0;
 const me = () => U.v.me;
 const P = () => U.v.players[me()];
 const myTurn = () => U.v.cur === me() && U.v.phase !== 'over';
 const col = i => PCOL[U.v.players[i].color];
+// Equipos: nombre, color y dibujo
+const ECOL = ['#ff7a45', '#35b8ee', '#dcb0ff'], EIC = ['fuego', 'mar', 'luna'];
+const eqTag = (t, c) => '<span class="eqt ' + (c || '') + '" style="--e:' + ECOL[t] + '">' + icon(EIC[t]) + TEAM_NAME[t] + '</span>';
+const mate = i => !!U.v.team && U.v.me >= 0 && i !== U.v.me && ally(U.v, i, U.v.me);
+const won = (v, i) => v.winner !== null && ally(v, i, v.winner);
+// Sonido: 2 con música, 1 solo efectos, 0 nada. En un móvil que hace de mando no hay música, porque suena en la tele
+const SON = ['Sin sonido', 'Solo efectos', 'Con música'], sonN = () => (!snd.on ? 0 : snd.mus ? 2 : 1), ponSon = n => { snd.on = n > 0; snd.mus = n === 2; ls.set('vb-son', snd.on ? '1' : '0'); ls.set('vb-mus', snd.mus ? '1' : '0'); vivo(); };
+alSonar(() => { if (U.mudo) { U.mudo = false; paint(); } });
 const nm = i => (i === U.v.me ? 'Tú' : esc(U.v.players[i].name));
 const sw = c => '<i class="sw" style="background:' + PCOL[c].c + '"></i>';
 
@@ -46,7 +70,7 @@ const show = makeShow({
   home: () => { vb = null; U.far = false; layout(); }, anchor: i => (U.role === 'solo' && i === 0 ? $('hand') : $((U.role === 'tv' ? 'pl' : 'rv') + i)), name: i => nm(i), col: i => col(i), colN: i => U.v.players[i].color, isMe: i => U.v.me >= 0 && i === U.v.me,
   pop: h => put('pop', h), popHTML: f => popHTML(f), glow: h => { const g = $('glw'); if (!g) return; const a = document.createElementNS(NS, 'g'); a.innerHTML = hexGlow(U.v, h); g.appendChild(a); later(a, 1800); },
   pulse: i => { if (i === undefined) return; const e = U.role === 'solo' && i === 0 ? $('hand') : $((U.role === 'tv' ? 'pl' : 'rv') + i); if (e && e.animate) e.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.045)' }, { transform: 'scale(1)' }], 240); },
-  dragon: on => { const e = $('pcs'); if (e) e.classList.toggle('nodr', !on); },
+  lucha, victoria: () => { musica('victoria'); if (!snd.mus) play('win'); }, dragon: on => { const e = $('pcs'); if (e) e.classList.toggle('nodr', !on); },
 });
 async function runShow() {
   if (running) return; running = true; U.pre = vb; show.preload();
@@ -58,7 +82,7 @@ async function runShow() {
 let gauge = 0;
 function watch() {
   const H = document.documentElement; if (gauge || H.classList.contains('lite')) return; gauge = 1; let a = 0, bad = 0, f = [];
-  const tick = t => { if (a && t - a < 1000) f.push(t - a); a = t; if (f.length >= 45) { f.sort((x, y) => x - y); bad = f[22] > 38 ? bad + 1 : 0; f = []; if (bad > 2) { H.classList.add('lite'); return; } } if (U.role === 'tv' && U.scr === 'play') requestAnimationFrame(tick); else gauge = 0; };
+  const tick = t => { if (a && t - a < 1000) f.push(t - a); a = t; if (f.length >= 45) { f.sort((x, y) => x - y); bad = f[22] > 38 ? bad + 1 : 0; f = []; if (bad > 2) { H.classList.add('lite'); ligera(); return; } } if (U.role === 'tv' && U.scr === 'play') requestAnimationFrame(tick); else gauge = 0; };
   requestAnimationFrame(tick);
 }
 
@@ -70,12 +94,13 @@ function send(a) {
 function toast(m) { play('bad'); const t = $('toast'); if (!t) return; t.innerHTML = '<span role="status">' + esc(m) + '</span>'; clearTimeout(toastT); toastT = setTimeout(() => { t.innerHTML = ''; }, 2600); }
 
 /* ---------- portada ---------- */
-const LENS = TARGETS.map((n, i) => [n, n + ', ' + ['corta', 'normal', 'larga'][i]]);
+const LENS = m => m.map((n, i) => [i, n + ', ' + ['corta', 'normal', 'larga'][i]]);
 const seg = (k, val, o) => '<div class="seg" role="group">' + o.map(x => '<button data-a="' + k + ':' + x[0] + '" class="' + (String(val) === String(x[0]) ? 'on' : '') + '" aria-pressed="' + (String(val) === String(x[0])) + '">' + x[1] + '</button>').join('') + '</div>';
 const mist = n => Array.from({ length: n }, (_, i) => '<img class="mist m' + i + '" src="' + art('nube') + '" alt="">').join('');
 const logo = t => '<h1 class="logo"><span>' + (t || 'TANON') + '</span></h1>';
 const scene = () => '<div class="hero" style="background-image:url(' + art(window.innerWidth > window.innerHeight ? 'hero_h' : 'hero_v') + ')"></div><div class="mists">' + mist(4) + '</div>';
 function home() {
+  calla();
   const so = saved('solo'), tv = !DEMO && saved('tv'), code = GO ? GO.mesa : (location.hash.match(/^#([A-Za-z]{4})$/) || [])[1], wide = window.innerWidth > 900, H = U.home || (code && !GO ? 'join' : 'main');
   const bt = (a, t, c, id) => '<button class="btn wide ' + (c || '') + '" data-a="' + a + '"' + (id ? ' id="' + id + '"' : '') + '>' + t + '</button>', back = '<button class="lnk" data-a="' + (APP && GO.go !== 'menu' ? 'leave' : 'hm:main') + '">Volver</button>';
   let h = '';
@@ -88,12 +113,14 @@ function home() {
   if (H === 'park') h = U.park.k === 'cede' ? '<p class="say">La mesa se ha abierto en otra pantalla.</p>' + bt('tvforce', 'Traerla otra vez aquí', 'go', 'tvb') + back
     : '<p class="say">Ya hay una mesa abierta en otra pantalla' + (U.park.r ? ', con la partida en marcha' : '') + '.</p>' + bt('enter', 'Entrar a jugar', 'go', 'tvb') + bt('tvforce', 'Cerrar aquella y abrir aquí') + back;
   if (H === 'join') h = '<form id="fj"><label for="nom">Tu nombre</label><input type="text" id="nom" maxlength="12" autocomplete="off" value="' + esc(ls.get('vb-nom') || '') + '"><label for="cod">Código de la tele</label><input type="text" id="cod" class="cd" maxlength="4" autocomplete="off" autocapitalize="characters" value="' + esc((code || '').toUpperCase()) + '"><div class="err" role="alert">' + esc(U.err) + '</div><button class="btn go wide">Entrar</button></form>' + back;
-  if (H === 'solo') h = '<label>Rivales</label>' + seg('nb', U.nb, [[1, 1], [2, 2], [3, 3], [4, 4], [5, 5]]) + '<label>Puntos para ganar</label>' + seg('len', U.len, LENS) + '<label>Casillas de la isla</label>' + seg('sz', U.size || autoSize(U.nb + 1), [[2, '19, pequeña'], [3, '37, mediana'], [4, '61, grande']]) + (so ? '<p class="dim">Tienes una partida a medias. Si empiezas otra, se borra.</p>' : '') + bt('solonew', 'Empezar', 'go') + (so ? bt('soloold', 'Seguir la de antes') : '') + back;
+  if (H === 'solo') h = '<label>Rivales</label>' + seg('nb', U.nb, [[1, 1], [2, 2], [3, 3], [4, 4], [5, 5]]) + (U.nb === 3 || U.nb === 5 ? '<label>Equipos</label>' + seg('eq', U.eq === 3 && U.nb !== 5 ? 0 : U.eq, [[0, 'Cada uno por su lado'], [2, U.nb === 3 ? '2 contra 2' : '3 contra 3']].concat(U.nb === 5 ? [[3, '3 parejas']] : [])) : '') + '<label>Puntos para ganar</label>' + seg('len', U.len, LENS(targetsFor(soloEq(), soloEq() ? (U.nb + 1) / soloEq() : 0))) + '<label>Casillas de la isla</label>' + seg('sz', U.size || autoSize(U.nb + 1), [[2, '19, pequeña'], [3, '37, mediana'], [4, '61, grande']]) + (so ? '<p class="dim">Tienes una partida a medias. Si empiezas otra, se borra.</p>' : '') + bt('solonew', 'Empezar', 'go') + (so ? bt('soloold', 'Seguir la de antes') : '') + back;
   app.innerHTML = '<div class="home">' + scene() + '<main>' + logo() + '<div class="menu">' + h + '</div></main></div><div id="veil"></div>'; if (H !== 'join') { const e = U.err; U.err = ''; if (e) toast(e); }
   if (U.sheet) $('veil').innerHTML = wrap(sheetHTML(U.sheet));
   const f = $('fj'); if (f) f.onsubmit = e => { e.preventDefault(); wake(); join(); };
   const b = $('tvb'); if (b) b.focus();
 }
+
+const soloEq = () => (U.nb === 5 ? U.eq : U.nb === 3 && U.eq === 2 ? 2 : 0);
 
 /* ---------- arrancar cada modo ---------- */
 function resetPlay() { lastFx = 0; queue = []; pop = null; rises = []; flash = null; if (running) show.clear(); running = false; U.bv = null; U.far = false; U.all = false; cache = {}; prevHand = null; delta = {}; vb = null; boardKey = ''; U.sheet = null; U.pick = null; }
@@ -101,14 +128,14 @@ function solo(old) {
   resetPlay(); U.role = 'solo'; if (T) T.stop();
   T = makeTable({ kind: 'solo', old, pace: U.fast ? 350 : 950, busy, change: () => { if (T && T.g) take(copy(T.view(0))); } });
   if (old) { T.seats[0].on = true; lastFx = T.g.fxn; } else {
-    T.opt.target = U.len; T.opt.size = U.size; T.join('yo', ls.get('vb-nom') || 'Tú', 0); for (let i = 0; i < U.nb; i++) T.addBot(); T.start();
+    T.opt.len = U.len; T.opt.size = U.size; T.opt.teams = soloEq(); T.join('yo', ls.get('vb-nom') || 'Tú', 0); for (let i = 0; i < U.nb; i++) T.addBot(); T.start();
   }
   U.scr = 'play'; take(copy(T.view(0)));
 }
 // Otra pantalla se queda con la mesa: esta se aparta sin tocar la partida guardada
 function park(k, m, old) { quit(); U.home = 'park'; U.park = { k, r: m && m.r, old }; home(); }
 function table(old, force) {
-  resetPlay(); U.role = 'tv'; document.documentElement.classList.add('tv'); window.VB_AWAKE = true; awake();
+  resetPlay(); U.role = 'tv'; document.documentElement.classList.add('tv'); window.VB_AWAKE = true; awake(); wake(); U.mudo = false; setTimeout(() => { if (U.role === 'tv' && !sonando()) { U.mudo = true; paint(); } }, 1800);
   if (T) T.stop(); conns = [];
   T = makeTable({ kind: 'tv', code: (GO && GO.mesa) || newCode(), fija: GO && GO.mesa, old, pace: 1000, busy, change: () => { sync(); } });
   if (old) lastFx = T.g.fxn;
@@ -123,13 +150,13 @@ function table(old, force) {
         c.uid = String(m.id).slice(0, 60); if (conns.indexOf(c) < 0) conns.push(c);
         let i = typeof m.take === 'number' && T.g ? T.take(m.take, c.uid) : T.join(c.uid, String(m.name || '').trim().slice(0, 12));
         if (i < 0) N.send(c, { t: 'full', started: !!T.g, free: T.g ? T.seats.map((x, j) => ({ i: j, name: x.name, ok: x.bot || !x.on })).filter(x => x.ok) : [] });
-        else sync(); return;
+        else { if (typeof m.cuenta === 'string') T.cuenta(i, m.cuenta.slice(0, 60)); sync(); } return;
       }
       const i = seatOf(c); if (i < 0) return; const boss = i === T.seats.findIndex(x => !x.bot);
       try {
         if (m.t === 'a' && m.a) T.act(i, m.a);
         if (m.t === 'color') T.color(i, m.c | 0);
-        if (boss) { if (m.t === 'start') T.start(); if (m.t === 'bot') T.addBot(); if (m.t === 'drop' && m.i !== i) { const x = T.seats[m.i]; T.drop(m.i); conns.filter(y => x && y.uid === x.id).forEach(y => N.send(y, { t: 'out' })); } if (m.t === 'opt') { if (TARGETS.indexOf(m.target) >= 0) T.opt.target = m.target; if ([0, 60, 90].indexOf(m.timer) >= 0) T.opt.timer = m.timer; if ([2, 3, 4].indexOf(m.size) >= 0) T.opt.size = m.size; sync(); } if (m.t === 'skip') T.skip(); if (m.t === 'again') { resetPlay(); T.again(); } }
+        if (boss) { if (m.t === 'start') T.start(); if (m.t === 'bot') T.addBot(); if (m.t === 'drop' && m.i !== i) { const x = T.seats[m.i]; T.drop(m.i); conns.filter(y => x && y.uid === x.id).forEach(y => N.send(y, { t: 'out' })); } if (m.t === 'opt') { [['len', [0, 1, 2]], ['timer', [0, 60, 90]], ['size', [2, 3, 4]], ['teams', [0, 2, 3]]].forEach(o => { if (o[1].indexOf(m[o[0]]) >= 0) T.set(o[0], m[o[0]]); }); } if (m.t === 'reparte') T.reparte(); if (m.t === 'son') { ponSon((sonN() + 2) % 3); sync(); } if (m.t === 'skip') T.skip(); if (m.t === 'again') { resetPlay(); T.again(); } }
       } catch (e) { N.send(c, { t: 'e', m: e.message }); }
     },
   });
@@ -137,7 +164,8 @@ function table(old, force) {
 }
 function sync() { // la tele reparte a cada móvil lo que puede ver
   if (!T) return;
-  conns.forEach(c => { const i = T.seats.findIndex(x => x.id === c.uid); if (i >= 0 && N) N.send(c, T.g ? { t: 's', v: T.view(i), l: T.lobby(i) } : { t: 'l', l: T.lobby(i) }); });
+  contar(); const rk = T.g && T.g.phase === 'over' && U.rank && U.rank.length ? { rank: U.rank.slice(0, 8).map(f => ({ n: f.n, g: f.g, j: f.j, r: f.r, p: f.p, k: f.k })) } : null; // sin decir qué cuenta es cada uno
+  conns.forEach(c => { const i = T.seats.findIndex(x => x.id === c.uid); if (i >= 0 && N) N.send(c, T.g ? { t: 's', v: T.view(i), l: Object.assign(T.lobby(i), { son: sonN() }, rk) } : { t: 'l', l: Object.assign(T.lobby(i), { son: sonN() }) }); });
   U.lob = T.lobby(-1); if (T.g) { U.scr = 'play'; take(copy(T.view(-1))); } else { U.scr = 'lobby'; U.v = null; paint(); }
 }
 function join(takeSeat, direct) {
@@ -146,14 +174,14 @@ function join(takeSeat, direct) {
   if (!/^[A-Z]{4}$/.test(code)) { U.err = 'El código son las 4 letras que salen en la tele.'; return home(); }
   resetPlay(); U.role = 'pad'; U.code = code; U.err = ''; U.lob = null; U.v = null; U.full = null; U.viejo = false; U.scr = 'wait'; U.net = 'wait'; if (!GO) history.replaceState(null, '', '#' + code);
   if (N) N.close(); let first = true;
-  N = joinTable(code, () => ({ t: 'hi', ver: VER, id: uid, name, take: takeSeat }), {
+  N = joinTable(code, () => ({ t: 'hi', ver: VER, id: uid, name, take: takeSeat, cuenta: GO ? GO.cuenta || '' : '' }), {
     status: k => { U.net = k; paint(); },
     msg: m => {
       if (!window.VB_AWAKE) { window.VB_AWAKE = true; awake(); }
       if ((m.t === 'l' || m.t === 's') && (m.l || {}).ver !== VER) { U.v = null; U.lob = null; U.scr = 'wait'; U.viejo = true; return paint(); }
       if (m.t === 'l' || m.t === 's') U.viejo = false;
       if (m.t === 'l') { if (U.v) resetPlay(); U.lob = m.l; U.v = null; U.scr = 'lobby'; paint(); }
-      if (m.t === 's') { U.lob = m.l; U.scr = 'play'; U.full = null; if (first) { lastFx = m.v.fxn; first = false; } take(m.v); }
+      if (m.t === 's') { U.lob = m.l; U.scr = 'play'; if (m.l.rank) U.rank = m.l.rank; U.full = null; if (first) { lastFx = m.v.fxn; first = false; } take(m.v); }
       if (m.t === 'e') toast(m.m);
       if (m.t === 'full') { U.full = m; U.scr = 'wait'; paint(); }
       if (m.t === 'out') { quit(); U.home = 'join'; U.err = 'Te han sacado de la mesa.'; home(); }
@@ -176,7 +204,7 @@ function take(v) {
     if (v.phase === 'discard' && v.need[v.me] && !(old && old.phase === 'discard')) { buzz(150); U.dis = {}; }
     if (v.trade && v.trade.p !== v.me && (!old || !old.trade || old.trade.id !== v.trade.id)) buzz(40);
   }
-  const D = { dice: 1500, event: 4200, combat: 3300, shot: 5600, mission: 2600, title: 2400, dragon: 1700, play: 2100, loot: 1700, win: 2600, deal: 1200 };
+  const D = { dice: 1500, event: 4200, combat: 3300, shot: 5600, mission: 2600, title: 2400, dragon: 1700, play: 2100, loot: 1700, win: 2600, deal: 1200, gift: 2600 };
   if (staged()) {
     if (!U.bv && old && old.players.length === v.players.length && old.phase !== 'over') U.bv = old;
     v.fx.forEach(f => { if (f.i <= lastFx) return; lastFx = f.i; if (show.has(f.type) && !(f.type === 'turn' && U.role === 'solo' && f.p !== v.me)) queue.push({ f, v }); });
@@ -186,11 +214,11 @@ function take(v) {
   v.fx.forEach(f => {
     if (f.i <= lastFx) return; lastFx = f.i;
     if (f.type === 'gain') { f.hit.forEach(h => { const own = G(v).hexes[h].v.some(x => v.B[x]); rises.push({ h, r: own ? TERR[v.hexes[h].t] : null }); }); }
-    if (f.type === 'build') { play('build'); if (f.v !== undefined) { flash = f.v; } }
+    if (f.type === 'build') { play('build', f.k); if (f.v !== undefined) { flash = f.v; } }
     if (f.type === 'deal') play('coin');
     if (f.type === 'start' && f.p === v.me) G(v).verts[f.v].h.forEach(h => { if (TERR[v.hexes[h].t]) rises.push({ h, r: TERR[v.hexes[h].t] }); });
     let show = D[f.type] && f.type !== 'deal';
-    if (U.role === 'pad') show = ((f.type === 'combat' || f.type === 'shot') && (f.p === v.me || f.def === v.me)) || (f.type === 'mission' && f.p === v.me) || (f.type === 'event');
+    if (U.role === 'pad') show = ((f.type === 'combat' || f.type === 'shot') && (f.p === v.me || f.def === v.me)) || (f.type === 'mission' && ally(v, f.p, v.me)) || (f.type === 'gift' && f.q === v.me) || (f.type === 'event');
     if (f.type === 'dice' && U.role === 'solo' && U.fast && f.p !== v.me) show = false;
     if (show) queue.push(Object.assign({ ms: D[f.type] * (U.role === 'solo' && U.fast ? .55 : 1) }, f));
   });
@@ -199,7 +227,7 @@ function take(v) {
 }
 function pump() {
   if (pop || !queue.length) return; pop = queue.shift(); const p = pop;
-  play({ dice: 'dice', event: 'event', combat: 'combat', shot: 'boom', mission: 'coin', title: 'coin', dragon: 'dragon', win: 'win', play: 'event', loot: 'bad' }[p.type]);
+  play({ dice: 'dice', event: 'event', combat: 'combat', shot: 'boom', mission: 'premio', title: 'premio', dragon: 'dragon', win: 'win', play: 'papel', loot: 'coin', gift: 'coin' }[p.type], 5);
   if ((p.type === 'combat' || p.type === 'shot') && U.v.me >= 0 && (p.p === U.v.me || p.def === U.v.me)) buzz([80, 40, 80]);
   clearTimeout(popT); popT = setTimeout(nextPop, p.ms); put('pop', popHTML(p));
 }
@@ -221,7 +249,8 @@ function popHTML(p) {
   if (p.type === 'dragon') { c = 'par'; h = pic('dragon', 'big') + '<p>' + who(p.p) + (p.victim !== null && p.victim !== undefined ? (p.p === v.me ? ' robas a ' : ' roba a ') + who(p.victim) : (p.p === v.me ? ' mueves el dragón' : ' mueve el dragón')) + '</p>'; }
   if (p.type === 'play') { c = 'crd'; h = '<p class="tag">' + who(p.p) + ' juega' + (p.p === v.me ? 's' : '') + '</p>' + cardHTML(p.k); }
   if (p.type === 'loot') { c = 'par'; h = icon({ conquistar: 'aldea', saquear: 'trato', arrasar: 'muralla' }[p.k], 'big') + '<h2>' + { conquistar: '¡Aldea conquistada!', saquear: 'Saqueo', arrasar: 'Edificio arrasado' }[p.k] + '</h2><p>' + who(p.p) + ' contra ' + who(p.d) + '</p>'; }
-  if (p.type === 'win') { c = 'par'; h = pic('i_coronaxl', 'big') + '<h2>' + nm(p.p) + (p.p === v.me ? ' ganas la corona' : ' gana la corona') + '</h2>'; }
+  if (p.type === 'gift') { c = 'par'; h = icon('trato', 'big') + '<h2>' + nm(p.p) + (p.p === v.me ? ' pasas ' : p.q === v.me ? ' te pasa ' : ' pasa ') + '</h2><p style="font-size:26px">' + shw(p.res) + '</p>'; }
+  if (p.type === 'win') { c = 'par'; h = pic('i_coronaxl', 'big') + '<h2>' + (v.team ? 'El equipo ' + TEAM_NAME[v.team[p.p]] + ' gana la corona' : nm(p.p) + (p.p === v.me ? ' ganas la corona' : ' gana la corona')) + '</h2>'; }
   return '<div class="pp ' + c + '">' + h + '</div>';
 }
 
@@ -258,9 +287,10 @@ function paint() {
     app.innerHTML = '<div class="pad ' + (U.role === 'solo' ? 'solo' : '') + '"><div class="top" id="top"></div><div class="riv" id="riv"></div>' + MAP + '<button class="zoom" data-a="fit" aria-label="Ver todo el mapa">' + icon('mapa') + '</button><div id="ask"></div><div id="tip"></div></div><div class="bot"><div class="hand" id="hand"></div><div id="act"></div></div><div id="veil"></div><div id="pop" class="pop"></div><div class="toast" id="toast"></div><div id="nt"></div>' + OVER + '</div>';
     mapGestures($('map'));
   }
-  autoPick(); const v = U.v, p = P(), ev = v.event && EVENTS[v.event], pt = points(v, me(), true).total;
-  put('top', '<span class="me"><i class="shd" style="background:' + col(me()).c + '"></i>' + esc(p.name) + '</span><button class="pt" data-a="mine" aria-label="Mis puntos y misiones">' + icon('punto') + '<b>' + pt + '</b>/' + v.target + '</button>' + (ev ? '<button class="ev" data-a="event" aria-label="Evento: ' + ev.n + '" style="background-image:url(' + art('e_' + v.event) + ')"><span>' + ev.n + '</span></button>' : '') + '<button data-a="menu" aria-label="Menú">' + icon('menu') + '</button>');
-  put('riv', v.order.filter(i => i !== me()).map(i => { const q = v.players[i]; return '<button id="rv' + i + '" data-a="rival:' + i + '" class="' + (v.cur === i ? 'cur ' : '') + (q.on ? '' : 'off') + '" style="--c:' + PCOL[q.color].c + '"><b>' + esc(q.name) + '</b><span>' + icon('punto') + '<strong>' + q.pts + '</strong>' + icon('madera') + (q.nHand > HAND_LIMIT ? '<em>' + q.nHand + '</em>' : q.nHand) + icon('tropa') + q.troops + '</span></button>'; }).join(''));
+  if (U.role === 'solo' && U.v.phase !== 'over') musica('mapa');
+  autoPick(); const v = U.v, p = P(), ev = v.event && EVENTS[v.event], pt = v.team ? teamPoints(v, v.team[me()], true) : points(v, me(), true).total;
+  put('top', '<span class="me"><i class="shd" style="background:' + col(me()).c + '"></i>' + esc(p.name) + '</span><button class="pt" data-a="mine" aria-label="' + (v.team ? 'Puntos de mi equipo' : 'Mis puntos') + ' y misiones"' + (v.team ? ' style="box-shadow:0 0 0 2px ' + ECOL[v.team[me()]] + '"' : '') + '>' + icon('punto') + '<b>' + pt + '</b>/' + v.target + '</button>' + (ev ? '<button class="ev" data-a="event" aria-label="Evento: ' + ev.n + '" style="background-image:url(' + art('e_' + v.event) + ')"><span>' + ev.n + '</span></button>' : '') + '<button data-a="menu" aria-label="Menú">' + icon('menu') + '</button>');
+  put('riv', v.order.filter(i => i !== me()).sort((a, b) => mate(b) - mate(a)).map(i => { const q = v.players[i]; return '<button id="rv' + i + '" data-a="rival:' + i + '" class="' + (v.cur === i ? 'cur ' : '') + (q.on ? '' : 'off') + (mate(i) ? ' mate' : '') + '" style="--c:' + PCOL[q.color].c + '"><b>' + (v.team ? '<i style="color:' + ECOL[v.team[i]] + '">' + icon(EIC[v.team[i]]) + '</i>' : '') + esc(q.name) + '</b><span>' + icon('punto') + '<strong>' + q.pts + '</strong>' + icon('madera') + (q.nHand > HAND_LIMIT ? '<em>' + q.nHand + '</em>' : q.nHand) + icon('tropa') + q.troops + '</span></button>'; }).join(''));
   board();
   const pk = staged() && busy() ? null : U.pick; put('ask', pk ? '<div class="ask"><span>' + pk.ask + '</span>' + (pk.force ? '' : '<button data-a="nopick" aria-label="Cancelar">' + icon('x') + '</button>') + '</div>' : '');
   put('hand', RES.map(r => '<div class="' + (p.hand[r] ? '' : 'z') + '" aria-label="' + RNAME[r] + ': ' + p.hand[r] + '">' + (delta[r] ? '<em data-n="' + v.fxn + '">+' + delta[r] + '</em>' : '') + icon(r) + '<b>' + p.hand[r] + '</b></div>').join('') + (v.phase !== 'over' && total(p.hand) > HAND_LIMIT ? '<p>Llevas ' + total(p.hand) + ' recursos. Si sale un 7, pierdes ' + Math.floor(total(p.hand) / 2) + '.</p>' : ''));
@@ -276,14 +306,23 @@ function base() {
   Object.keys(v.E).forEach(e => { if (v.E[e] === v.me) p.push(vpos(v, g.edges[e].a), vpos(v, g.edges[e].b)); }); const xs = p.map(q => q.x), ys = p.map(q => q.y), x0 = Math.min.apply(null, xs) - 2, x1 = Math.max.apply(null, xs) + 2, y0 = Math.min.apply(null, ys) - 2.2, y1 = Math.max.apply(null, ys) + 1.8, w = Math.max(6.4, x1 - x0), h = Math.max(6, y1 - y0);
   return w > B[2] * .86 ? B : [(x0 + x1 - w) / 2, (y0 + y1 - h) / 2, w, h];
 }
-let unit = 0, moving = false;
+let unit = 0, moving = false, hueco = { k: '', z: 1, y: 0 };
+function cabe(r, a0, B) { // [cuánto se encoge la isla, cuánto baja]
+  const ids = ['cl', 'cr', 'rnd', 'lg', 'eqs'].map($).filter(e => e && e.firstChild), k = [boardKey, r.width, r.height, a0].concat(ids.map(e => (e.id === 'lg' ? 1 : e.offsetHeight))).join(); if (hueco.k === k) return hueco;
+  const v = U.v, g = G(v), R = [], rem = parseFloat(getComputedStyle(document.documentElement).fontSize), H = r.height - a0, s0 = Math.min(r.width / B[2], H / B[3]), cx = B[0] + B[2] / 2, cy = B[1] + B[3] / 2;
+  ids.forEach(e => (e.id === 'eqs' ? Array.from(e.children) : [e]).forEach(x => { const q = x.getBoundingClientRect(); if (q.width) R.push([q.left - 5, e.id === 'lg' ? Math.min(q.top, q.bottom - rem * 9.6) : q.top - 5, q.right + 5, q.bottom + 5]); }));
+  const P = (v.ports || []).map(q => { const p = portPos(v, q), x = p.x + p.nx * .16, y = p.y + p.ny * .12; return [x - .48, y - .6, x + .48, y + .5]; }).concat(Object.keys(g.verts).map(i => { const p = vpos(v, i); return [p.x - .55, p.y - .6, p.x + .58, p.y + .65]; }));
+  const va = (z, dy) => { const s = s0 * z, X = x => r.width / 2 + (x - cx) * s, Y = y => a0 + H / 2 + dy + (y - cy) * s; return !P.some(p => R.some(q => X(p[2]) > q[0] && X(p[0]) < q[2] && Y(p[3]) > q[1] && Y(p[1]) < q[3])); };
+  let z = 1, y = 0; for (let ok = false; !ok && z > .84; ) { const m = (1 - z) * H / 2; for (let d = 0; d <= m + 1 && !ok; d += 6) { if (va(z, d)) { y = d; ok = true; } else if (va(z, -d)) { y = -d; ok = true; } } if (!ok) z -= .01; }
+  return (hueco = { k, z, y });
+}
 function layout() { // coloca el mundo según el encuadre
   const m = $('map'), w = $('world'); if (!m || !U.v || !w) return; const W = world(U.v), r = m.getBoundingClientRect(); if (!r.width) return;
-  const ak = $('ask'), tp = $('tip'), a0 = U.role === 'tv' ? (vb ? 0 : r.height * .055) : ak && ak.firstChild ? 58 : 0, t0 = tp && tp.firstChild ? tp.firstChild.offsetHeight + 8 : 0, rh = Math.max(180, r.height - a0 - t0);
+  const ak = $('ask'), tp = $('tip'), a0 = U.role === 'tv' ? (vb ? 0 : r.height * (U.v.nteam === 3 ? .1 : .055)) : ak && ak.firstChild ? 58 : 0, t0 = tp && tp.firstChild ? tp.firstChild.offsetHeight + 8 : 0, rh = Math.max(180, r.height - a0 - t0);
   const B = mapBox(U.v), u = Math.min(r.width / B[2], r.height / B[3]);
   if (Math.abs(u - unit) > .01 || w.dataset.k !== boardKey) { unit = u; w.dataset.k = boardKey; w.style.width = (W[0] * u) + 'px'; w.style.height = (W[1] * u) + 'px'; $('board').setAttribute('viewBox', [-W[0] / 2, -W[1] / 2, W[0], W[1]].map(n => n.toFixed(3)).join(' ')); }
-  const b = vb || base(), s = Math.min(r.width / b[2], rh / b[3]) / u, cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2;
-  w.classList.toggle('mv', moving); w.style.transform = 'translate(' + (r.width / 2 - (cx + W[0] / 2) * u * s).toFixed(1) + 'px,' + (a0 + rh / 2 - (cy + W[1] / 2) * u * s).toFixed(1) + 'px) scale(' + s.toFixed(4) + ')';
+  const q = U.role === 'tv' && !vb ? cabe(r, a0, B) : { z: 1, y: 0 }, b = vb || base(), s = Math.min(r.width / b[2], rh / b[3]) / u * q.z, cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2;
+  w.classList.toggle('mv', moving); w.style.transform = 'translate(' + (r.width / 2 - (cx + W[0] / 2) * u * s).toFixed(1) + 'px,' + (a0 + q.y + rh / 2 - (cy + W[1] / 2) * u * s).toFixed(1) + 'px) scale(' + s.toFixed(4) + ')';
   $('sea').style.transform = 'translate(' + (-cx * u * s * .6 % 380).toFixed(1) + 'px,' + (-cy * u * s * .6 % 380).toFixed(1) + 'px)';
 }
 window.addEventListener('resize', () => { if (U.scr === 'home') { if (!document.querySelector('input:focus')) home(); } else { unit = 0; layout(); } });
@@ -300,8 +339,8 @@ function sync3(g, list) { // cambia solo las piezas que han cambiado
 function later(el, ms) { setTimeout(() => el.remove(), ms); }
 function board() {
   const v = U.v, key = v.R + v.hexes.map(h => h.t[0] + h.n).join('');
-  if (key !== boardKey) { boardKey = key; const cv = $('ter'); paintTerrain(cv, v); unit = 0; $('pcs').innerHTML = ''; }
-  const D = bv(); sync3($('pcs'), pieces(D, D.event && EVENTS[D.event].no));
+  if (key !== boardKey) { boardKey = key; const cv = $('ter'); paintTerrain(cv, v, U.role === 'tv'); unit = 0; $('pcs').innerHTML = ''; }
+  const D = bv(); sync3($('pcs'), pieces(D, D.event && EVENTS[D.event].no, U.role === 'tv'));
   const pk = staged() && busy() ? null : U.pick; put('mrk', pk ? marks(v, pk) : '');
   if (rises.length) { const g = $('glw'), t = $('top3'); rises.forEach((r, k) => { const a = document.createElementNS(NS, 'g'); a.innerHTML = hexGlow(v, r.h); g.appendChild(a); later(a, 1800); if (r.r) { const b = document.createElementNS(NS, 'g'); b.innerHTML = rise(v, r.h, r.r, k); t.appendChild(b); later(b, 2600); } }); rises = []; }
   if (flash !== null) { const p = vpos(v, flash), a = document.createElementNS(NS, 'g'); a.innerHTML = '<ellipse class="flash" cx="' + p.x.toFixed(3) + '" cy="' + p.y.toFixed(3) + '" rx=".7" ry=".58"/>'; $('glw').appendChild(a); later(a, 1700); flash = null; }
@@ -335,6 +374,7 @@ function gunWhy(from) {
 const spots = k => { const v = U.v, m = me(); return k === 'camino' ? legalRoads(v, m) : k === 'aldea' ? legalVillages(v, m) : k === 'fortaleza' ? legalForts(v, m) : k === 'tropa' ? legalTroop(v, m) : legalEdif(v, m, k); };
 
 /* ---------- hojas ---------- */
+const manda = () => !!U.lob && U.lob.me === U.lob.seats.findIndex(x => !x.bot); // el primero que entró
 const wrap = (h, lock) => '<div class="veil" data-a="' + (lock ? '' : 'close') + '"><div class="sheet" data-a="" role="dialog">' + h + '</div></div>';
 const look = () => (canAct() ? '' : '<p class="nt">' + (myTurn() ? 'Primero tira los dados.' : 'Solo para mirar: no es tu turno. En dorado, lo que ya puedes pagar.') + '</p>');
 const head = (t, lock) => '<header><h2>' + t + '</h2>' + (lock ? '' : '<button data-a="close" aria-label="Cerrar">' + icon('x') + '</button>') + '</header>';
@@ -349,10 +389,10 @@ function autoSheet() {
   return null;
 }
 const five = f => '<div class="pick5">' + RES.map(f).join('') + '</div>';
-const amounts = (o, max, key) => five(r => '<div class="step"><button data-a="' + key + ':' + r + ':1" aria-label="Más ' + RNAME[r] + '" ' + (max && (o[r] || 0) >= max[r] ? 'disabled' : '') + '>+</button><span>' + icon(r) + (o[r] || 0) + '</span><button data-a="' + key + ':' + r + ':-1" aria-label="Menos ' + RNAME[r] + '" ' + (o[r] ? '' : 'disabled') + '>−</button></div>');
+const amounts = (o, max, key) => five(r => '<div class="step"><button data-a="' + key + ':' + r + ':1" aria-label="Más ' + RNAME[r] + '" ' + (max && (o[r] || 0) >= (max[r] || 0) ? 'disabled' : '') + '>+</button><span>' + icon(r) + (o[r] || 0) + '</span><button data-a="' + key + ':' + r + ':-1" aria-label="Menos ' + RNAME[r] + '" ' + (o[r] ? '' : 'disabled') + '>−</button></div>');
 const shw = o => RES.filter(r => o[r]).map(r => '<b style="font-size:24px">' + o[r] + icon(r) + '</b>').join(' ');
 function sheetHTML(s) {
-  if (s.k === 'help') return head('Cómo se juega') + '<div class="chap" role="tablist">' + CHAP.map(c => '<button role="tab" aria-selected="' + (c[0] === s.c) + '" data-a="chap:' + c[0] + '" class="' + (c[0] === s.c ? 'on' : '') + '">' + c[1] + '</button>').join('') + '</div><div class="rul">' + rules(s.c, U.v ? U.v.target : U.lob ? U.lob.opt.target : U.len) + '</div>';
+  if (s.k === 'help') return head('Cómo se juega') + '<div class="chap" role="tablist">' + CHAP.map(c => '<button role="tab" aria-selected="' + (c[0] === s.c) + '" data-a="chap:' + c[0] + '" class="' + (c[0] === s.c ? 'on' : '') + '">' + c[1] + '</button>').join('') + '</div><div class="rul">' + rules(s.c, U.v ? U.v.target : U.lob ? U.lob.metas[U.lob.opt.len] : targetsFor(0)[U.len], U.v ? U.v.nteam || 0 : U.lob ? U.lob.opt.teams : 0) + '</div>';
   const v = U.v, m = me(), p = P(), b = s.v !== undefined ? v.B[s.v] : null;
   switch (s.k) {
     case 'build': {
@@ -366,7 +406,7 @@ function sheetHTML(s) {
       const mv = mine(v, m).filter(x => v.B[x].tr > 0);
       return head('Tropas') + look() + '<p>Tienes <strong>' + troops(v, m) + '</strong> tropas.</p>' + row('b:tropa', 'tropa', 'Reclutar', 'Añade 1 tropa a un asentamiento tuyo.', cost(COST.tropa), !canPay(p.hand, COST.tropa) || !spots('tropa').length, !canAct()) +
         row('atk', 'espadas', 'Atacar', why, '', v.attacked || !at.length, !canAct()) + row('gun', 'canon', 'Disparar el cañón', gunWhy() || 'Hasta ' + GUN_REACH + ' tramos. Uno por turno, aparte del ataque.', guns(v, m).length ? cost({ piedra: 1 }) : '', !!gunWhy(), !canAct()) +
-        row('mv', 'trato', 'Mover', 'Lleva tropas entre tus asentamientos. Gratis.', '', !mv.length || mine(v, m).length < 2, !canAct()) + '<button class="lnk" data-a="help:ataq">Reglas para atacar</button>';
+        row('mv', 'trato', 'Mover', v.team ? 'Lleva tropas a otro asentamiento, tuyo o de tu equipo. Gratis.' : 'Lleva tropas entre tus asentamientos. Gratis.', '', !mv.some(x => legalMove(v, m, x).length), !canAct()) + '<button class="lnk" data-a="help:ataq">Reglas para atacar</button>';
     }
     case 'fight': {
       const f = v.B[s.from], n = s.n, a = power(v, s.from, n), d = s.hunt ? DRAGON_HP : defence(v, s.to), w = s.hunt ? Math.max(0, Math.min(1, (7 - (DRAGON_HP - a)) / 6)) : winChance(a, d), pc = Math.round(w * 100), D = s.hunt ? null : v.B[s.to];
@@ -397,15 +437,17 @@ function sheetHTML(s) {
     case 'discard': { const n = v.need[m], d = U.dis || (U.dis = {}), left = n - total(d); return head('El dragón exige tributo', 1) + '<p>Tienes más de ' + HAND_LIMIT + ' recursos. Descarta <strong>' + n + '</strong>' + (left > 0 ? ', te faltan ' + left : '') + '.</p>' + amounts(d, left > 0 ? p.hand : d, 'di') + '<button class="btn go wide" data-a="discard" ' + (left === 0 ? '' : 'disabled') + '>Descartar</button>'; }
     case 'loot': { const L = v.pend, D = v.B[L.to]; return head('¡Victoria!', 1) + '<p>¿Qué haces con ' + (D.lv === 2 ? 'la fortaleza' : 'la aldea') + ' de ' + nm(D.o) + '?</p>' + L.opts.map(k => row('loot:' + k, { conquistar: 'aldea', saquear: 'trato', arrasar: 'muralla' }[k], { conquistar: 'Conquistarla', saquear: 'Saquear', arrasar: 'Arrasar' }[k], { conquistar: 'Pasa a ser tuya. Pierde su edificio especial.', saquear: D.lv === 2 ? 'Robas otros 2 recursos al azar.' : 'Robas otro recurso al azar.', arrasar: D.e ? 'Destruyes: ' + EDIF[D.e].n.toLowerCase() + '.' : '' }[k])).join(''); }
     case 'set': {
-      const own = b.o === m, act = own && myTurn() && v.phase === 'main', at = act && !v.attacked && b.tr && (targets(v, s.v).length || canHunt(v, s.v));
-      let h = head((b.cap ? 'Capital' : b.lv === 2 ? 'Fortaleza' : 'Aldea') + (own ? '' : ' de ' + nm(b.o))) + '<div class="who2">' + pic((b.lv === 2 ? 'fort' : 'aldea') + v.players[b.o].color) + (b.e ? pic('e_' + b.e) : '') + '</div><p>' + b.tr + ' de ' + cap(b) + ' tropas. Defensa ' + defence(v, s.v) + ' + dado.' + (b.e ? '<br><strong>' + EDIF[b.e].n + ':</strong> ' + EDIF[b.e].d : '') + '</p>';
+      const own = b.o === m, amigo = !own && ally(v, b.o, m), act = own && myTurn() && v.phase === 'main', at = act && !v.attacked && b.tr && (targets(v, s.v).length || canHunt(v, s.v));
+      let h = head((b.cap ? 'Capital' : b.lv === 2 ? 'Fortaleza' : 'Aldea') + (own ? '' : ' de ' + nm(b.o)) + (amigo ? '<small class="eqn">Tu equipo</small>' : '')) + '<div class="who2">' + pic((b.lv === 2 ? 'fort' : 'aldea') + v.players[b.o].color) + (b.e ? pic('e_' + b.e) : '') + '</div><p>' + b.tr + ' de ' + cap(b) + ' tropas. Defensa ' + defence(v, s.v) + ' + dado.' + (b.e ? '<br><strong>' + EDIF[b.e].n + ':</strong> ' + EDIF[b.e].d : '') + '</p>';
       if (act) {
         h += row('sa:tropa', 'tropa', 'Reclutar aquí', b.tr < cap(b) ? '+1 tropa' : 'No caben más.', cost(COST.tropa), !canPay(p.hand, COST.tropa) || b.tr >= cap(b));
         if (at) h += row('af:' + s.v, 'espadas', 'Atacar desde aquí', 'Elige objetivo en el mapa.');
         if (b.e === 'canon') h += row('gf:' + s.v, 'canon', 'Disparar el cañón', gunWhy(s.v) || 'Elige a quién en el mapa.', cost({ piedra: 1 }), !!gunWhy(s.v));
         if (b.lv === 1) h += row('sa:fortaleza', 'fortaleza', 'Mejorar a fortaleza', '2 puntos y produce el doble.', cost(COST.fortaleza), !canPay(p.hand, COST.fortaleza));
         if (!b.e) h += Object.keys(EDIF).filter(k => legalEdif(v, m, k).indexOf(s.v) >= 0).map(k => row('sa:' + k, k, EDIF[k].n, EDIF[k].d, cost(COST[k]), !canPay(p.hand, COST[k]))).join('');
-      } else if (!own && myTurn() && v.phase === 'main') {
+      } else if (amigo) {
+        const desde = mine(v, m).filter(f => v.B[f].tr && legalMove(v, m, f).indexOf(s.v) >= 0); if (canAct()) h += row('ref:' + s.v, 'tropa', 'Mandar refuerzos', b.tr < cap(b) ? 'Lleva aquí una tropa tuya. Pasa a ser suya.' : 'No caben más tropas.', '', !desde.length);
+      } else if (myTurn() && v.phase === 'main') {
         const fr = v.attacked ? [] : mine(v, m).filter(f => targets(v, f).indexOf(s.v) >= 0), gn = guns(v, m).filter(f => shootable(v, f).indexOf(s.v) >= 0); if (gn.length) h += row('gt:' + s.v, 'canon', 'Disparar con tu cañón', gunWhy(gn[0]) || Math.round((7 - gunNeed(v, s.v)) / 6 * 100) + ' % de acertar.', cost({ piedra: 1 }), !!gunWhy(gn[0]));
         h += fr.length ? row('ao:' + s.v, 'espadas', 'Atacar', 'Desde tu asentamiento con más tropas al alcance.') : '<p class="dim">' + (peace(v) || (v.players[b.o].shield ? 'Le protege un escudo arcano.' : v.attacked ? 'Tus tropas ya han atacado este turno.' : 'No tienes tropas al alcance.')) + '</p>';
       }
@@ -414,12 +456,19 @@ function sheetHTML(s) {
     case 'mine': {
       const pt = points(v, m, true), L = [['aldeas', 'Aldeas'], ['fortalezas', 'Fortalezas'], ['templo', 'Gran templo'], ['dragon', 'Dragones vencidos'], ['misiones', 'Misiones'], ['titulos', 'Títulos'], ['reliquias', 'Reliquias (secreto)']].filter(x => pt[x[0]]).map(x => x[1] + ' ' + pt[x[0]]).join(', ');
       const prog = { guerrero: p.wins + ' de 3', general: troops(v, m) + ' de 7', hechicero: p.played + ' de 2', mercader: p.deals + ' de 4', mecenas: mine(v, m).length + ' de 5', caminante: longest(v, m) + ' de 6', senor: mine(v, m).filter(x => v.B[x].lv === 2).length + ' de 3', arquitecto: new Set(mine(v, m).map(x => v.B[x].e).filter(Boolean)).size + ' de 3' };
-      return head('Tus puntos: ' + pt.total + ' de ' + v.target) + '<p>' + L + '.</p><h3 style="margin:12px 0 8px">Misiones secretas</h3>' + p.missions.map(x => '<div class="it par' + (x.done ? ' done' : '') + '">' + icon(x.done ? 'corona' : 'rollo') + '<span><b>' + MISSIONS[x.k].n + '</b><small>' + MISSIONS[x.k].d + (x.done ? ' <strong>Cumplida.</strong>' : prog[x.k] ? ' Llevas ' + prog[x.k] + '.' : '') + '</small></span><span class="cost">+' + MISSION_PTS + '</span></div>').join('') +
+      return head(v.team ? 'Tu equipo: ' + teamPoints(v, v.team[m], true) + ' de ' + v.target : 'Tus puntos: ' + pt.total + ' de ' + v.target) + (v.team ? '<p>Tú llevas ' + pt.total + ' y ' + mates(v, m).map(i => nm(i) + ' ' + points(v, i, true).total).join(' y ') + '.</p>' : '') + '<p>' + (v.team ? 'Los tuyos: ' : '') + L + '.</p><h3 style="margin:12px 0 8px">Misiones secretas</h3>' + p.missions.map(x => '<div class="it par' + (x.done ? ' done' : '') + '">' + icon(x.done ? 'corona' : 'rollo') + '<span><b>' + MISSIONS[x.k].n + '</b><small>' + MISSIONS[x.k].d + (x.done ? ' <strong>Cumplida.</strong>' : prog[x.k] ? ' Llevas ' + prog[x.k] + '.' : '') + '</small></span><span class="cost">+' + MISSION_PTS + '</span></div>').join('') +
         '<h3 style="margin:12px 0 8px">Títulos</h3><p>Señor de la guerra (+2): ' + (v.titles.guerra === null ? 'nadie. Hacen falta 4 combates ganados.' : nm(v.titles.guerra) + ', con ' + v.players[v.titles.guerra].wins + '.') + ' Tú llevas ' + p.wins + '.</p><p>Gran calzada (+2): ' + (v.titles.calzada === null ? 'nadie. Hacen falta 5 tramos seguidos.' : nm(v.titles.calzada) + ', con ' + v.players[v.titles.calzada].road + ' tramos.') + ' Tú llevas ' + p.road + '.</p>';
     }
-    case 'rival': { const q = v.players[s.i]; return head(sw(q.color) + esc(q.name)) + '<p>' + q.pts + ' puntos a la vista. ' + q.nHand + ' recursos, ' + q.nCards + ' cartas y ' + q.troops + ' tropas.</p><p>Combates ganados: ' + q.wins + '. Camino más largo: ' + q.road + '.</p>' + (q.missions.length ? '<p>Misiones cumplidas: ' + q.missions.map(x => MISSIONS[x.k].n).join(', ') + '.</p>' : '') + (q.on ? '' : '<p class="dim">Está desconectado. Un bot jugará por él hasta que vuelva.</p>'); }
+    case 'rival': {
+      const q = v.players[s.i], am = mate(s.i), t = v.team ? v.team[s.i] : 0; let h = head(sw(q.color) + esc(q.name) + (v.team ? '<small class="eqn">' + (am ? 'Tu equipo' : 'Equipo ' + TEAM_NAME[t]) + '</small>' : ''));
+      if (am) h += five(r => '<div>' + icon(r) + q.hand[r] + '</div>') + row('gift:' + s.i, 'trato', 'Pasarle recursos', (v.gifted || 0) >= GIFT_MAX && myTurn() ? 'Ya le has pasado ' + GIFT_MAX + ' este turno.' : 'Hasta ' + GIFT_MAX + ' por turno, gratis.', '', (v.gifted || 0) >= GIFT_MAX || !total(p.hand), !canAct()) + (canAct() ? '' : '<p class="dim">Podrás pasarle recursos en tu turno.</p>') +
+        (q.cards.length ? '<p>Sus cartas: ' + q.cards.map(c => CARDS[c.k].n).join(', ') + '.</p>' : '<p>No tiene cartas.</p>') + '<p>Sus misiones: ' + q.missions.map(x => MISSIONS[x.k].n + (x.done ? ' (cumplida)' : '')).join(' y ') + '.</p>';
+      h += '<p>' + q.pts + ' puntos' + (am ? '' : ' a la vista') + (v.team ? '. Su equipo lleva ' + teamPoints(v, t, false) : '') + '. ' + (am ? '' : q.nHand + ' recursos, ' + q.nCards + ' cartas y ') + q.troops + ' tropas.</p><p>Combates ganados: ' + q.wins + '. Camino más largo: ' + q.road + '.</p>';
+      return h + (!am && q.missions.length ? '<p>Misiones cumplidas: ' + q.missions.map(x => MISSIONS[x.k].n).join(', ') + '.</p>' : '') + (q.on ? '' : '<p class="dim">Está desconectado. Un bot jugará por él hasta que vuelva.</p>');
+    }
+    case 'gift': { const left = GIFT_MAX - (v.gifted || 0) - total(s.res); return head('Pasar recursos a ' + nm(s.to)) + '<p>' + (left > 0 ? 'Elige ' + (left < GIFT_MAX ? 'otro, si quieres' : 'hasta ' + left) + '.' : 'Es el máximo de este turno.') + '</p>' + amounts(s.res, left > 0 ? p.hand : s.res, 'gi') + '<button class="btn go wide" data-a="giok" ' + (total(s.res) ? '' : 'disabled') + '>Pasárselo</button>'; }
     case 'event': return head(EVENTS[v.event].n) + pic('e_' + v.event, 'ban') + '<p>' + EVENTS[v.event].d + '</p><h3 style="margin:12px 0 8px">Lo último</h3>' + v.log.slice(-8).reverse().map(l => '<p class="dim">' + esc(l.t) + '</p>').join('');
-    case 'menu': return head('Menú') + row('help', 'rollo', 'Cómo se juega', 'Reglas con dibujos y ejemplos.') + row('son', 'son', 'Sonido', snd.on ? 'Activado' : 'Apagado') + (U.role === 'solo' ? row('fast', 'reloj', 'Bots rápidos', U.fast ? 'Activado' : 'Apagado') : '') + (U.role === 'pad' && U.lob && U.lob.me === U.lob.seats.findIndex(x => !x.bot) && !myTurn() ? row('skip', 'reloj', 'Saltar a ' + esc(v.players[v.cur].name), 'Termina su turno si se ha quedado parado.') : '') + row('quit', 'salir', 'Salir', U.role === 'solo' ? 'La partida se guarda.' : GO ? 'Puedes volver a entrar cuando quieras.' : 'Puedes volver con el mismo código.');
+    case 'menu': return head('Menú') + row('help', 'rollo', 'Cómo se juega', 'Reglas con dibujos y ejemplos.') + row('son', 'son', U.role === 'pad' ? 'Sonido de este móvil' : 'Sonido', U.role === 'pad' ? (snd.on ? 'Activado' : 'Apagado') : SON[sonN()]) + (U.role === 'pad' && manda() ? row('tson', 'son', 'Sonido de la tele', SON[U.lob.son === undefined ? 2 : U.lob.son]) : '') + (U.role === 'solo' ? row('fast', 'reloj', 'Bots rápidos', U.fast ? 'Activado' : 'Apagado') : '') + (U.role === 'pad' && manda() && !myTurn() ? row('skip', 'reloj', 'Saltar a ' + esc(v.players[v.cur].name), 'Termina su turno si se ha quedado parado.') : '') + row('quit', 'salir', 'Salir', U.role === 'solo' ? 'La partida se guarda.' : GO ? 'Puedes volver a entrar cuando quieras.' : 'Puedes volver con el mismo código.');
   }
   return '';
 }
@@ -440,38 +489,65 @@ function page(h, key) {
   app.innerHTML = h; pgH = key || h; pgN = app.firstChild; [['.lob', y], ['.sheet', z]].forEach(q => { const e = q[1] && document.querySelector(q[0]); if (e) e.scrollTop = q[1]; });
 }
 function lobbyPad() {
-  const l = U.lob, boss = l.me === l.seats.findIndex(x => !x.bot), mc = l.seats[l.me] ? l.seats[l.me].color : -1;
-  page(scene() + '<div class="lob"><h1>Mesa <span class="cd">' + esc(l.code) + '</span></h1><p>' + (boss ? 'Tú mandas: empieza cuando estéis todos.' : 'Esperando a que empiece ' + esc((l.seats.filter(x => !x.bot)[0] || {}).name || '') + '.') + '</p><h3>Tu color</h3><div class="cols">' + PCOL.map((c, i) => '<button style="background:' + c.c + '" aria-label="' + c.n + '" data-a="col:' + i + '" class="' + (i === mc ? 'on' : '') + '" ' + (i !== mc && l.seats.some(x => x.color === i) ? 'disabled' : '') + '></button>').join('') + '</div><h3>Jugadores</h3><ul>' +
-    l.seats.map((x, i) => '<li>' + sw(x.color) + '<span>' + esc(x.name) + (x.bot ? ' (bot)' : i === l.me ? ' (tú)' : '') + (x.on ? '' : ', sin conexión') + '</span>' + (boss && i !== l.me ? '<button data-a="drop:' + i + '" aria-label="Quitar a ' + esc(x.name) + '">' + icon('x') + '</button>' : '') + '</li>').join('') + '</ul>' +
-    (boss ? '<button class="btn wide" data-a="bot" ' + (l.seats.length > 5 ? 'disabled' : '') + '>Añadir bot</button><h3>Puntos para ganar</h3>' + seg('ot', l.opt.target, LENS) + '<h3>Casillas de la isla</h3>' + seg('os', l.size || 3, [[2, '19, pequeña'], [3, '37, mediana'], [4, '61, grande']]) + '<h3>Tiempo por turno</h3>' + seg('oc', l.opt.timer, [[0, 'Sin límite'], [60, '60 s'], [90, '90 s']]) + '<button class="btn go wide" data-a="start" ' + (l.seats.length < 2 ? 'disabled' : '') + '>Empezar</button>' : '') + '<button class="btn wide" data-a="help">' + icon('rollo') + 'Cómo se juega</button><div style="text-align:center"><button class="lnk" data-a="quit">Salir</button></div></div><div id="veil">' + (U.sheet ? wrap(sheetHTML(U.sheet)) : '') + '</div>'); cache = {};
+  const l = U.lob, S = l.seats, boss = l.me === S.findIndex(x => !x.bot), mc = S[l.me] ? S[l.me].color : -1, eq = l.opt.teams, n = S.length;
+  const chip = i => '<button style="background:' + PCOL[i].c + '" aria-label="' + PCOL[i].n + '" data-a="col:' + i + '" class="' + (i === mc ? 'on' : '') + '" ' + (i !== mc && S.some(x => x.color === i) ? 'disabled' : '') + '></button>';
+  const li = (x, i) => '<li>' + sw(x.color) + '<span>' + esc(x.name) + (x.bot ? ' (bot)' : i === l.me ? ' (tú)' : '') + (x.on ? '' : ', sin conexión') + '</span>' + (boss && i !== l.me ? '<button data-a="drop:' + i + '" aria-label="Quitar a ' + esc(x.name) + '">' + icon('x') + '</button>' : '') + '</li>';
+  const gente = eq ? TEAMS[eq].map((c, t) => '<div class="eqb" style="--e:' + ECOL[t] + '"><h3>' + icon(EIC[t]) + 'Equipo ' + TEAM_NAME[t] + '</h3><ul>' + S.map((x, i) => (c.indexOf(x.color) >= 0 ? li(x, i) : '')).join('') + '</ul><div class="cols n' + c.length + '">' + c.map(chip).join('') + '</div></div>').join('') + '<p class="dim">Toca un color libre para cambiar de equipo.</p>' + (boss ? '<button class="btn wide" data-a="rep">Repartir al azar</button>' : '')
+    : '<h3>Tu color</h3><div class="cols">' + PCOL.map((c, i) => chip(i)).join('') + '</div><h3>Jugadores</h3><ul>' + S.map(li).join('') + '</ul>';
+  const falta = eq && !l.per ? (n % eq || n / eq < 2 ? 'Sois ' + n + '. Para ' + eq + ' equipos iguales ' + (n < eq * 2 ? 'hacen falta ' + eq * 2 : eq === 2 && n === 5 ? 'hacen falta 6' : 'hacen falta 6') + ': añade bots.' : 'Los equipos no están igualados. Cambiad de color o repartid al azar.') : '';
+  page(scene() + '<div class="lob"><h1>Mesa <span class="cd">' + esc(l.code) + '</span></h1><p>' + (boss ? 'Tú mandas: empieza cuando estéis todos.' : 'Esperando a que empiece ' + esc((S.filter(x => !x.bot)[0] || {}).name || '') + '.') + '</p>' + gente +
+    (boss ? '<button class="btn wide" data-a="bot" ' + (n > 5 ? 'disabled' : '') + '>Añadir bot</button><h3>Equipos</h3>' + seg('oe', eq, [[0, 'Sin equipos'], [2, '2 equipos'], [3, '3 parejas']]) + '<h3>Puntos para ganar' + (eq ? ', por equipo' : '') + '</h3>' + seg('ot', l.opt.len, LENS(l.metas)) + '<h3>Casillas de la isla</h3>' + seg('os', l.size || 3, [[2, '19, pequeña'], [3, '37, mediana'], [4, '61, grande']]) + '<h3>Tiempo por turno</h3>' + seg('oc', l.opt.timer, [[0, 'Sin límite'], [60, '60 s'], [90, '90 s']]) + (falta ? '<p class="falta">' + falta + '</p>' : '') + '<button class="btn go wide" data-a="start" ' + (n < 2 || falta ? 'disabled' : '') + '>Empezar</button>' : (falta ? '<p class="falta">' + falta + '</p>' : '')) + '<button class="btn wide" data-a="help">' + icon('rollo') + 'Cómo se juega</button><div style="text-align:center">' + (boss ? '<button class="lnk" data-a="tson">Tele: ' + SON[l.son === undefined ? 2 : l.son].toLowerCase() + '</button>' : '') + '<button class="lnk" data-a="quit">Salir</button></div></div><div id="veil">' + (U.sheet ? wrap(sheetHTML(U.sheet)) : '') + '</div>'); cache = {};
 }
 // Dirección para el QR. Si esta pantalla abre el juego como «localhost», un móvil no podría usarla: hace falta &web= o no se enseña
 const WEB = window.VB_URL || (GO && /^https?:\/\//.test(GO.web || '') ? GO.web.split('#')[0] : /^(localhost|127\.|\[::1\])/.test(location.hostname) ? '' : location.href.split('#')[0]);
 const link = () => WEB + '#' + T.code;
-const slideHTML = x => pic(x[0]) + '<span><b>' + x[1] + '</b><small>' + x[2] + '</small></span>';
-setInterval(() => { slide++; const e = $('sld'); if (e) e.innerHTML = slideHTML(SLIDES[slide % SLIDES.length]); }, 7000);
+const slideHTML = x => pic(x[0], x[3]) + '<span><b>' + x[1] + '</b><small>' + x[2] + '</small></span>';
+const diapo = () => { // de vez en cuando, cómo va el ranking
+  const R = (U.rank || []).filter(f => f.g > 0), C = R.filter(f => f.k), y = l => l.slice(0, -1).join(', ') + (l.length > 1 ? ' y ' : '') + l[l.length - 1], vic = n => n + (n === 1 ? ' victoria' : ' victorias');
+  if (C.length && slide % 4 === 3) return ['i_coronaxl', (C.length > 1 ? 'Campeones: ' : 'Campeón: ') + y(C.map(f => esc(f.n))), (C.length > 1 ? 'Llevan ' : 'Lleva ') + vic(C[0].g) + ' en ' + C[0].j + (C[0].j === 1 ? ' partida.' : ' partidas.') + (R.length > C.length ? ' Detrás, ' + y(R.slice(C.length, C.length + 3).map(f => esc(f.n) + ' con ' + f.g)) + '.' : ''), 'ico'];
+  const L = SLIDES.concat(T && T.opt.teams ? [['e_levas', 'Por equipos', 'No podéis atacaros entre compañeros. En tu turno puedes pasarles ' + GIFT_MAX + ' recursos y construir desde sus caminos.']] : []); return L[slide % L.length];
+};
+setInterval(() => { slide++; const e = $('sld'); if (e) e.innerHTML = slideHTML(diapo()); }, 7000);
 function lobbyTV() {
+  musica('sala');
   const q = qrcode(0, 'M'); q.addData(link()); q.make(); const n = q.getModuleCount(); let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += 'M' + x + ' ' + y + 'h1v1h-1z';
   const st = { ok: '', wait: 'Conectando…', off: 'Sin internet. Reintentando…', taken: 'Otra mesa está usando este código. Ciérrala o recarga la página.', nortc: 'El navegador de esta tele no permite la conexión. Usa un ordenador por HDMI o envía la pantalla.' }[U.net || 'wait'];
-  const sl = SLIDES[slide % SLIDES.length]; const lbH = scene() + '<div class="lobby"><div class="qr' + (WEB ? '' : ' noqr') + '">' + (WEB ? '' : pic('fort0')) + '<svg viewBox="-1 -1 ' + (n + 2) + ' ' + (n + 2) + '" shape-rendering="crispEdges"><path d="' + d + '" fill="#1a1512"/></svg><b>' + T.code + '</b></div><div class="rt">' + logo() + '<p>' + (!WEB ? 'Entra desde la app.' : GO ? 'Entra desde la app o apunta con la cámara del móvil.' : 'Apunta con la cámara del móvil para entrar.') + (st ? ' <strong style="color:var(--gold)">' + st + '</strong>' : '') + '</p><div class="st">' + [0, 1, 2, 3, 4, 5].map(i => { const x = T.seats[i]; return x ? '<div>' + pic('i_sold' + x.color) + esc(x.name) + '</div>' : '<div class="e">Sitio libre</div>'; }).join('') + '</div><p>' + (T.seats.length < 2 ? 'Hacen falta al menos 2.' : 'El primero en entrar da la salida desde su móvil.') + ' Isla de ' + { 2: 19, 3: 37, 4: 61 }[U.lob.size] + ' casillas, gana quien llegue a ' + T.opt.target + '.</p><div class="sld" id="sld">'; page(lbH + slideHTML(sl) + '</div>' + (APP ? '<button class="lnk" data-a="quit">Salir</button>' : '') + '</div></div>', lbH); cache = {};
+  const eq = T.opt.teams, hueco = x => (x ? '<div>' + (campeon(x) ? pic('i_coronaxl', 'cpn') : '') + pic('i_sold' + x.color) + '<span>' + esc(x.name) + '</span></div>' : '<div class="e">Sitio libre</div>');
+  const lbH = scene() + '<div class="lobby"><div class="qr' + (WEB ? '' : ' noqr') + '">' + (WEB ? '' : pic('fort0')) + '<svg viewBox="-1 -1 ' + (n + 2) + ' ' + (n + 2) + '" shape-rendering="crispEdges"><path d="' + d + '" fill="#1a1512"/></svg><b>' + T.code + '</b></div><div class="rt">' + logo() + '<p>' + (!WEB ? 'Entra desde la app.' : GO ? 'Entra desde la app o apunta con la cámara del móvil.' : 'Apunta con la cámara del móvil para entrar.') + (st ? ' <strong style="color:var(--gold)">' + st + '</strong>' : '') + (U.mudo && snd.on ? ' <strong style="color:var(--gold)">Pulsa OK en el mando para oír la música.</strong>' : '') + '</p><div class="st' + (eq ? ' eq' + eq : '') + '">' + (eq ? TEAMS[eq].map((c, t) => { const l = T.seats.filter(x => c.indexOf(x.color) >= 0); return '<section style="--e:' + ECOL[t] + '"><h3>' + icon(EIC[t]) + TEAM_NAME[t] + '</h3>' + c.map((_, k) => hueco(l[k])).join('') + '</section>'; }).join('') : [0, 1, 2, 3, 4, 5].map(i => hueco(T.seats[i])).join('')) + '</div><p>' + (T.seats.length < 2 ? 'Hacen falta al menos 2.' : eq && !U.lob.per ? 'Los equipos tienen que ser iguales.' : 'El primero en entrar da la salida desde su móvil.') + ' Isla de ' + { 2: 19, 3: 37, 4: 61 }[U.lob.size] + ' casillas, gana ' + (eq ? 'el equipo que' : 'quien') + ' llegue a ' + U.lob.metas[T.opt.len] + '.</p><div class="sld" id="sld">'; page(lbH + slideHTML(diapo()) + '</div>' + (APP ? '<button class="lnk" data-a="quit">Salir</button>' : '') + '</div></div>', lbH); cache = {};
 }
+// Lo que ocupa un nombre, para que quepa entero en su placa
+let lapiz = null; const ancho = n => { if (!lapiz) { lapiz = document.createElement('canvas').getContext('2d'); lapiz.font = '800 100px "Alegreya Sans","Trebuchet MS",sans-serif'; } return Math.max(1, lapiz.measureText(n).width / 100); };
 function paintTV() {
-  const R = U.v; if (R.phase === 'over' && !busy() && !queue.length) return finish();
-  if (!$('pcs')) { watch(); cache = {}; boardKey = ''; app.innerHTML = '<div class="tvg">' + MAP + '<div class="col l" id="cl"></div><div class="col r" id="cr"></div><div class="who" id="who"></div><div class="rnd" id="rnd"></div><div class="lg" id="lg"></div><div class="ft" id="ft"></div><div id="ofr"></div></div></div><div id="pop" class="pop"></div>' + OVER + '</div>'; }
+  const R = U.v; if (R.phase === 'over' && !busy() && !queue.length) return finish(); if (R.phase !== 'over') musica('mapa');
+  if (!$('pcs')) { watch(); cache = {}; boardKey = ''; app.innerHTML = '<div class="tvg">' + MAP + '<div class="col l" id="cl"></div><div class="col r" id="cr"></div><div class="who" id="who"></div><div class="eqs" id="eqs"></div><div class="rnd" id="rnd"></div><div class="lg" id="lg"></div><div class="ft" id="ft"></div><div id="ofr"></div></div></div><div id="pop" class="pop"></div>' + OVER + '</div>'; }
   board(); const v = bv(), c = v.players[v.cur], half = Math.ceil(v.order.length / 2);
   put('who', '<i style="background:' + PCOL[c.color].c + '"></i>' + (v.phase === 'setup' ? esc(c.name) + ' elige sitio' : 'Turno de ' + esc(c.name)) + '<span id="clk"></span>');
   put('rnd', v.phase === 'setup' ? pic('e_levas', 'ban') + '<div><h2>Fundación</h2><p>Dos aldeas por casa, y las dos dan materiales. La primera es la capital.</p></div>' : v.event ? pic('e_' + v.event, 'ban') + '<div><h2>' + EVENTS[v.event].n + '</h2><p>' + EVENTS[v.event].d + '</p></div>' : pic('e_humildes', 'ban') + '<div><h2>Primera ronda</h2><p>Los ataques empiezan en la ronda ' + (TRUCE_ROUNDS + 1) + '.</p></div>');
-  const plate = i => { const p = v.players[i], n = R.players[i], st = (k, x, on, ojo) => '<span class="' + (on ? 'on' : ojo ? 'ojo' : '') + '">' + icon(k) + '<b>' + x + '</b></span>'; return '<div id="pl' + i + '" class="pl ' + (v.cur === i && v.phase !== 'over' ? 'cur ' : '') + (n.on ? '' : 'off') + '" style="--c:' + PCOL[p.color].c + '"><div class="em">' + pic('i_sold' + p.color) + '</div><div class="nm"' + (p.name.length > 7 ? ' style="font-size:' + Math.max(1, 11.6 / p.name.length).toFixed(2) + 'rem"' : '') + '>' + esc(p.name) + (n.on ? '' : ' <small>(sin conexión)</small>') + '</div><div class="vp">' + icon('punto') + '<b>' + p.pts + '</b></div><div class="st5">' + st('madera', p.nHand, 0, p.nHand > HAND_LIMIT) + st('carta', p.nCards) + st('tropa', p.troops) + st('camino', p.road, v.titles.calzada === i) + st('espadas', p.wins, v.titles.guerra === i) + '</div></div>'; };
-  put('cl', v.order.slice(0, half).map(plate).join('')); put('cr', v.order.slice(half).map(plate).join(''));
-  put('lg', v.log.slice(-3).reverse().map(l => '<p' + (l.p !== null && l.p !== undefined ? ' style="--c:' + PCOL[v.players[l.p].color].c + '" class="c"' : '') + '>' + esc(l.t) + '</p>').join(''));
-  put('ft', '<span>' + (v.round ? 'Ronda ' + v.round + ' · ' : '') + 'Gana con ' + v.target + '</span><span>' + (U.net === 'ok' ? 'Mesa ' + T.code : 'Reconectando…') + '</span><button data-a="son">' + (snd.on ? 'Sonido' : 'Sin sonido') + '</button>' + (APP ? '<button data-a="bye">' + (Date.now() - (U.bye || 0) < 5000 ? '¿Seguro?' : 'Salir') + '</button>' : ''));
+  put('eqs', v.team ? v.order.slice(0, v.nteam).map(i => v.team[i]).map(t => '<span class="' + (v.team[v.cur] === t && v.phase !== 'over' ? 'on' : '') + '" style="--e:' + ECOL[t] + '">' + icon(EIC[t]) + '<em>' + TEAM_NAME[t] + '</em><b>' + teamPoints(v, t, false) + '</b></span>').join('') : '');
+  if (v.team) { const e = $('eqs'), w = $('who').offsetWidth; e.className = 'eqs t' + v.nteam + (v.players.some(p => ancho(p.name) > 4.7) ? ' corto' : ''); e.style.setProperty('--w', (w / 2) + 'px'); }
+  const plate = i => { const p = v.players[i], n = R.players[i], st = (k, x, on, ojo) => '<span class="' + (on ? 'on' : ojo ? 'ojo' : '') + '">' + icon(k) + '<b>' + x + '</b></span>'; return '<div id="pl' + i + '" class="pl ' + (v.cur === i && v.phase !== 'over' ? 'cur ' : '') + (n.on ? '' : 'off') + (v.team ? ' eq' : '') + '" style="--c:' + PCOL[p.color].c + (v.team ? ';--e:' + ECOL[v.team[i]] : '') + '"><div class="em">' + pic('i_sold' + p.color) + '</div>' + (campeon(T.seats[i]) ? pic('i_coronaxl', 'cpn') : '') + '<div class="nm" style="font-size:' + Math.max(1.2, Math.min(1.95, 8.1 / ancho(p.name))).toFixed(2) + 'rem">' + esc(p.name) + '</div><div class="vp">' + icon('punto') + '<b>' + p.pts + '</b></div><div class="st5">' + st('madera', p.nHand, 0, p.nHand > HAND_LIMIT) + st('carta', p.nCards) + st('tropa', p.troops) + st('camino', p.road, v.titles.calzada === i) + st('espadas', p.wins, v.titles.guerra === i) + '</div></div>'; };
+  // Con dos equipos, cada uno a un lado; con tres parejas, cada pareja en su fila
+  const izq = v.nteam === 2 ? v.order.filter(i => v.team[i] === v.team[v.order[0]]) : v.order.slice(0, half); put('cl', izq.map(plate).join('')); put('cr', v.order.filter(i => izq.indexOf(i) < 0).map(plate).join(''));
+  put('lg', v.log.filter(l => !/^Ronda \d/.test(l.t)).slice(-3).reverse().map(l => '<p' + (l.p !== null && l.p !== undefined ? ' style="--c:' + PCOL[v.players[l.p].color].c + '" class="c"' : '') + '>' + esc(l.t) + '</p>').join(''));
+  put('ft', '<span>' + (v.round ? 'Ronda ' + v.round + ' · ' : '') + 'Gana con ' + v.target + '</span><span>' + (U.net === 'ok' ? 'Mesa ' + T.code : 'Reconectando…') + '</span><button data-a="son">' + (U.mudo && snd.on ? 'Pulsa para oír' : SON[sonN()]) + '</button>' + (APP ? '<button data-a="bye">' + (Date.now() - (U.bye || 0) < 5000 ? '¿Seguro?' : 'Salir') + '</button>' : ''));
+  if (!vb) layout(); // ya con los paneles puestos
   const t = R.trade; put('ofr', t ? '<div class="of" style="--c:' + PCOL[R.players[t.p].color].c + '">' + pic('i_sold' + R.players[t.p].color, 'sol') + '<div><b>' + esc(R.players[t.p].name) + ' ofrece un trato</b><p>Da ' + show2(t.give) + ' <em>' + icon('trato') + '</em> Pide ' + show2(t.want) + '</p><div class="rs">' + R.players.map((q, i) => (i === t.p ? '' : '<span class="' + (t.ans[i] === undefined ? '' : t.ans[i] ? 'si' : 'no') + '" style="--c:' + PCOL[q.color].c + '">' + esc(q.name) + (t.ans[i] === undefined ? '…' : icon(t.ans[i] ? 'ok' : 'x')) + '</span>')).join('') + '</div></div></div>' : '');
 }
 const show2 = o => RES.filter(r => o[r]).map(r => '<strong>' + o[r] + '</strong>' + icon(r)).join(' ');
 function finish() {
-  const v = U.v, L = v.players.map((_, i) => i).sort((a, b) => (b === v.winner) - (a === v.winner) || points(v, b, true).total - points(v, a, true).total);
-  const boss = U.role === 'solo' || (U.role === 'pad' && U.lob && U.lob.me === U.lob.seats.findIndex(x => !x.bot));
-  app.innerHTML = scene() + '<div class="fin">' + pic('i_coronaxl', 'cro') + '<h1>' + (v.winner === v.me ? 'Has ganado la corona' : esc(v.players[v.winner].name) + ' gana la corona') + '</h1><table class="tab">' + L.map(i => { const p = points(v, i, true); return '<tr><td>' + sw(v.players[i].color) + esc(v.players[i].name) + '<small>' + [['aldeas', 'aldeas'], ['fortalezas', 'fortalezas'], ['misiones', 'misiones'], ['titulos', 'títulos'], ['templo', 'templo'], ['dragon', 'dragón'], ['reliquias', 'reliquias']].filter(k => p[k[0]]).map(k => k[1] + ' ' + p[k[0]]).join(', ') + '</small></td><td>' + p.total + '</td></tr>'; }).join('') + '</table>' + (boss ? '<button class="btn go" data-a="again">Otra partida</button>' : '') + (U.role !== 'tv' || APP ? '<button class="lnk" data-a="quit">Salir</button>' : '') + '</div>'; cache = {}; boardKey = '';
+  if (staged()) musica('victoria');
+  const v = U.v, eq = v.team, tot = i => points(v, i, true).total, tv = U.role === 'tv', boss = U.role === 'solo' || (U.role === 'pad' && U.lob && U.lob.me === U.lob.seats.findIndex(x => !x.bot));
+  const fila = i => { const p = points(v, i, true); return '<tr class="' + (won(v, i) ? 'gn' : '') + '"><td>' + sw(v.players[i].color) + esc(v.players[i].name) + '<small>' + [['aldeas', 'aldeas'], ['fortalezas', 'fortalezas'], ['misiones', 'misiones'], ['titulos', 'títulos'], ['templo', 'templo'], ['dragon', 'dragón'], ['reliquias', 'reliquias']].filter(k => p[k[0]]).map(k => k[1] + ' ' + p[k[0]]).join(', ') + '</small></td><td>' + p.total + '</td></tr>'; };
+  const orden = l => l.sort((a, b) => won(v, b) - won(v, a) || tot(b) - tot(a)), todos = v.players.map((_, i) => i);
+  const tabla = eq ? TEAMS[v.nteam].map((_, t) => t).sort((a, b) => (b === eq[v.winner]) - (a === eq[v.winner]) || teamPoints(v, b, true) - teamPoints(v, a, true)).map(t => '<tr class="et" style="--e:' + ECOL[t] + '"><td>' + icon(EIC[t]) + 'Equipo ' + TEAM_NAME[t] + '</td><td>' + teamPoints(v, t, true) + '</td></tr>' + orden(todos.filter(i => eq[i] === t)).map(fila).join('')).join('') : orden(todos).map(fila).join('');
+  const titulo = eq ? (v.me >= 0 && won(v, v.me) ? 'Tu equipo gana la corona' : 'El equipo ' + TEAM_NAME[eq[v.winner]] + ' gana la corona') : v.winner === v.me ? 'Has ganado la corona' : esc(v.players[v.winner].name) + ' gana la corona';
+  const A = awards(v), pr = '<h2>Premios</h2><div class="prs">' + A.map((x, k) => '<div class="pr' + (x.p === v.me ? ' mio' : '') + '" style="--c:' + PCOL[v.players[x.p].color].c + ';animation-delay:' + (tv ? 1.2 + k * 1.25 : .3 + k * .15).toFixed(2) + 's">' + pic(x.ic) + '<span><b>' + x.n + '</b><em>' + esc(v.players[x.p].name) + '</em><small>' + x.d + '</small></span></div>').join('') + '</div>';
+  page(scene() + '<div class="fin' + (tv ? ' dos' : '') + '" id="fin">' + pic('i_coronaxl', 'cro') + '<h1>' + titulo + '</h1><div class="fa"><table class="tab">' + tabla + '</table></div><div class="fb"><div class="prem">' + pr + '</div><div class="rank" id="rank"></div></div>' +
+    (boss ? '<button class="btn go" data-a="again">Otra partida</button>' : '') + (U.role !== 'tv' || APP ? '<button class="lnk" data-a="quit">Salir</button>' : '') + '</div>'); const rk = $('rank'), rh = rankHTML(); if (rk.dataset.h !== rh) { rk.dataset.h = rh; rk.innerHTML = rh; } cache = {}; boardKey = '';
+  if (tv && U.finD !== v.id) { // en la tele salen de uno en uno, y luego se alternan con el ranking
+    U.finD = v.id; A.forEach((x, k) => setTimeout(() => { if ($('fin')) play('premio', k); }, 1200 + k * 1250)); clearInterval(U.finT);
+    U.finT = setInterval(() => { const f = $('fin'); if (!f) return clearInterval(U.finT); f.classList.toggle('rk', !!(U.rank && U.rank.length) && !f.classList.contains('rk')); }, 13000);
+  }
 }
 
 /* ---------- toques ---------- */
@@ -487,7 +563,7 @@ const CMD = {
   chap: c => { U.sheet.c = c; if (U.scr === 'home') $('veil').innerHTML = wrap(sheetHTML(U.sheet)); else paint(); const q = document.querySelector('.sheet'); if (q) q.scrollTop = 0; const o = document.querySelector('.chap .on'); if (o && o.parentNode.scrollTo) o.parentNode.scrollTo(o.offsetLeft - 60, 0); return 1; }, hm: k => { U.home = k; home(); return 1; },
   tipok: k => { U.tips.push(k); ls.set('vb-tips', U.tips.join(',')); }, tiprule: (k, c) => { CMD.tipok(k); CMD.help(c); },
   rival: i => { U.sheet = { k: 'rival', i: +i, keep: 1 }; },
-  nb: n => { U.nb = +n; home(); return 1; }, len: n => { U.len = +n; home(); return 1; }, sz: n => { U.size = +n; home(); return 1; }, os: n => { N.send({ t: 'opt', size: +n }); }, solonew: () => { solo(); return 1; }, soloold: () => { solo(saved('solo')); return 1; }, tvnew: () => { table(); return 1; }, tvold: () => { table(saved('tv')); return 1; },
+  nb: n => { U.nb = +n; home(); return 1; }, eq: n => { U.eq = +n; home(); return 1; }, len: n => { U.len = +n; home(); return 1; }, sz: n => { U.size = +n; home(); return 1; }, os: n => { N.send({ t: 'opt', size: +n }); }, solonew: () => { solo(); return 1; }, soloold: () => { solo(saved('solo')); return 1; }, tvnew: () => { table(); return 1; }, tvold: () => { table(saved('tv')); return 1; },
   quit: () => { quit(); if (APP) leave(); return 1; }, leave: () => { leave(); return 1; }, bye: () => { if (Date.now() - (U.bye || 0) < 5000) { U.bye = 0; return CMD.quit(); } U.bye = Date.now(); setTimeout(paint, 5100); }, enter: () => { if (GO && GO.nombre) join(undefined, true); else { U.home = 'join'; home(); } return 1; }, tvforce: () => { table(U.park.old ? saved('tv') : null, true); return 1; }, seat: i => { join(+i); return 1; },
   roll: () => { send({ t: 'roll' }); }, end: () => { U.sheet = null; send({ t: 'end' }); },
   fit: () => { U.all = vb ? U.all : !U.all; vb = null; }, nopick: () => { U.pick = null; vb = null; }, okpick: () => { const p = U.pick; if (!p || !p.sel) return; const k = p.sel; U.pick = null; vb = null; p.on(k); },
@@ -497,13 +573,15 @@ const CMD = {
   af: v => { pickTarget(+v); }, ao: v => { const f = mine(U.v, me()).filter(x => targets(U.v, x).indexOf(+v) >= 0).sort((a, b) => power(U.v, b, U.v.B[b].tr) - power(U.v, a, U.v.B[a].tr))[0]; if (f !== undefined) fight(f, +v); },
   fn: d => { U.sheet.n = Math.max(1, Math.min(U.v.B[U.sheet.from].tr, U.sheet.n + +d)); }, fight: () => { const s = U.sheet; U.sheet = null; send(s.hunt ? { t: 'hunt', from: s.from, n: s.n } : { t: 'attack', from: s.from, to: s.to, n: s.n }); },
   gun: () => { const l = guns(U.v, me()).filter(x => shootable(U.v, x).length); if (l.length === 1) gunTarget(l[0]); else choose({ ask: '¿Qué cañón disparas?', verts: l, ok: 'Este', on: k => gunTarget(+k.slice(1)) }); }, gf: v => { gunTarget(+v); }, gt: v => { const f = guns(U.v, me()).filter(x => shootable(U.v, x).indexOf(+v) >= 0)[0]; if (f !== undefined) aim(f, +v); }, boom: () => { const s = U.sheet; U.sheet = null; send({ t: 'shoot', from: s.from, to: s.to }); },
-  mv: () => { const v = U.v, m = me(); choose({ ask: '¿De dónde sale la tropa?', verts: mine(v, m).filter(x => v.B[x].tr), ok: 'Desde aquí', on: a => { const from = +a.slice(1), go = () => choose({ ask: 'Quedan ' + U.v.B[from].tr + '. ¿A dónde va?', verts: legalTroop(U.v, m).filter(x => x !== from), ok: 'Mover 1 tropa', on: b => { send({ t: 'move', from, to: +b.slice(1) }); if (U.role === 'solo' && U.v.B[from].tr && legalTroop(U.v, m).some(x => x !== from)) go(); } }); go(); } }); },
+  mv: () => { const v = U.v, m = me(); choose({ ask: '¿De dónde sale la tropa?', verts: mine(v, m).filter(x => v.B[x].tr && legalMove(v, m, x).length), ok: 'Desde aquí', on: a => { const from = +a.slice(1), go = () => choose({ ask: 'Quedan ' + U.v.B[from].tr + '. ¿A dónde va?', verts: legalMove(U.v, m, from), ok: 'Mover 1 tropa', on: b => { send({ t: 'move', from, to: +b.slice(1) }); if (U.role === 'solo' && U.v.B[from].tr && legalMove(U.v, m, from).length) go(); } }); go(); } }); },
+  ref: v => { const m = me(), l = mine(U.v, m).filter(f => U.v.B[f].tr && legalMove(U.v, m, f).indexOf(+v) >= 0), go = from => send({ t: 'move', from, to: +v }); if (l.length === 1) { U.sheet = null; go(l[0]); } else choose({ ask: '¿De dónde sale la tropa?', verts: l, ok: 'Desde aquí', on: k => go(+k.slice(1)) }); },
+  gift: i => { U.sheet = { k: 'gift', to: +i, res: {} }; }, gi: (r, d) => { const s = U.sheet; if (+d > 0 && total(s.res) >= GIFT_MAX - (U.v.gifted || 0)) return; s.res[r] = Math.max(0, Math.min(P().hand[r], (s.res[r] || 0) + +d)); }, giok: () => { const s = U.sheet; U.sheet = null; send({ t: 'gift', to: s.to, res: s.res }); },
   card: id => {
     const v = U.v, m = me(), c = P().cards.filter(x => x.id === +id)[0]; if (!c) return; const go = o => { U.sheet = null; send(Object.assign({ t: 'card', id: c.id }, o)); };
     if (c.k === 'mercenarios') choose({ ask: '¿Dónde llegan los mercenarios?', verts: legalTroop(v, m), ok: 'Aquí', on: k => go({ at: +k.slice(1) }) });
-    else if (c.k === 'rayo') { const l = Object.keys(v.B).map(Number).filter(x => v.B[x].o !== m && v.B[x].tr); if (l.length) choose({ ask: '¿Dónde cae el rayo?', verts: l, ok: 'Lanzar rayo', on: k => go({ at: +k.slice(1) }) }); else toast('Ningún rival tiene tropas.'); }
+    else if (c.k === 'rayo') { const l = Object.keys(v.B).map(Number).filter(x => !ally(v, v.B[x].o, m) && v.B[x].tr); if (l.length) choose({ ask: '¿Dónde cae el rayo?', verts: l, ok: 'Lanzar rayo', on: k => go({ at: +k.slice(1) }) }); else toast('Ningún rival tiene tropas.'); }
     else if (c.k === 'incendio') { const l = burnable(v, m); if (l.length) choose({ ask: '¿Qué camino quemas?', edges: l, ok: 'Quemar', on: k => go({ at: +k.slice(1) }) }); else toast('No hay caminos que quemar.'); }
-    else if (c.k === 'espia') { const l = v.players.map((_, i) => i).filter(i => i !== m && v.players[i].nHand); if (l.length) U.sheet = { k: 'who', t: '¿A quién espías?', list: l, go: i => go({ who: i }) }; else toast('Nadie tiene recursos.'); }
+    else if (c.k === 'espia') { const l = v.players.map((_, i) => i).filter(i => !ally(v, i, m) && v.players[i].nHand); if (l.length) U.sheet = { k: 'who', t: '¿A quién espías?', list: l, go: i => go({ who: i }) }; else toast('Nadie tiene recursos.'); }
     else if (c.k === 'cosecha') U.sheet = { k: 'res2', res: [], go };
     else if (c.k === 'silbato') { U.sheet = null; vb = null; U.pick = dragonPick((hex, victim) => go({ hex, victim })); }
     else go({});
@@ -513,8 +591,8 @@ const CMD = {
   tg: (r, d) => { const o = U.sheet.give; o[r] = Math.max(0, Math.min(P().hand[r], (o[r] || 0) + +d)); }, tw: (r, d) => { const o = U.sheet.want; o[r] = Math.max(0, Math.min(9, (o[r] || 0) + +d)); },
   offer: () => { const s = U.sheet; U.sheet = null; send({ t: 'offer', give: s.give, want: s.want }); }, ans: y => { send({ t: 'answer', yes: y === '1' }); }, deal: i => { send({ t: 'deal', with: +i }); }, nodeal: () => { send({ t: 'nodeal' }); },
   di: (r, d) => { if (+d > 0 && total(U.dis) >= U.v.need[me()]) return; U.dis[r] = Math.max(0, Math.min(P().hand[r], (U.dis[r] || 0) + +d)); }, discard: () => { send({ t: 'discard', res: U.dis }); }, loot: k => { send({ t: 'loot', k }); },
-  son: () => { snd.on = !snd.on; ls.set('vb-son', snd.on ? '1' : '0'); }, fast: () => { U.fast = !U.fast; ls.set('vb-rap', U.fast ? '1' : '0'); const o = saved('solo'); if (o) solo(o); return 1; },
-  skip: () => { N.send({ t: 'skip' }); U.sheet = null; }, col: i => { N.send({ t: 'color', c: +i }); }, bot: () => { N.send({ t: 'bot' }); }, drop: i => { N.send({ t: 'drop', i: +i }); }, start: () => { N.send({ t: 'start' }); }, ot: n => { N.send({ t: 'opt', target: +n }); }, oc: n => { N.send({ t: 'opt', timer: +n }); },
+  son: () => { if (U.role === 'pad') ponSon(snd.on ? 0 : 2); else if (!U.mudo) ponSon((sonN() + 2) % 3); }, tson: () => { N.send({ t: 'son' }); }, fast: () => { U.fast = !U.fast; ls.set('vb-rap', U.fast ? '1' : '0'); const o = saved('solo'); if (o) solo(o); return 1; },
+  skip: () => { N.send({ t: 'skip' }); U.sheet = null; }, col: i => { N.send({ t: 'color', c: +i }); }, bot: () => { N.send({ t: 'bot' }); }, drop: i => { N.send({ t: 'drop', i: +i }); }, start: () => { N.send({ t: 'start' }); }, ot: n => { N.send({ t: 'opt', len: +n }); }, oe: n => { N.send({ t: 'opt', teams: +n }); }, rep: () => { N.send({ t: 'reparte' }); }, oc: n => { N.send({ t: 'opt', timer: +n }); },
   again: () => { if (U.role === 'solo') { quit(); return 1; } N.send({ t: 'again' }); },
 };
 app.addEventListener('click', e => {
@@ -548,8 +626,8 @@ function mapGestures(el) {
   let wt = 0; el.addEventListener('wheel', e => { e.preventDefault(); const b = box(), w = lim(b[2] * (e.deltaY > 0 ? 1.12 : .89)), h = w * b[3] / b[2], r = el.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height; vb = [b[0] + (b[2] - w) * fx, b[1] + (b[3] - h) * fy, w, h]; clamp(); moving = true; draw(); clearTimeout(wt); wt = setTimeout(() => { moving = false; layout(); }, 180); }, { passive: false });
 }
 setInterval(() => { const c = $('clk'); if (c && T && T.dl && U.v && U.v.phase !== 'over') c.textContent = '  ' + Math.max(0, Math.ceil((T.dl - Date.now()) / 1000)) + ' s'; else if (c) c.textContent = ''; }, 500);
-window.VB = { U, act, table: () => T, queue: () => queue.length + (pop || running ? 1 : 0), show, send, hint: i => botAct(T.g, i) };
-cssArt(); (document.fonts && document.fonts.load ? Promise.all([document.fonts.load('800 33px "Alegreya Sans"', '8'), document.fonts.load('700 40px "Grenze Gotisch"', 'V')]) : Promise.resolve()).catch(() => {}).then(() => { if (U.v && $('ter')) paintTerrain($('ter'), U.v); });
+window.VB = { U, son: mesa, act, table: () => T, queue: () => queue.length + (pop || running ? 1 : 0), show, send, hint: i => botAct(T.g, i) };
+cssArt(); (document.fonts && document.fonts.load ? Promise.all([document.fonts.load('800 33px "Alegreya Sans"', '8'), document.fonts.load('700 40px "Grenze Gotisch"', 'V')]) : Promise.resolve()).catch(() => {}).then(() => { if (U.v && $('ter')) paintTerrain($('ter'), U.v, U.role === 'tv'); });
 (function open() {
   if (!GO || GO.go === 'menu') return home();
   if (GO.go === 'jugar') { if (GO.mesa && GO.nombre) return join(undefined, true); U.home = 'join'; }

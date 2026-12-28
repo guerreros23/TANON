@@ -3,10 +3,13 @@
        data-juego    dirección del juego dentro de la app. Cambia el número de ?v= cada vez que se actualice.
        data-mesa     4 letras de la A a la Z, siempre las mismas. Es el código de la mesa del local.
        data-nombre   el nombre de quien ha entrado en la app. Si se deja vacío, el juego lo pregunta.
+       data-cuenta   el número o el usuario de su cuenta, que no cambie nunca. Así el ranking sabe quién es aunque cambie de nombre.
+       data-ranking  la dirección de la app que guarda las partidas (ver «Ranking» en LEEME.md).
+                     Si se deja vacío, el ranking se guarda solo en la pantalla que abre la mesa.
        data-publica  solo si la tele abre la app con otra dirección que los móviles (por ejemplo localhost):
                      la dirección completa del juego que sí abre un móvil. Es la que sale en el QR.
      Si la carpeta no es /tanon/, cambia también las dos imágenes. Los colores salen de las variables de la app. -->
-<section class="tanon" data-juego="/tanon/juego.html?v=3" data-mesa="" data-nombre="" data-publica="" aria-label="TANON">
+<section class="tanon" data-juego="/tanon/juego.html?v=4" data-mesa="" data-nombre="" data-cuenta="" data-ranking="" data-publica="" aria-label="TANON">
   <div class="tanon-portada">
     <img class="tanon-fondo" src="/tanon/portada.webp" alt="" width="960" height="608">
     <div class="tanon-pie">
@@ -21,6 +24,10 @@
   </div>
   <button type="button" class="tanon-boton tanon-tele" data-tanon="tele">Abrir la mesa en esta pantalla</button>
   <p class="tanon-aviso" role="status" hidden></p>
+  <div class="tanon-ranking" hidden>
+    <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.500l4.600 4L12 4l4.400 7.500 4.600-4L19 18.500H5z" fill="currentColor"/></svg>Ranking<small>Victorias</small></h3>
+    <ol></ol>
+  </div>
 </section>
 
 <style>
@@ -42,13 +49,27 @@
 }
 @media (min-width: 900px) {
   .tanon { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); grid-column-gap: 24px; align-content: start; max-width: 1040px; }
-  .tanon-portada { grid-row: 1 / 6; }
+  .tanon-portada { grid-row: 1 / 7; }
   .tanon-fondo { max-height: 46vh; object-fit: cover; object-position: 50% 30%; }
   .tanon-pie { margin-top: -120px; padding-top: 112px; }
   .tanon-logo { margin-top: -88px; }
   .tanon-tele { border: 0; background: var(--degradado-acento, linear-gradient(135deg, #9b7ff5 0%, #7c5cf0 45%, #5a3fd0 100%)); color: #fff; box-shadow: var(--brillo, 0 10px 26px -8px rgba(124, 92, 240, .75)), var(--reflejo, inset 0 1px 0 rgba(255, 255, 255, .22)); order: -1; }
-  .tanon-aviso { order: 9; }
+  .tanon-aviso { order: 8; }
+  .tanon-ranking { order: 9; }
 }
+.tanon-ranking { margin-top: 6px; padding: 14px 16px 6px; border: 1px solid var(--borde, rgba(196, 181, 253, .11)); border-radius: 22px; background: var(--superficie, #1b1726); }
+.tanon-ranking[hidden] { display: none; }
+.tanon-ranking h3 { display: flex; align-items: center; margin: 0 0 6px; font-size: 17px; font-weight: 700; }
+.tanon-ranking svg { width: 22px; height: 22px; margin-right: 8px; color: var(--ambar, #fcd34d); }
+.tanon-ranking ol { margin: 0; padding: 0; list-style: none; }
+.tanon-ranking li { display: flex; align-items: center; min-height: 46px; border-top: 1px solid var(--borde, rgba(196, 181, 253, .11)); font-size: 16px; }
+.tanon-ranking li > b { width: 26px; color: var(--texto-suave, #a9a1bd); font-weight: 700; }
+.tanon-ranking li > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.tanon-ranking h3 small { margin-left: auto; }
+.tanon-ranking small { margin-left: 8px; color: var(--texto-suave, #a9a1bd); font-size: 13px; font-weight: 500; }
+.tanon-ranking em { margin-left: 10px; color: var(--texto-suave, #a9a1bd); font-size: 14px; font-style: normal; white-space: nowrap; }
+.tanon-ranking strong { color: inherit; font-size: 18px; }
+.tanon-ranking .uno > b, .tanon-ranking .uno strong { color: var(--ambar, #fcd34d); }
 .tanon-aviso { margin: 4px 0 0; color: var(--ambar, #fcd34d); font-size: 14px; }
 .tanon-capa { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 2147483000; padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0); background: #1d110b; }
 .tanon-capa iframe { position: relative; display: block; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity .3s; }
@@ -77,14 +98,14 @@ html.tanon-abierto, html.tanon-abierto body { overflow: hidden; overscroll-behav
     var s = apartado(); if (capa || !s) return;
     var mesa = (s.getAttribute('data-mesa') || '').toUpperCase(), aviso = s.querySelector('.tanon-aviso'), conMesa = modo === 'jugar' || modo === 'tele', falta = conMesa && !/^[A-Z]{4}$/.test(mesa), d = s.getAttribute('data-juego') + '#' + modo, publica = s.getAttribute('data-publica');
     aviso.hidden = !falta; if (falta) { aviso.textContent = 'Falta poner el código de la mesa en la app.'; return; }
-    if (conMesa) d += '&mesa=' + mesa + '&nombre=' + encodeURIComponent(s.getAttribute('data-nombre') || '') + '&id=' + miId();
+    if (conMesa) d += '&mesa=' + mesa + '&nombre=' + encodeURIComponent(s.getAttribute('data-nombre') || '') + '&cuenta=' + encodeURIComponent(s.getAttribute('data-cuenta') || '') + '&id=' + miId();
     if (modo === 'tele' && publica) d += '&web=' + encodeURIComponent(publica);
     capa = document.createElement('div'); capa.className = 'tanon-capa'; capa.innerHTML = '<p>Cargando TANON…</p><button type="button">Volver</button>';
     marco = document.createElement('iframe'); marco.title = 'TANON'; marco.allow = 'fullscreen; autoplay; screen-wake-lock'; marco.src = d;
     marco.onload = function () {
       if (!capa) return; var doc = null; try { doc = marco.contentDocument; } catch (e) {}
       if (doc && doc.title !== 'TANON') { capa.querySelector('p').textContent = 'No se ha podido abrir el juego.'; return; } // por ejemplo, si ha caducado la sesión
-      capa.classList.add('lista'); marco.focus();
+      capa.classList.add('lista'); marco.focus(); if (conMesa) { contar(); leer(); }
     };
     capa.appendChild(marco); capa.querySelector('button').onclick = volver;
     document.body.appendChild(capa); document.documentElement.classList.add('tanon-abierto');
@@ -93,11 +114,68 @@ html.tanon-abierto, html.tanon-abierto body { overflow: hidden; overscroll-behav
   function volver() { if (capa) history.back(); }
   function cerrar() { if (!capa) return; document.body.removeChild(capa); capa = marco = null; document.documentElement.classList.remove('tanon-abierto'); }
 
+  /* Ranking. La mesa avisa al acabar cada partida; aquí se guarda y se le devuelve la tabla para que la enseñe en la tele */
+  var filas = [];
+  function lee(k) { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } }
+  function guarda(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function donde() { var s = apartado(); return s ? s.getAttribute('data-ranking') || '' : ''; }
+  function pide(partida) { // sin partida solo consulta; con ella, la guarda. Si la app pide un testigo (CSRF) en sus POST, añádelo a las cabeceras
+    var o = { credentials: 'same-origin', headers: { Accept: 'application/json' } };
+    if (partida) { o.method = 'POST'; o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(partida); }
+    return fetch(donde(), o).then(function (r) { if (!r.ok) { var x = new Error('El ranking responde ' + r.status); x.mala = [400, 413, 422].indexOf(r.status) >= 0; throw x; } return r.json(); }).then(function (d) { if (!d || !Array.isArray(d.partidas)) throw new Error('respuesta'); return d.partidas; });
+  }
+  function tabla(partidas) {
+    var g = {}, l = [];
+    partidas.forEach(function (p, n) {
+      var gente = (p.jugadores || []).filter(function (j) { return !j.bot; }); if (gente.length < 2) return; // contra bots no cuenta
+      gente.forEach(function (j) {
+        var k = j.cuenta ? 'c' + j.cuenta : 'n' + String(j.nombre).toLowerCase(), f = g[k]; if (!f) { f = g[k] = { cuenta: j.cuenta || '', ganadas: 0, jugadas: 0, racha: 0, ultima: -1 }; l.push(f); }
+        f.nombre = String(j.nombre); f.jugadas++; if (j.gana) { f.ganadas++; f.racha++; f.ultima = n; } else f.racha = 0;
+      });
+    });
+    function igual(a, b) { return a.ganadas === b.ganadas && a.jugadas === b.jugadas; }
+    l.sort(function (a, b) { return b.ganadas - a.ganadas || a.jugadas - b.jugadas || b.ultima - a.ultima; });
+    l.forEach(function (f, i) { f.puesto = i && igual(f, l[i - 1]) ? l[i - 1].puesto : i + 1; f.campeon = f.ganadas > 0 && igual(f, l[0]) && f.ultima === l[0].ultima; }); // si ganaron juntos, la corona es de los dos
+    return l;
+  }
+  function pinta() {
+    var c = document.querySelector('.tanon-ranking'); if (!c) return; var ol = c.querySelector('ol'); ol.innerHTML = ''; c.hidden = !filas.length;
+    filas.slice(0, 8).forEach(function (f) {
+      var li = document.createElement('li'), a = document.createElement('b'), n = document.createElement('span'), e = document.createElement('em'), s = document.createElement('strong');
+      a.textContent = f.puesto; n.textContent = f.nombre; s.textContent = f.ganadas; e.appendChild(s); e.appendChild(document.createTextNode(' de ' + f.jugadas)); e.title = 'Ganadas de jugadas'; if (f.campeon) li.className = 'uno';
+      if (f.racha > 1) { var r = document.createElement('small'); r.textContent = f.racha + ' seguidas'; n.appendChild(r); }
+      li.appendChild(a); li.appendChild(n); li.appendChild(e); ol.appendChild(li);
+    });
+  }
+  function contar() { if (marco && marco.contentWindow) marco.contentWindow.postMessage({ tanon: 'ranking', filas: filas }, location.origin); }
+  function usar(partidas) { filas = tabla(partidas); pinta(); contar(); }
+  // Lo que no se haya podido guardar (sin red, app reiniciándose…) espera en esta pantalla y se manda la próxima vez
+  function enviar() {
+    var cola = lee('tanon-pendientes'); if (!cola.length || !donde()) return Promise.resolve(false);
+    function hecho() { guarda('tanon-pendientes', lee('tanon-pendientes').filter(function (p) { return p.id !== cola[0].id; })); }
+    return pide(cola[0]).then(function (l) { hecho(); usar(l); return cola.length > 1 ? enviar() : true; }, function (e) { if (!e.mala) throw e; hecho(); return enviar(); }); // si la app no la quiere, no se insiste
+  }
+  function leer() {
+    if (!apartado()) return; if (!donde()) return usar(lee('tanon-partidas'));
+    enviar().then(function (ya) { return ya || pide().then(usar); }).catch(function () {});
+  }
+  function acabada(p) {
+    if (!p || !p.id || !Array.isArray(p.jugadores)) return; var k = donde() ? 'tanon-pendientes' : 'tanon-partidas', l = lee(k);
+    if (!l.some(function (x) { return x.id === p.id; })) { l.push(p); guarda(k, l.slice(donde() ? -20 : -300)); } leer();
+  }
+  // Pinta el ranking al abrir la página, también si la app la mete después con JavaScript
+  function mira() { var c = document.querySelector('.tanon-ranking'); if (c && !c.visto) { c.visto = true; leer(); } }
+  function vigila() { mira(); if (window.MutationObserver) new MutationObserver(mira).observe(document.body, { childList: true, subtree: true }); }
+
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.tanon [data-tanon]'); if (b) abrir(b.getAttribute('data-tanon')); });
   window.addEventListener('popstate', cerrar);
-  window.addEventListener('message', function (e) { if (marco && e.source === marco.contentWindow && e.data && e.data.tanon === 'salir') volver(); });
+  window.addEventListener('message', function (e) {
+    if (!marco || e.source !== marco.contentWindow || !e.data) return;
+    if (e.data.tanon === 'salir') volver(); if (e.data.tanon === 'fin' && e.origin === location.origin) acabada(e.data.partida);
+  });
   // Si la página se recarga a media partida, se vuelve a entrar sola
   function retomar() { if (history.state && history.state.tanon) abrir(history.state.tanon, true); }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', retomar); else retomar();
+  function lista() { vigila(); retomar(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', lista); else lista();
 })();
 </script>

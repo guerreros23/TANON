@@ -1,17 +1,36 @@
 // La mesa: guarda la partida de verdad, valida jugadas y mueve a los bots.
-import { newGame, act, view, autoSize, migrate, TARGETS, VER } from './engine.js';
+import { newGame, act, view, autoSize, migrate, VER, TEAMS, teamOf, teamSize, targetsFor } from './engine.js';
 import { botAct, botAnswer } from './bot.js';
 const BOTS = ['Aldonza', 'Berengario', 'Cunegunda', 'Drogo', 'Elvira', 'Froilán'];
 const KEY = 'vb-mesa';
-export function saved(kind) { try { const o = JSON.parse(localStorage.getItem(KEY + kind)); if (!(o && o.g && o.g.phase !== 'over' && Date.now() - o.at < 3 * 864e5)) return null; migrate(o.g); return o; } catch (e) { return null; } }
+export function saved(kind) { try { const o = JSON.parse(localStorage.getItem(KEY + kind)); if (!(o && o.g && o.g.phase !== 'over' && Date.now() - o.at < 3 * 864e5)) return null; migrate(o.g); if (o.opt.len === undefined) o.opt = { len: 1, timer: o.opt.timer || 0, size: o.opt.size || 0, teams: 0 }; return o; } catch (e) { return null; } }
 
 export function makeTable(o) { // o: kind, code, change(), busy(), old, fija (código fijo de la mesa)
-  const T = { code: o.code, seats: [], opt: { target: TARGETS[1], timer: 0, size: 0 }, g: null, kind: o.kind, dl: 0 };
+  const T = { code: o.code, seats: [], opt: { len: 1, timer: 0, size: 0, teams: 0 }, g: null, kind: o.kind, dl: 0 };
   if (o.old) { T.code = o.fija || o.old.code; T.seats = o.old.seats; T.opt = o.old.opt; T.g = o.old.g; T.seats.forEach(x => { x.on = false; x.off = Date.now(); }); }
   let lastAct = Date.now(), tradeAt = 0, tradeId = 0, turnKey = '';
   const save = () => { try { localStorage.setItem(KEY + o.kind, JSON.stringify({ code: T.code, seats: T.seats, opt: T.opt, g: T.g, at: Date.now() })); } catch (e) {} };
   const changed = () => { if (T.g) save(); o.change(); };
-  const freeColor = () => { for (let c = 0; c < 6; c++) if (!T.seats.some(x => x.color === c)) return c; return 0; };
+  const used = c => T.seats.some(x => x.color === c), cols = () => T.seats.map(x => x.color);
+  // Color libre; por equipos, del que tenga menos gente
+  const freeColor = () => {
+    const l = [0, 1, 2, 3, 4, 5].filter(c => !used(c)), n = T.opt.teams; if (!n) return l.length ? l[0] : 0;
+    const k = TEAMS[n].map((_, t) => cols().filter(c => teamOf(c, n) === t).length); return l.sort((a, b) => k[teamOf(a, n)] - k[teamOf(b, n)] || a - b)[0] || 0;
+  };
+  // Pasa gente de un equipo a otro hasta igualarlos; los bots primero y luego los últimos en llegar
+  T.cuadra = () => {
+    const n = T.opt.teams; if (!n) return;
+    for (let g = 0; g < 6; g++) {
+      const k = TEAMS[n].map((_, t) => T.seats.filter(x => teamOf(x.color, n) === t)), a = k.reduce((m, l, i) => (l.length > k[m].length ? i : m), 0), b = k.reduce((m, l, i) => (l.length < k[m].length ? i : m), 0); if (k[a].length - k[b].length < 2) return;
+      const free = TEAMS[n][b].filter(c => !used(c))[0], who = k[a].filter(x => x.bot).pop() || k[a][k[a].length - 1]; if (free === undefined) return; who.color = free;
+    }
+  };
+  T.reparte = () => { // al azar
+    const n = T.opt.teams; if (!n || T.g) return; const mix = l => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)), t = l[i]; l[i] = l[j]; l[j] = t; } return l; }, gente = mix(T.seats.slice()), eq = mix(TEAMS[n].map(l => mix(l.slice())));
+    gente.forEach((x, i) => { x.color = eq[i % n].pop(); }); changed();
+  };
+  T.set = (k, v) => { if (T.g) return; T.opt[k] = v; if (k === 'teams') T.cuadra(); changed(); };
+  const per = () => (T.opt.teams ? teamSize(cols(), T.opt.teams) : 0), metas = () => targetsFor(T.opt.teams, per() || (T.seats.length > 4 && T.opt.teams === 2 ? 3 : 2));
   T.join = (id, name, color) => {
     const old = T.seats.filter(x => x.id === id)[0];
     if (old) { old.on = true; if (!T.g) { if (name && !T.seats.some(x => x !== old && x.name === name)) old.name = name; } changed(); return T.seats.indexOf(old); }
@@ -22,15 +41,16 @@ export function makeTable(o) { // o: kind, code, change(), busy(), old, fija (c�
     T.seats.push({ id, name: n, color, bot: false, on: true }); changed(); return T.seats.length - 1;
   };
   T.take = (i, id) => { const x = T.seats[i]; if (x && x.id === id) return T.join(id); if (!x || (x.on && !x.bot)) return -1; x.id = id; x.on = true; x.bot = false; if (T.g) T.g.players[i].bot = false; changed(); return i; };
-  T.color = (i, c) => { if (T.g || T.seats.some((x, j) => j !== i && x.color === c)) return; T.seats[i].color = c; changed(); };
+  T.color = (i, c) => { if (T.g || !T.seats[i] || [0, 1, 2, 3, 4, 5].indexOf(c) < 0 || T.seats.some((x, j) => j !== i && x.color === c)) return; T.seats[i].color = c; changed(); };
+  T.cuenta = (i, c) => { if (T.seats[i]) T.seats[i].cuenta = c; }; // quién es en la app, para el ranking
   T.addBot = () => { if (T.g || T.seats.length >= 6) return; const n = BOTS.filter(b => !T.seats.some(x => x.name === b))[0]; T.seats.push({ id: 'bot' + Math.random(), name: n, color: freeColor(), bot: true, on: true }); changed(); };
   T.drop = i => { if (T.g || !T.seats[i]) return; T.seats.splice(i, 1); changed(); };
   T.leave = id => { const x = T.seats.filter(y => y.id === id)[0]; if (!x) return; x.on = false; x.off = Date.now(); changed(); };
-  T.start = () => { if (T.g || T.seats.length < 2) return; T.g = newGame(T.seats.map(x => ({ id: x.id, name: x.name, color: x.color, bot: x.bot })), T.opt); changed(); };
+  T.start = () => { if (T.g || T.seats.length < 2) return; if (T.opt.teams && !per()) throw new Error('Los equipos tienen que ser iguales.'); T.g = newGame(T.seats.map(x => ({ id: x.id, name: x.name, color: x.color, bot: x.bot })), { size: T.opt.size, timer: T.opt.timer, teams: T.opt.teams, target: metas()[T.opt.len] }); changed(); };
   T.act = (i, a) => { if (!T.g) throw new Error('La partida no ha empezado.'); act(T.g, i, a); lastAct = Date.now(); changed(); };
   T.again = () => { T.g = null; T.seats = T.seats.filter(x => x.bot || x.on); try { localStorage.removeItem(KEY + o.kind); } catch (e) {} changed(); };
   T.view = i => { const v = view(T.g, i); v.left = T.dl ? Math.max(0, Math.round((T.dl - Date.now()) / 1000)) : null; v.players.forEach((p, j) => { p.on = T.seats[j].bot || T.seats[j].on; }); return v; };
-  T.lobby = i => ({ ver: VER, code: T.code, me: i, opt: T.opt, size: T.opt.size || autoSize(Math.max(2, T.seats.length)), seats: T.seats.map(x => ({ name: x.name, color: x.color, bot: x.bot, on: x.on })) });
+  T.lobby = i => ({ ver: VER, code: T.code, me: i, opt: T.opt, per: per(), metas: metas(), size: T.opt.size || autoSize(Math.max(2, T.seats.length)), seats: T.seats.map(x => ({ name: x.name, color: x.color, bot: x.bot, on: x.on })) });
   // El anfitrión puede dejar que un bot termine el turno de alguien que no está
   T.skip = () => { if (T.g) T.force = T.g.cur + ':' + T.g.round + ':' + T.g.step; };
   const auto = i => { const x = T.seats[i]; return x.bot || (!x.on && Date.now() - (x.off || 0) > 25000); };
