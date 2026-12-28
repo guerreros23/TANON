@@ -2,6 +2,7 @@
 # Local: +X hacia el morro, +Y su izquierda, +Z arriba. Angulos en grados. Una postura es un diccionario y se pueden mezclar.
 from pieces import *
 from mathutils import Quaternion
+import json
 rad=math.radians
 def V3(*a): return Vector(a)
 # ---------- pieles: la textura va pegada al cuerpo (atributo 'rep'), asi no resbala al moverse ----------
@@ -180,6 +181,8 @@ W_MED=ala((8,20),(-24,18),[(4,24),(34,28),(66,28),(100,24)]); D_MED=ala((14,14),
 W_BAJO=ala((-2,-26),(-28,-34),[(-4,-30),(28,-24),(62,-18),(98,-10)]); D_BAJO=ala((4,-22),(-22,-28),[(2,-24),(34,-20),(66,-14),(100,-8)])
 W_FRENO=ala((2,58),(-22,60),[(0,64),(26,58),(54,46),(88,30)]); D_FRENO=ala((26,48),(2,48),[(20,48),(46,40),(72,28),(102,14)])
 W_FREB=ala((-8,24),(-32,22),[(-16,30),(16,36),(50,38),(88,30)]); D_FREB=ala((8,4),(-16,-2),[(2,4),(34,10),(66,14),(100,14)])
+W_SOPLA=ala((4,40),(-22,34),[(2,40),(30,38),(60,32),(94,22)]); D_SOPLA=ala((24,36),(0,30),[(20,34),(48,30),(76,22),(106,12)])
+W_CAE=ala((4,4),(-20,-10),[(2,-9),(32,-8),(64,-7),(98,-6)]); D_CAE=ala((16,6),(-8,-6),[(12,-7),(42,-7),(72,-6),(104,-5)])
 A1=(((.02,.10,-.33),(-.02,.10,-.32)),((-.22,.12,-.29),(-.26,.12,-.28))); A2=(((.18,.12,-.27),(.16,.12,-.28)),((.04,.14,-.31),(.00,.14,-.31)))
 POS={
  'posado':P_(.54,42,[60,72,68,44,14],[0,3,6,9,9],SUELO,CURVA(12),(6,-10),3,W_POS,-24,PD,PT,D=D_POS),
@@ -191,7 +194,21 @@ POS={
  'toca':P_(.52,38,[36,30,18,4,-8],[0,0,1,1,1],[-42,-46,-40,-24,-8,0,4,8,12,16,20],CURVA(8),(1,-20),10,W_MED,-10,PD,PT,D=D_MED),
  'aplasta':P_(.27,4,[8,10,4,-8,-16],[0,1,1,2,2],[-8,-16,-14,-8,-2,2,8,14,20,26,30],CURVA(12),(2,-18),4,W_ALTO,-14,PD,PT,D=D_ALTO),
  'ruge':P_(.57,46,[66,84,88,68,40],[0,2,4,5,5],SUELO,CURVA(13),(3,24),38,W_RUGE,-24,PD,PT,D=D_RUGE),
+ 'aspira':P_(.60,54,[88,116,122,88,30],[0,1,2,2,2],[-40,-50,-44,-26,-10,-2,0,1,3,6,12],CURVA(13),(2,-4),20,W_ALTO,-18,PD,PT,D=D_ALTO,aire=.3),
+ 'zarpa0':P_(.70,60,[82,92,84,54,18],[0,1,1,2,2],[-56,-60,-48,-30,-12,-2,0,2,6,10,14],CURVA(9),(3,-6),30,W_ALTO,-14,((.44,.16,.62),(.40,.18,.50)),PT,D=D_ALTO,aire=.3),
+ 'zarpa1':P_(.47,20,[42,34,16,-2,-12],[-2,-4,-5,-5,-4],[-26,-30,-20,-6,4,8,10,12,14,18,22],CURVA(8),(-6,-20),40,W_MED,-10,((.18,.17,.035),(.70,.02,.16)),PT,D=D_MED),
+ 'zarpa2':P_(.41,14,[36,30,18,4,-6],[3,6,8,8,7],[-22,-26,-18,-6,2,6,8,10,12,16,20],CURVA(5),(9,-16),26,W_MED,-12,((.18,.17,.035),(.56,-.34,.06)),PT,D=D_MED),
+ 'herido0':P_(.60,50,[92,122,136,128,112],[2,5,7,8,8],[-46,-50,-40,-20,-2,8,12,16,20,24,28],CURVA(7),(10,62),46,W_BAJO,-10,((.30,.18,.30),(.24,.20,.24)),PT,D=D_ALTO,ladeo=-8),
+ 'herido1':P_(.33,8,[34,30,14,-4,-14],[4,7,8,8,7],[-14,-20,-16,-8,-2,0,2,4,6,10,14],CURVA(9),(8,-4),34,W_BAJO,-8,PD,PT,D=D_MED,ladeo=10),
+ 'caido':P_(.205,-3,[4,-10,-18,-10,-2],[6,9,10,9,8],[-2,-8,-8,-3,0,0,0,1,2,4,6],CURVA(10),(8,2),10,W_CAE,0,((.24,.24,.035),(.12,.26,.035)),((-.16,.26,.035),(-.26,.28,.035)),D=D_CAE,ladeo=7),
 }
+def sopla(y): return P_(.47,24,[44,38,20,0,-14],[y*k for k in (.5,.9,1.1,1.1,1)],[-30,-34,-26,-10,0,4,6,8,10,14,18],[a-y*.5 for a in CURVA(9)],(y*.8,-27),46,W_SOPLA,-14,PD,PT,D=D_SOPLA) # y: hacia donde barre el chorro
+def arde(P,f): return dict(P,fuego=f) # la garganta al rojo
+def boca(P,r): # donde cae la boca en el dibujo, en unidades desde el suelo bajo el pecho, y hacia donde sopla
+    m=Matrix.Rotation(rad(r),4,'Z')@Matrix.Translation((0,0,P['z']))@Matrix.Rotation(rad(P['g']),4,'Z')@Matrix.Rotation(rad(-P['cab']),4,'Y')@Matrix.Rotation(rad(P.get('ladeo',0)),4,'X')
+    for (y,p),l in zip(P['cue'],CUE): m=m@Matrix.Rotation(rad(y),4,'Z')@Matrix.Rotation(rad(-p),4,'Y')@Matrix.Translation((l,0,0))
+    m=m@Matrix.Rotation(rad(P['cabe'][0]),4,'Z')@Matrix.Rotation(rad(-P['cabe'][1]),4,'Y')@Matrix.Scale(CAB,4); a=m@V3(.235,0,-.03); d=(m.to_3x3()@V3(1,0,-.18)).normalized(); s,c=math.sin(rad(55)),math.cos(rad(55))
+    return [round(v,3) for v in (a.x,-a.y*s-a.z*c,a.z,d.x,-d.y*s-d.z*c,d.z)]
 # ---------- secuencias ----------
 def cuerpo(P): return Matrix.Translation((0,0,P['z']))@Matrix.Rotation(rad(P['g']),4,'Z')@Matrix.Rotation(rad(-P['cab']),4,'Y')@Matrix.Rotation(rad(P['ladeo']),4,'X')
 def suelta(P): # la misma postura con los pies contados desde el cuerpo, para poder mezclarla con una de vuelo
@@ -211,6 +228,17 @@ def despega(): # en tierra: se encoge y empuja; en el aire: patas atras y alas a
 def aterriza():
     f,g,t,a,r,p=(POS[k] for k in ('freno','frenb','toca','aplasta','ruge','posado')); v=alza(aleteo(.98),.86)
     return [entre(v,f,.5),f,entre(f,g,.5),g],[entre(g,t,1),entre(t,a,.6),a,entre(a,r,.25),entre(a,r,.55),entre(a,r,.85),r,entre(r,p,.35),entre(r,p,.7)]
+def sopla_(): # tras posarse: coge aire, echa el chorro de un lado a otro y se queda en su sitio
+    a,i,p=(POS[k] for k in ('aplasta','aspira','posado')); q=dict(i); q['cab']=i['cab']+3; q['z']=i['z']+.015
+    return [entre(a,i,.45),arde(entre(a,i,.85),.3),arde(q,.7),arde(entre(i,sopla(-13),.6),1)]+[arde(sopla(y),1) for y in (-13,-4.5,4.5,13)]+[arde(entre(sopla(13),p,.35),.35),entre(sopla(13),p,.75)]
+def zarpazo(): p,a,b,c=(POS[k] for k in ('posado','zarpa0','zarpa1','zarpa2')); return [entre(p,a,.55),a,entre(a,b,.5),b,c,entre(c,p,.55)]
+def cae(): p,a,b,c=(POS[k] for k in ('posado','herido0','herido1','caido')); return [entre(p,a,.5),a,entre(a,b,.45),b,entre(b,c,.6),c]
+NR=12
+def reposo(f): # en su casilla: respira hondo y la cola va y viene. f de 0 a 1, y vuelve al principio
+    P=POS['posado']; t=2*math.pi*f; s=math.sin; r=.5-.5*math.cos(t); Q=dict(P); Q['z']=P['z']+.016*r; Q['cab']=P['cab']+2.2*r
+    Q['cue']=[(y+1.2*s(t-.5*i),e+(1.6,1.2,-.4,-1.2,-1.6)[i]*r) for i,(y,e) in enumerate(P['cue'])]; Q['cabe']=(P['cabe'][0]+2.5*s(t-1.2),P['cabe'][1]-1.5*r)
+    Q['col']=[(y+(0,.4,.9,1.6,2.4,3.2,4.0,4.7,5.3,5.8,6.2)[i]*s(t-.42*i),e+(0,0,.2,.5,.8,1.0,1.2,1.3,1.4,1.5,1.5)[i]*s(t-.42*i-1.2)) for i,(y,e) in enumerate(P['col'])]
+    w=lambda W,k:{'h':(W['h'][0],W['h'][1]+k*1.6*r),'a':(W['a'][0],W['a'][1]+k*2.2*r),'f':[(a,b+k*(1.5+i)*r) for i,(a,b) in enumerate(W['f'])]}; Q['I'],Q['D']=w(P['I'],1),w(P['D'],1); return Q
 def foto(n,P,r,sombra=False,mu=16,w=3.5,pu=224): # 224 puntos por unidad; al empaquetar se reduce a la mitad, y eso ya quita el ruido
     for pre,cat in ((('_s_',True),) if sombra else ())+(('_o_',False),): scene(cat); monta(P,r); ortho(w,0,.45); bpy.context.scene.cycles.use_denoising=cat or mu>30; render(pre+n,int(w*pu),int(w*pu),mu)
 def tarea(k):
@@ -218,6 +246,16 @@ def tarea(k):
     if q=='v': r=int(a); [foto(f'dv{r}_{i:02d}',alza(aleteo(i/NV),.45),r) for i in range(NV)] # en vuelo el pecho queda en el centro
     if q=='t': S,A=despega(); [foto(f'dt_{i:02d}',P,RUMBO,True) for i,P in enumerate(S)]; [foto(f'da_{i:02d}',alza(P,.45),RUMBO) for i,P in enumerate(A)]
     if q=='l': A,S=aterriza(); [foto(f'df_{i:02d}',alza(P,.45),RUMBO) for i,P in enumerate(A)]; [foto(f'dl_{i:02d}',P,RUMBO,True) for i,P in enumerate(S)]
+    def tira(n,L,cuales): # en tierra, con su sombra
+        for i,P in enumerate(L):
+            if not cuales or str(i) in cuales.split(','): foto(f'{n}_{i:02d}',P,RUMBO,True)
+    if q=='s': tira('ds',sopla_(),a)
+    if q=='z': tira('dz',zarpazo(),a)
+    if q=='h': tira('dh',cae(),a)
+    if q=='r':
+        for i in range(NR):
+            if not a or str(i) in a.split(','): foto(f'dr_{i:02d}',reposo(i/NR),RUMBO,i==0)
+    if q=='b': json.dump({n:[boca(P,RUMBO) for P in L] for n,L in (('ds',sopla_()),('dl',aterriza()[1]),('dr',[reposo(i/NR) for i in range(NR)]))},open(kit.OUT+'_bocas.json','w'))
     if q=='p': foto('dragon',POS['posado'],RUMBO,True,40,2.7,220)
 if __name__=='__main__':
     for a in sys.argv[1:]: tarea(a)

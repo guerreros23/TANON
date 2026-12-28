@@ -71,6 +71,7 @@ const image = (n, x, y, w, extra) => '<image href="' + art(n) + '" x="' + f(x - 
 export const SPOT = { e: { x: -.31, y: .37 }, s: { x: .33, y: .33 } }; // dónde van el edificio especial y la tropa, respecto a la esquina
 export const DRAG = { s: .66, y: -.42 }; // tamaño del dragón posado y dónde pone los pies, respecto al centro de la casilla
 const EDGE = '#2b160a';
+let vivo = ''; export const ponVivo = h => { vivo = h; }; // el dragón que respira (dragon.js), cuando sus dibujos ya están listos
 // Piezas vivas, cada una con su clave para no redibujar lo que no cambia
 export function pieces(s, no, big) {
   const g = G(s), out = []; const col = p => s.players[p].color;
@@ -95,7 +96,7 @@ export function pieces(s, no, big) {
     if (b.tr) o += image('sold' + c, x + SPOT.s.x, y + SPOT.s.y - .13, .78) + '<g transform="translate(' + f(x + .37) + ' ' + f(y + .5) + ')' + (big ? ' scale(1.25)' : '') + '"><circle r=".165" fill="#1c120c" stroke="#f0b440" stroke-width=".036"/><text y=".088" text-anchor="middle" font-size=".265" font-weight="800" fill="#fff">' + b.tr + '</text></g>';
     out.push({ k: 'b' + v + '_' + b.lv + '_' + b.o, y: V.y, c: 'set', d: 'data-s="' + v + '"', h: '<ellipse cx="' + f(x) + '" cy="' + f(y) + '" rx=".5" ry=".5" fill="transparent"/>' + o });
   });
-  const D = g.hexes[s.dragon]; out.push({ k: 'drg', y: D.y - .1, c: 'drg', st: 'transform:translate(' + f(D.x) + 'px,' + f((D.y + DRAG.y) * K) + 'px)', h: '<g class="breath">' + image('dragon', 0, -.45 * H * DRAG.s, 2.7 * DRAG.s) + '</g>' });
+  const D = g.hexes[s.dragon]; out.push({ k: 'drg', y: D.y - .1, c: 'drg', st: 'transform:translate(' + f(D.x) + 'px,' + f((D.y + DRAG.y) * K) + 'px)', h: vivo || '<g class="breath">' + image('dragon', 0, -.45 * H * DRAG.s, 2.7 * DRAG.s) + '</g>' });
   return out.sort((a, b) => a.y - b.y);
 }
 export function marks(s, m) {

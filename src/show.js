@@ -8,15 +8,15 @@ const $ = id => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 export function makeShow(X) { // X: unit, speed, cam, anchor, name, col, pop, card, glow
-  let skip = false; const pend = new Set(), live = new Set();
+  let skip = false, corre = false; const pend = new Set(), live = new Set();
   const S = () => X.speed();
   const wait = ms => (skip ? Promise.resolve() : new Promise(r => { const o = { r: () => { clearTimeout(o.t); pend.delete(o); r(); } }; o.t = setTimeout(o.r, ms * S()); pend.add(o); }));
   const anim = (el, kf, ms, o) => new Promise(r => {
     o = o || {}; if (skip || !el.animate) return r(); let a; try { a = el.animate(kf, { duration: Math.max(1, ms * S()), delay: (o.delay || 0) * S(), easing: o.ease || 'ease-in-out', iterations: o.n || 1, fill: o.keep === false ? 'none' : 'both', composite: 'replace' }); } catch (e) { return r(); }
     const p = { r: () => { pend.delete(p); try { a.finish(); } catch (e) {} r(); } }; a.onfinish = () => { pend.delete(p); r(); }; pend.add(p);
   });
-  const film = (ms, fn) => new Promise(r => { // llama a fn(ms pasados) en cada cuadro
-    if (skip) { fn(ms); return r(); } const k = S(); let t0 = 0, id = 0; const o = { r: () => { cancelAnimationFrame(id); clearTimeout(o.t); pend.delete(o); r(); } }, paso = now => { if (!t0) t0 = now; const t = Math.min(ms, (now - t0) / k); fn(t); if (t >= ms) o.r(); else id = requestAnimationFrame(paso); };
+  const film = (ms, fn) => new Promise(r => { // llama a fn(ms pasados) en cada cuadro; si contesta true, se acaba antes
+    if (skip) { fn(ms); return r(); } const k = S(); let t0 = 0, id = 0; const o = { r: () => { cancelAnimationFrame(id); clearTimeout(o.t); pend.delete(o); r(); } }, paso = now => { if (!t0) t0 = now; const t = Math.min(ms, (now - t0) / k); if (fn(t) === true || t >= ms) o.r(); else id = requestAnimationFrame(paso); };
     pend.add(o); id = requestAnimationFrame(paso); o.t = setTimeout(o.r, ms * k + 1500); // por si la pestaña está dormida y no hay cuadros
   });
   const all = l => Promise.all(l);
@@ -81,7 +81,7 @@ export function makeShow(X) { // X: unit, speed, cam, anchor, name, col, pop, ca
   function bolt(p) { const q = scr(p), pts = [[q.x + q.u * 1.4, q.y - q.u * 7]]; for (let i = 1; i < 9; i++) pts.push([q.x + q.u * 1.4 * (1 - i / 9) + rnd(-.45, .45) * q.u, q.y - q.u * 7 * (1 - i / 9)]); pts.push([q.x, q.y]); if (!skip) { P.push({ t: 'bolt', pts, s: Math.max(2, q.u * .05), l: 330, life: 330 }); go(); } const m = $('map'); if (m) { const f = mk('flashw', '', m); anim(f, [{ opacity: .85 }, { opacity: 0 }], 380).then(() => drop(f)); } burst('spark', q, { n: 26 }); }
   let temblor = { k: 0, t: 0, id: 0 }; const shake = k => { // temblor que se va apagando; uno flojo no corta a otro más fuerte
     k = k || 1; const now = Date.now(); if (skip || X.calm || !$('actors') || (now < temblor.t && k < temblor.k * .7)) return;
-    const ms = 260 + 170 * k, z = k * .0085 * Math.min(window.innerWidth, window.innerHeight) / X.zoom(), n = 11, g = rnd(0, 6), l = ['actors', 'board', 'ter'].map($).filter(e => e), id = temblor.id + 1; temblor = { k, t: now + ms * S() * .5, id };
+    const ms = 260 + 170 * k, z = k * .0085 * Math.min(window.innerWidth, window.innerHeight) / X.zoom(), n = 11, g = rnd(0, 6), l = ['actors', 'board', 'suelo', 'ter'].map($).filter(e => e), id = temblor.id + 1; temblor = { k, t: now + ms * S() * .5, id };
     const P = Array.from({ length: n + 1 }, (_, i) => { const f = i === n ? 0 : z * Math.exp(-3.1 * i / n) * (i % 2 ? -1 : 1), a = g + i * .7; return [f * Math.cos(a) * .7, f * (.55 + .45 * Math.abs(Math.sin(a)))]; });
     l.forEach(e => { e.style.willChange = 'transform'; }); // a mano y no con animate: así los navegadores viejos no emborronan el mapa ampliado
     film(ms, t => { if (temblor.id !== id) return; const q = Math.min(n - .001, t / ms * n), i = Math.floor(q), f = q - i, m = j => (P[i][j] + (P[i + 1][j] - P[i][j]) * f).toFixed(2) + 'px'; l.forEach(e => { e.style.transform = 'translate(' + m(0) + ',' + m(1) + ')'; }); }).then(() => { if (temblor.id === id) l.forEach(e => { e.style.transform = e.style.willChange = ''; }); }); // también si se salta a medias
@@ -106,16 +106,13 @@ export function makeShow(X) { // X: unit, speed, cam, anchor, name, col, pop, ca
   const nohud = () => { const h = $('hud'); if (h) h.innerHTML = ''; };
 
   const dirOf = (a, b) => { const x = b.x - a.x, y = b.y - a.y, l = Math.hypot(x, y) || 1; return { x: x / l, y: y / l, l }; };
-  const form = (c, d, n, back) => Array.from({ length: n }, (_, i) => { const row = Math.floor(i / 3), k = i % 3 - (Math.min(3, n - row * 3) - 1) / 2; return { x: c.x - d.x * (back + row * .38) - d.y * k * .44, y: c.y - d.y * (back + row * .38) + d.x * k * .44 }; });
-
-  async function march(f, B, m, enemy) { // devuelve los soldados colocados frente al objetivo
-    const c = X.colN(V.B[f.from].o), Q = vpos(V, f.from), d = dirOf(Q, B), n = Math.min(6, f.n || 1), goal = form(B, d, n, enemy === 'dragon' ? 1.15 : .8), ini = form(Q, d, n, .05);
-    const at_ = ini.map((p, i) => actor('i_sold' + c, p, .72, { flip: d.x < -.15 })), df = m ? form({ x: B.x - d.x * .2, y: B.y - d.y * .2 }, { x: -d.x, y: -d.y }, Math.min(5, m), -.12).map(p => actor('i_sold' + X.colN(f.def), p, .72, { flip: d.x > .15 })) : [];
-    snd('marcha'); const ms = 700 + d.l * 330; await all(at_.map((a, i) => a.to(goal[i], ms, { delay: i * 70 }))); return { at: at_, df, d };
+  function marcador(f, j, suma, fin) { // el cartel del combate: los dados ruedan con dado() y total() dice quién gana
+    const h = vsBar(f.p, f.a, j, f.d), q = c => h.querySelectorAll(c), dice = t => { h.querySelector('p').textContent = t; };
+    return { dice, dado() { q('s').forEach((e, i) => { e.innerHTML = die(i ? f.dd : f.da, 1); }); }, total() { const t = q('.sd > b'), s = q('.sd'); t[0].textContent = f.a + f.da; t[1].textContent = suma; s[f.win ? 1 : 0].classList.add('lose'); s[f.win ? 0 : 1].classList.add('win'); dice(fin); } };
   }
-  const F = makeAnima(X, { film, wait, at, snd, shake, para: () => skip, pon: e => { live.add(e); $('actors').appendChild(e); }, quita: drop });
-  async function dragonFly(from, to, toca, mas) { // toca: lo que pasa al pisar la casilla nueva; mas: otros recuadros que se tienen que ver
-    const pie = h => { const p = hpos(V, h); return { x: p.x, y: p.y + DRAG.y * K }; }, a = pie(from), b = pie(to), L = F.cajas(a, b); X.cam([hpos(V, from), hpos(V, to)], 6, 1, L && L.concat(mas || [])); await wait(280); if (!X.calm && await F.lista(['dragon'])) { X.dragon(false); return F.vuela(a, b, { toca, suelta: () => X.dragon(true) }); }
+  const F = makeAnima(X, { film, wait, at, snd, shake, para: () => skip, posado: () => { const v = !corre && $('pcs') && X.mapa(); if (!v) return null; V = v; return hpos(v, v.dragon); }, pon: (e, suelo) => { live.add(e); $(suelo ? 'suelo' : 'actors').appendChild(e); }, quita: drop });
+  async function dragonFly(from, to, toca, mas, sopla) { // toca: lo que pasa al pisar la casilla nueva; mas: otros recuadros que se tienen que ver; sopla: la abrasa al llegar
+    const pie = h => { const p = hpos(V, h); return { x: p.x, y: p.y + DRAG.y * K }; }, a = pie(from), b = pie(to), L = F.cajas(a, b); X.cam([hpos(V, from), hpos(V, to)], 6, 1, L && L.concat(mas || [])); await wait(280); if (!X.calm && await F.lista(sopla ? ['dragon', 'fuego'] : ['dragon'])) { X.dragon(false); return F.vuela(a, b, { toca: () => { if (sopla) X.cam([{ x: hpos(V, to).x + .15, y: hpos(V, to).y + .1 }], 4, 1.3); if (toca) toca(); }, sopla, suelta: () => X.dragon(true) }); } // la cámara se acerca a ver el fuego
     const ve = (p, de, hasta, ms) => { const k = actor('dragon', p, 2.7 * DRAG.s, { base: .5 + .45 * H / 2.7, cls: 'fijo' }); return anim(k.el, [{ opacity: de }, { opacity: hasta }], ms).then(() => k.gone()); }; // sin movimiento: se desvanece en un sitio y aparece en el otro
     X.dragon(false); await ve(a, 1, 0, 400); if (toca) toca(); snd('dragon'); await ve(b, 0, 1, 500); X.dragon(true);
   }
@@ -183,22 +180,16 @@ export function makeShow(X) { // X: unit, speed, cam, anchor, name, col, pop, ca
     async deal(f, old, v, commit) { const j = []; let k = 0; [[f.give, f.p, f.q], [f.want, f.q, f.p]].forEach(z => Object.keys(z[0]).forEach(r => { for (let i = 0; i < z[0][r]; i++) j.push(fly('i_' + r, A(z[1]), A(z[2]), { ms: 1000, delay: k++ * 120, who: z[2] })); })); const d = mk('note big', icon('trato') + '¡Trato hecho!', $('map')); await all(j); commit(); await wait(400); drop(d); },
     async combat(f, old, v, commit) {
       if (f.hunt) return SC.hunt(f, old, v, commit);
-      const B = vpos(v, f.v), Q = vpos(v, f.from); X.cam(bajo(Q, B), X.big ? 7 : 6.5); const h = vsBar(f.p, f.a, f.def, f.d); if (X.isMe(f.p) || X.isMe(f.def)) buzz([80, 40, 80]); await wait(550);
-      const m = await march(f, B, f.m || 0), dice = h.querySelectorAll('s'), tot = h.querySelectorAll('.sd > b'), d = m.d, clash = { x: B.x - d.x * .5, y: B.y - d.y * .5 }, inv = { x: -d.x, y: -d.y };
-      dice[0].innerHTML = die(f.da, 1); dice[1].innerHTML = die(f.dd, 1); snd('combat');
-      for (let i = 0; i < 3; i++) { burst('spark', scr(clash), { n: 18 }); shake(.6); all(m.at.map(a => a.hit(d)).concat(m.df.map(a => a.hit(inv)))); await wait(330); }
-      tot[0].textContent = f.a + f.da; tot[1].textContent = f.d + f.dd; const S2 = h.querySelectorAll('.sd'); S2[f.win ? 1 : 0].classList.add('lose'); S2[f.win ? 0 : 1].classList.add('win'); h.querySelector('p').textContent = f.win ? '¡Gana el ataque!' : f.a + f.da === f.d + f.dd ? 'Empate: aguanta la defensa' : '¡Aguanta la defensa!'; await wait(250);
-      if (f.win) { const j = m.df.map(a => a.die(d)); if (f.m && m.at.length > 1) j.push(m.at.pop().die(inv)); emit('fire', () => scr({ x: B.x + rnd(-.3, .3), y: B.y - .1 }), 1300, { n: 4 }); emit('smoke', () => scr({ x: B.x, y: B.y - .4 }), 1500, { n: 1 }); shake(1.2); snd('fuego'); await all(j); await all(m.at.map(a => a.cheer())); await wait(350); }
-      else { const l = Math.ceil(m.at.length / 2), dead = m.at.splice(0, l); if (f.m > 1 && m.df.length > 1) dead.push(null); await all(dead.map(a => (a ? a.die(inv) : m.df.pop().die(d)))); all(m.df.map(a => a.cheer())); burst('gold', scr(B), { n: 22 }); await all(m.at.map(a => a.to(Q, 600 + d.l * 200))); await wait(300); }
-      m.at.concat(m.df).forEach(a => a.gone()); commit();
-      if (f.rob) { const w = f.win ? f.p : f.def, l = f.win ? f.def : f.p; h.querySelector('p').textContent = X.name(w) + ' le quita 1 recurso a ' + X.name(l); snd('coin'); await fly('i_saco', scr(f.win ? B : Q), A(w), { ms: 1100, who: w }); await wait(350); }
+      const B = vpos(v, f.v), Q = vpos(v, f.from), c = X.colN(v.B[f.from].o), d = X.colN(f.def), h = marcador(f, f.def, f.d + f.dd, f.win ? '¡Gana el ataque!' : f.a + f.da === f.d + f.dd ? 'Empate: aguanta la defensa' : '¡Aguanta la defensa!'); X.cam(bajo(Q, B), X.big ? 7 : 6.5); if (X.isMe(f.p) || X.isMe(f.def)) buzz([80, 40, 80]); let r = null;
+      if (!X.calm && await F.lista(['tropa' + c, 'tropa' + d])) { await wait(180); r = await F.asalto({ de: Q, a: B, n: f.n, m: f.m || 0, c, d, nv: v.B[f.v].lv, gana: f.win, dado: h.dado, total: h.total, cerca: p => X.cam([p], 4.6) }); await wait(r.falta); } else { await wait(500); h.dado(); await wait(900); h.total(); await wait(1000); }
+      commit(); if (r) r.fuera(f.rob ? .9 : .1);
+      if (f.rob) { const w = f.win ? f.p : f.def, l = f.win ? f.def : f.p; h.dice(X.name(w) + ' le quita 1 recurso a ' + X.name(l)); snd('coin'); await fly('i_saco', scr(f.win ? B : Q), A(w), { ms: 1100, who: w }); await wait(300); } else await wait(350);
       nohud();
     },
     async hunt(f, old, v, commit) {
-      const D = hpos(v, f.hex), Q = vpos(v, f.from); X.cam([Q, D], 6.5); const h = vsBar(f.p, f.a, null, f.d); await wait(500); const m = await march(f, { x: D.x, y: D.y + .15 }, 0, 'dragon'), inv = { x: -m.d.x, y: -m.d.y }, an = Math.atan2(inv.y, inv.x);
-      snd('dragon'); emit('fire', () => scr({ x: D.x, y: D.y - .45 }), 1000, { n: 7, dir: an, pow: 9 }); shake(1); h.querySelector('s').innerHTML = die(f.da, 1); await wait(500); snd('combat'); for (let i = 0; i < 2; i++) { all(m.at.map(a => a.hit(m.d))); burst('spark', scr({ x: D.x - m.d.x * .5, y: D.y - m.d.y * .5 })); await wait(330); }
-      h.querySelectorAll('.sd > b')[0].textContent = f.a + f.da; h.querySelectorAll('.sd > b')[1].textContent = f.d; h.querySelectorAll('.sd')[f.win ? 1 : 0].classList.add('lose'); h.querySelector('p').textContent = f.win ? '¡Dragón vencido! +1 punto' : 'El dragón aguanta'; await wait(350);
-      if (f.win) { burst('conf', scr(D)); snd('win'); all(m.at.map(a => a.cheer())); await dragonFly(f.hex, v.dragon, commit); } else { await all(m.at.splice(0, Math.ceil(m.at.length / 2)).map(a => a.die(inv))); await all(m.at.map(a => a.to(Q, 800))); commit(); } await wait(300); m.at.forEach(a => a.gone()); nohud();
+      const D = hpos(v, f.hex), Q = vpos(v, f.from), c = X.colN(v.B[f.from].o), h = marcador(f, null, f.d, f.win ? '¡Dragón vencido! +1 punto' : 'El dragón aguanta'); const foco = (p, a, b) => [{ x: p.x, y: p.y - a }, { x: p.x, y: p.y + b }]; X.cam(foco(D, .8, 1.5).concat(Q), 4.8);
+      if (!X.calm && await F.lista(['dragon', 'fuego', 'tropa' + c])) { await wait(120); const G_ = hpos(v, v.dragon); await F.caza({ de: Q, hex: D, n: f.n, c, gana: f.win, a: G_, dado: h.dado, total: h.total, hecho: commit, cerca: p => X.cam(foco(p, .4, 1.1), 4, .8), lejos: () => { snd('win'); burst('conf', scr(D)); X.cam([D, G_], 6, 1, F.cajas(D, G_).concat([[G_.x - 1, G_.y - 1, G_.x + 1, G_.y + 1.5]])); } }); await wait(120); }
+      else { await wait(500); h.dado(); await wait(900); h.total(); await wait(900); if (f.win) { snd('win'); await dragonFly(f.hex, v.dragon, commit); } else commit(); await wait(300); } nohud();
     },
     async loot(f, old, v, commit) {
       const B = vpos(v, f.v), q = scr(B), que = f.k === 'arrasar' && !X.calm && old.B[f.v] && old.B[f.v].e, cae = que && F.hay(que); X.cam([cae ? { x: B.x - .2, y: B.y + .25 } : B], cae ? 3 : 7, cae ? .8 : 1);
@@ -209,8 +200,8 @@ export function makeShow(X) { // X: unit, speed, cam, anchor, name, col, pop, ca
     },
     async dragon(f, old, v, commit) {
       const from = f.from === undefined ? old.dragon : f.from, b = hpos(v, f.hex), roba = f.victim !== null && f.victim !== undefined; let saco = null;
-      const robo = async () => { await wait(450); const l = label({ x: b.x, y: b.y - 1.2 }, f.p, X.isMe(f.victim) ? 'te roba' : (X.isMe(f.p) ? 'robas a ' : 'roba a ') + X.name(f.victim), 1); await fly('i_saco', A(f.victim), A(f.p), { ms: 1000, who: f.p }); await wait(250); drop(l); };
-      await dragonFly(from, f.hex, () => { commit(); if (roba) saco = robo(); }, roba ? [[b.x - 1.5, b.y - 1.9, b.x + 1.5, b.y - 1.2]] : []); await (saco || wait(250));
+      const robo = async () => { await wait(520); const l = label({ x: b.x, y: b.y - 1.45 }, f.p, X.isMe(f.victim) ? 'te roba' : (X.isMe(f.p) ? 'robas a ' : 'roba a ') + X.name(f.victim), 1); await fly('i_saco', A(f.victim), A(f.p), { ms: 1000, who: f.p }); await wait(250); drop(l); };
+      await dragonFly(from, f.hex, () => { commit(); if (roba) saco = robo(); }, roba ? [[b.x - 1.5, b.y - 1.9, b.x + 1.5, b.y - 1.2]] : [], 1); await (saco || wait(250));
     },
     async event(f, old, v, commit) {
       X.home(); X.pop(X.popHTML(f)); snd('event'); await wait(2700); X.pop(''); const c = v, g = G(v), caps = Object.keys(v.B).map(Number).filter(x => v.B[x].cap), w = W();
@@ -218,7 +209,7 @@ export function makeShow(X) { // X: unit, speed, cam, anchor, name, col, pop, ca
       if (f.k === 'caravana') { const a = actor('a_carro', { x: -w[0] / 2 - 1.5, y: 1.2 }, 2.6, { base: .8 }); await a.to({ x: 0, y: .9 }, 1700, { ease: 'ease-out' }); const q = scr({ x: 0, y: 0 }); Object.keys(f.gains).forEach(i => { const r = Object.keys(f.gains[i])[0]; if (r) fly('i_' + r, q, A(+i), { ms: 900, delay: i * 90, who: +i }); }); await wait(1300); commit(); await a.to({ x: w[0] / 2 + 2, y: 1.2 }, 1500, { ease: 'ease-in' }); a.gone(); return; }
       if (f.k === 'tormenta') { const l = c.hexes.map((h, i) => i).filter(i => c.hexes[i].t === 'bosque'); commit(); for (let i = 0; i < 4; i++) { bolt(hpos(v, l[Math.floor(Math.random() * l.length)])); if (i % 2 === 0) snd('rayo'); await wait(380); } return; }
       if (f.k === 'levas') { await all(caps.map((x, i) => { const p = vpos(v, x), s = actor('i_sold' + X.colN(v.B[x].o), { x: p.x + .3, y: p.y - 4 }, .8, { base: .86 }); return s.to({ x: p.x + SPOT.s.x, y: p.y + SPOT.s.y }, 750, { hop: false, ease: 'cubic-bezier(.5,0,.9,.6)', delay: i * 130 }).then(() => { burst('dust', scr(p)); s.gone(); snd('build', 'tropa'); }); })); commit(); return; }
-      if (f.k === 'vuelo') { await dragonFly(f.from === undefined ? old.dragon : f.from, f.hex, commit); await wait(300); return; }
+      if (f.k === 'vuelo') { await dragonFly(f.from === undefined ? old.dragon : f.from, f.hex, commit, [], 1); await wait(300); return; }
       if (['eclipse', 'luna', 'corderos', 'granero', 'sequia'].indexOf(f.k) >= 0) { commit(); if (f.k === 'corderos') snd('oveja'); if (f.k === 'luna' || f.k === 'eclipse') snd('magia'); const r = EVENTS[f.k].no || EVENTS[f.k].x2; g.hexes.forEach((h, i) => { if (TERR[v.hexes[i].t] === r) { if (EVENTS[f.k].x2) { X.glow(i); burst(f.k === 'luna' ? 'magic' : 'gold', scr(hpos(v, i)), { n: 9 }); } else burst('smoke', scr(hpos(v, i)), { n: 5 }); } }); await wait(900); return; }
       if (f.k === 'feria') burst('conf', mapMid(.35), { u: 110 });
       const q = mapMid(.5), j = []; Object.keys(f.gains).forEach(i => Object.keys(f.gains[i]).forEach(r => { for (let n = 0; n < f.gains[i][r]; n++) j.push(fly('i_' + r, q, A(+i), { delay: j.length * 90, who: +i })); })); await all(j); commit();
@@ -239,8 +230,8 @@ export function makeShow(X) { // X: unit, speed, cam, anchor, name, col, pop, ca
   };
   return {
     has: t => !!SC[t], preload: () => preload(['a_orco', 'a_carro', 'a_espia', 'i_saco', 'i_carta', 'i_dragon', 'a_bala'].concat([0, 1, 2, 3, 4, 5, 6].map(i => 'a_can' + i), [0, 1, 2, 3, 4, 5, 6, 7].map(i => 'i_sold' + i), ['madera', 'piedra', 'trigo', 'oveja', 'mana'].map(r => 'i_' + r))).then(F.prepara),
-    async run(f, old, v, commit) { skip = false; V = v; let done = false; const pelea = f.type === 'combat' || f.type === 'shot' || f.type === 'dragon' || (f.type === 'event' && f.k === 'horda'), claro = on => { const m = $('map'); if (m && (pelea || f.type === 'loot' || f.type === 'play' || f.k === 'vuelo')) m.classList.toggle('claro', on); }; if (pelea) X.lucha(1); claro(true); // la niebla se aparta mientras hay acción
-      const c = () => { if (!done) { done = true; commit(); } }; try { await SC[f.type](f, old, v, c); } catch (e) { if ($('world')) console.warn('escena', f.type, e); } finally { if (pelea) X.lucha(-1); claro(false); if (skip) F.corta(); Array.from(live).forEach(e => { if (!e.classList.contains('rib') && !e.classList.contains('tabla')) drop(e); }); nohud(); X.pop(''); X.dragon(true); skip = false; } return done; }, // el polvo que quede en el aire se va solo
+    async run(f, old, v, commit) { skip = false; corre = true; V = v; let done = false; const pelea = f.type === 'combat' || f.type === 'shot' || f.type === 'dragon' || (f.type === 'event' && f.k === 'horda'), claro = on => { const m = $('map'); if (m && (pelea || f.type === 'loot' || f.type === 'play' || f.k === 'vuelo')) m.classList.toggle('claro', on); }; if (pelea) X.lucha(1); claro(true); // la niebla se aparta mientras hay acción
+      const c = () => { if (!done) { done = true; commit(); } }; try { await SC[f.type](f, old, v, c); } catch (e) { if ($('world')) console.warn('escena', f.type, e); } finally { if (pelea) X.lucha(-1); claro(false); if (skip) F.corta(); Array.from(live).forEach(e => { if (!e.classList.contains('rib') && !e.classList.contains('tabla')) drop(e); }); nohud(); X.pop(''); X.dragon(true); skip = corre = false; } return done; }, // el polvo que quede en el aire se va solo
     skip() { skip = true; Array.from(pend).forEach(o => o.r()); P = []; },
     clear() { skip = true; F.corta(); Array.from(pend).forEach(o => o.r()); Array.from(live).forEach(drop); P = []; },
   };

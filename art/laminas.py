@@ -1,5 +1,6 @@
 # Junta los dibujos animados en laminas ligeras (assets/h_*.webp) y apunta donde esta cada uno (src/laminas.js).
-# El contorno no va dentro: lo pone el juego al cargarlas, y asi pesan un tercio menos. Uso: python laminas.py vuelo suelo posado torre humo
+# El contorno no va dentro: lo pone el juego al cargarlas, y asi pesan un tercio menos.
+# Uso: python laminas.py vuelo suelo fuego reposo posado tropa llama humo torre muralla mercado cuartel templo canon
 # Solo toca lo que se le pide; lo demas se queda como esta.
 from borde import *
 import re
@@ -17,6 +18,15 @@ def rejilla(L,c,cols): # lamina con todos del mismo tamano: devuelve [ancho, alt
     x0,y0,w,h,ax,ay=caja(L,c); f=-(-len(L)//cols); S=np.zeros((f*h,cols*w,4),np.float32)
     for i,a in enumerate(L): S[i//cols*h:(i//cols+1)*h,i%cols*w:(i%cols+1)*w]=recorta(a,x0,y0,w,h)
     return S,[w,h,ax,ay,cols,len(L)]
+def atlas(L,c,ancho): # cada dibujo recortado a su medida: devuelve [x, y, ancho, alto, ancla x, ancla y] de cada uno
+    B=[caja([a],q) for a,q in zip(L,c)]; S=[recorta(a,*b[:4]) for a,b in zip(L,B)]; o=sorted(range(len(L)),key=lambda i:-B[i][3]); x=y=alto=0; q=[None]*len(L)
+    for i in o:
+        w,h=B[i][2:4]
+        if x+w>ancho: x=0; y+=alto; alto=0
+        q[i]=[x,y,w,h,B[i][4],B[i][5]]; x+=w; alto=max(alto,h)
+    R=np.zeros((y+alto,ancho,4),np.float32)
+    for s,(X,Y,w,h,_,_) in zip(S,q): R[Y:Y+h,X:X+w]=s
+    return R,q
 def sombra(n): # solo la sombra del suelo, rellenando lo que tapa el cuerpo para que no queden escalones
     s=np.clip((lee('_s_'+n)[...,3]*255-14)/241,0,1); d=(lee('_o_'+n)[...,3]<.02).astype(np.float32); d=cv2.erode(d,np.ones((5,5))); s=s*d
     r=np.zeros_like(s); t=np.zeros_like(s)
@@ -34,7 +44,32 @@ def suelo():
     for n in N: s=cv2.resize(sombra(n),(w//2,w//2),interpolation=cv2.INTER_AREA); Z.append(np.stack([s]*3+[s],-1))
     S,Q=rejilla(Z,(w/4,w/4+.45*H*PD/2),5); g=Image.fromarray((np.clip(S[...,0],0,1)*255).astype('uint8')); g.save(D+'h_sombra.webp',quality=60,method=6); print('h_sombra',g.size,os.path.getsize(D+'h_sombra.webp')//1024,'KB'); return {'suelo':R,'sombra':Q}
 def posado(): save(borde('dragon',4*220/243,2.4*220/243),'dragon',84); print('dragon',os.path.getsize(D+'dragon.webp')//1024,'KB'); return {}
-ESC=.74/.56; TIPO={'p':0,'c':1,'m':2}
+def fuego(): # chorro (10), zarpazo (6) y caida (6), con su sombra; la ultima sombra es la del reposo. En bocas, donde queda la boca en cada dibujo y hacia donde sopla
+    N=[f'ds_{i:02d}' for i in range(10)]+[f'dz_{i:02d}' for i in range(6)]+[f'dh_{i:02d}' for i in range(6)]; L=[encoge(lee('_o_'+n),PD/224) for n in N]; w=L[0].shape[0]; c=(w/2,w/2+.45*H*PD); S,R=rejilla(L,c,5); guarda(S,'h_fuego',66,70)
+    Z=[]
+    for n in N+['dr_00']: s=cv2.resize(sombra(n),(w//2,w//2),interpolation=cv2.INTER_AREA); Z.append(np.stack([s]*3+[s],-1))
+    S,Q=rejilla(Z,(w/4,w/4+.45*H*PD/2),6); g=Image.fromarray((np.clip(S[...,0],0,1)*255).astype('uint8')); g.save(D+'h_sombra2.webp',quality=55,method=6); print('h_sombra2',g.size,os.path.getsize(D+'h_sombra2.webp')//1024,'KB')
+    b=json.load(open(O+'_bocas.json')); return {'fuego':R,'sombra2':Q,'bocas':b}
+def reposo(): L=[encoge(lee(f'_o_dr_{i:02d}'),PD/224) for i in range(12)]; w=L[0].shape[0]; S,R=rejilla(L,(w/2,w/2+.45*H*PD),4); guarda(S,'h_reposo',72,76); return {'reposo':R}
+PT=200 # puntos por unidad de modelo en las laminas de la tropa
+def tropa(): # soldado de cara (24), de espaldas (12), orco (14), bandera (8) y teja (8); y como se ve la tela de cada color
+    o={}
+    for k,W in (('sold',[('ts',24),('te',12),('tb',8),('tj',8)]),('orco',[('to',14)])): L=[encoge(lee(f'_o_{p}_{i:02d}'),PT/400) for p,n in W for i in range(n)]; C=[(a.shape[0]/2,a.shape[0]/2+(0 if p=='tj' else .18*H*PT)) for a,p in zip(L,[p for p,n in W for i in range(n)])]; S,o[k]=atlas(L,C,760); guarda(S,'h_'+k,80,82)
+    M=[lee(f'_o_tc_{i}') for i in range(9)]; k=M[8]; m=k[...,3]>.99; g=k[...,1][m]; r,b=np.median(k[...,0][m]/g),np.median(k[...,2][m]/g); v=(g-np.maximum(k[...,0][m],k[...,2][m]))/(1-max(r,b)); T=[] # v: cuanto verde de la tela hay en cada punto
+    for i in range(8):
+        c=[M[i][...,j][m] for j in range(3)]; X=np.linspace(0,1,9); t=[]
+        for x in X: q=np.exp(-((v-x)/.05)**2)+1e-9; f=q.sum()>30; t.append([float((c[j]*q).sum()/q.sum()) if f else None for j in range(3)])
+        ok=[j for j in range(9) if t[j][0] is not None]; T.append([[int(round(255*np.interp(x,[0]+[X[j] for j in ok if X[j]>0],[0]+[t[j][h] for j in ok if X[j]>0]))) for h in range(3)] for x in X])
+    o['tela']={'r':round(float(r),3),'b':round(float(b),3),'t':T}; print('tela',o['tela']['r'],o['tela']['b'],T[0]); return o
+def ruido(h,w,ph,pw,s): # se repite por los cuatro lados
+    g=np.random.default_rng(s).random((ph,pw)); Y=np.arange(h)/h*ph; X=np.arange(w)/w*pw; y0=np.floor(Y).astype(int); x0=np.floor(X).astype(int); f=lambda t:t*t*(3-2*t); fy=f(Y-y0)[:,None]; fx=f(X-x0)[None]; a=lambda i,j:g[np.ix_((y0+i)%ph,(x0+j)%pw)]; return a(0,0)*(1-fy)*(1-fx)+a(0,1)*(1-fy)*fx+a(1,0)*fy*(1-fx)+a(1,1)*fy*fx
+def llama(N=16,W=80,H_=120): # una llama que no para: gris oscuro lo frio y blanco lo mas caliente. El juego le pone los colores
+    w,h=W*3,H_*3; T=2*h; A=ruido(T,w,7,4,1); B=ruido(T,w,16,7,2); C=ruido(T,w,5,3,3); u=np.linspace(-1,1,w)[None]; v=(1-np.arange(h)/(h-1))[:,None]; o=[]
+    for i in range(N):
+        d=lambda n,k:np.roll(n,-int(round(T*k*i/N)),0)[:h]; a,b,c=d(A,1),d(B,2),d(C,1); x=u+(c-.5)*1.5*v**.8+(a-.5)*.55*v; r=.64*np.sqrt(np.clip(v*6,0,1))*np.clip(1-v,0,1)**.62*(1+.35*(a-.5)); f=1-np.abs(x)/np.maximum(r,.02)
+        t=np.clip(f*1.25,-1,1.1)*(1-.55*v)+(b-.5)*.75*(.25+v)+(a-.5)*.35-.10; t*=np.clip((1-np.abs(u))*6,0,1)*np.clip((1-v)*8,0,1)*np.clip(v*24,0,1); o.append(cv2.resize(np.clip(t,0,1).astype(np.float32),(W,H_),interpolation=cv2.INTER_AREA))
+    g=Image.fromarray((np.concatenate([np.concatenate(o[i*8:i*8+8],1) for i in range(N//8)],0)*255).astype('uint8')); g.save(D+'h_llama.webp',quality=60,method=6); print('h_llama',g.size,os.path.getsize(D+'h_llama.webp'),'bytes'); return {'llama':[W,H_,W/2,H_-4,8,N]}
+ESC=.74/.56; TIPO={'p':0,'c':1,'m':2,'t':3,'w':4,'f':5}
 def roto(k): # cada trozo, una tira con sus vueltas; delante va su sitio en el edificio, en unidades del mapa
     j=json.load(open(O+f'_rz_{k}.json')); a=lee('_rz_'+k); T=[]; pu=240; ss=2
     for t in j['t']:
@@ -48,8 +83,9 @@ def roto(k): # cada trozo, una tira con sus vueltas; delante va su sitio en el e
     S=np.zeros((y+alto,ancho,4),np.float32)
     for i,(X,Y) in pos.items(): s=T[i][0]; S[Y:Y+s.shape[0],X:X+s.shape[1]]=s
     L=[]
-    for i,(s,hw,hh,t) in enumerate(T): c=t['c']; e=t['s']; L.append([round(c[0]*ESC,3),round(-c[1]*ESC,3),round(c[2]*ESC,3),round(t['r']*ESC,3),TIPO[t['t']],int(pos[i][0]),int(pos[i][1]),int(hw),int(hh),round((-e[1]*H+e[2]*K)*ESC,3)]) # el ultimo dice cual va delante
+    for i,(s,hw,hh,t) in enumerate(T): c=t['c']; e=t['s']; L.append([round(c[0]*ESC,3),round(-c[1]*ESC,3),round(c[2]*ESC,3),round(t['r']*ESC,3),TIPO[t['t']],int(pos[i][0]),int(pos[i][1]),int(hw),int(hh),round(((-c[1]*H+c[2]*K) if t.get('l') else (-e[1]*H+e[2]*K))*ESC,3)]+([t['l']] if t.get('l') else [])) # lo decimo dice cual va delante; lo ultimo, de que parte es
     n=len(T[0][3]['g']); guarda(S,'h_'+k,76,80)
+    if not any(l[4]==0 for l in L): return {k:{'pu':pu,'n':n,'t':L}} # lo que no es de piedra no se agrieta
     # grietas: las rayas por donde se va a partir, sacadas de los propios trozos en su sitio; finas, torcidas, de grueso desigual y con ramas
     w=int(1.0*pu); I=np.full((w,w),-1); cx,cy=w/2,w*.82
     for i in sorted(range(len(T)),key=lambda i:L[i][9]):
@@ -68,6 +104,6 @@ def humo(): # bocanadas en fila, en gris: el juego las tine
     a=encoge(lee('_humo'),.5); a[...,:3]=np.clip(a[...,:3].mean(-1,keepdims=True),0,1); guarda(a,'h_humo',55,60); return {'humo':a.shape[1]//a.shape[0]}
 if __name__=='__main__':
     R=json.loads(re.search(r'LAM = (.*);',open(JS,encoding='utf8').read()).group(1)) if os.path.exists(JS) else {}
-    for a in sys.argv[1:]: R.update({'vuelo':vuelo,'suelo':suelo,'posado':posado,'humo':humo}.get(a,lambda:roto(a))())
+    for a in sys.argv[1:]: R.update({'vuelo':vuelo,'suelo':suelo,'fuego':fuego,'reposo':reposo,'posado':posado,'tropa':tropa,'llama':llama,'humo':humo}.get(a,lambda:roto(a))())
     t='// Lo escribe art/laminas.py: no se cambia a mano. Dónde está cada dibujo en las láminas h_*.webp\nexport const LAM = '+json.dumps(R,separators=(',',':'))+';\n'
     open(JS,'w',encoding='utf8').write(t); print(len(t),'bytes de datos;',sum(os.path.getsize(f) for f in glob.glob(D+'h_*'))//1024,'KB en láminas')

@@ -68,7 +68,7 @@ const show = makeShow({
   fast: i => U.role === 'solo' && U.fast && i !== 0, lite: () => document.documentElement.classList.contains('lite'), unit: () => unit, zoom: () => cerca, speed: () => (U.role === 'tv' ? 1 : U.fast ? .4 : .8) * (queue.length > 7 ? .45 : 1), big: true, calm: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches),
   cam: (p, min, m, L) => { if (!U.v || U.pick) return; m = m || 1; // L: recuadros que ni los bordes ni los paneles pueden tapar
     if (U.role === 'tv') min *= 1.45; const xs = p.map(q => q.x), ys = p.map(q => q.y), x0 = Math.min.apply(null, xs) - 1.8 * m, x1 = Math.max.apply(null, xs) + 1.8 * m, y0 = Math.min.apply(null, ys) - 2.1 * m, y1 = Math.max.apply(null, ys) + 1.7 * m, B = mapBox(U.v), w = Math.max(x1 - x0, min), h = Math.max(y1 - y0, min * .62); b = [(x0 + x1 - w) / 2, (y0 + y1 - h) / 2, w, h]; vb = L && $('map') ? despeja(b, L) : w > B[2] * .92 || h > B[3] * .92 ? null : b; U.far = !vb; layout(); },
-  home: () => { vb = null; U.far = false; layout(); }, anchor: i => (U.role === 'solo' && i === 0 ? $('hand') : $((U.role === 'tv' ? 'pl' : 'rv') + i)), name: i => nm(i), col: i => col(i), colN: i => U.v.players[i].color, isMe: i => U.v.me >= 0 && i === U.v.me,
+  home: () => { vb = null; U.far = false; layout(); }, mapa: () => bv(), anchor: i => (U.role === 'solo' && i === 0 ? $('hand') : $((U.role === 'tv' ? 'pl' : 'rv') + i)), name: i => nm(i), col: i => col(i), colN: i => U.v.players[i].color, isMe: i => U.v.me >= 0 && i === U.v.me,
   pop: h => put('pop', h), popHTML: f => popHTML(f), glow: h => { const g = $('glw'); if (!g) return; const a = document.createElementNS(NS, 'g'); a.innerHTML = hexGlow(U.v, h); g.appendChild(a); later(a, 1800); },
   pulse: i => { if (i === undefined) return; const e = U.role === 'solo' && i === 0 ? $('hand') : $((U.role === 'tv' ? 'pl' : 'rv') + i); if (e && e.animate) e.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.045)' }, { transform: 'scale(1)' }], 240); },
   lucha, victoria: () => { musica('victoria'); if (!snd.mus) play('win'); }, dragon: on => { const e = $('pcs'); if (e) e.classList.toggle('nodr', !on); },
@@ -303,7 +303,7 @@ function paint() {
   const s = autoSheet() || U.sheet; put('tip', s || busy() ? '' : tipHTML()); layout(); put('veil', s ? wrap(sheetHTML(s), s.lock) : '');
   put('nt', U.role === 'pad' && U.net !== 'ok' ? '<div class="net">Reconectando con la tele…</div>' : '');
 }
-const MAP = '<div class="map" id="map"><div class="sea" id="sea"><div></div></div><div class="world" id="world"><canvas id="ter"></canvas><svg class="board" id="board"><g id="pcs"></g><g id="glw"></g><g id="mrk"></g><g id="top3"></g></svg><div id="actors"></div></div><div class="sky" id="sky"></div><div class="mists">' + mist(3) + '</div><div id="hud"></div>';
+const MAP = '<div class="map" id="map"><div class="sea" id="sea"><div></div></div><div class="world" id="world"><canvas id="ter"></canvas><div id="suelo"></div><svg class="board" id="board"><g id="pcs"></g><g id="glw"></g><g id="mrk"></g><g id="top3"></g></svg><div id="actors"></div></div><div class="sky" id="sky"></div><div class="mists">' + mist(3) + '</div><div id="hud"></div>';
 const OVER = '<div id="fly"></div><canvas id="fxc"></canvas>';
 // En el móvil se ve de cerca tu zona; el botón del mapa enseña la isla entera
 function base() {
