@@ -27,7 +27,7 @@ Todos necesitan internet, pero no hace falta que estén en la misma wifi. Tambi�
 npm install
 npm run build     # vuelve a crear index.html
 npm run simular   # juega partidas entre bots para ver si sigue equilibrado
-npm run reglas    # comprueba una por una las reglas del cañón, los puertos y el reparto
+npm run reglas    # comprueba una por una las reglas: cañón, puertos, reparto, dónde se puede construir y pases entre compañeros
 npm run equipos   # lo mismo que simular, pero por equipos
 ```
 
