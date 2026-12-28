@@ -96,7 +96,7 @@ input[type=text]{width:100%;min-height:54px;border:13px solid transparent;border
 .cost{white-space:nowrap;font-weight:800;font-size:17px;text-align:right}.cost span{display:inline-block;margin-left:4px}.cost .no{color:#ff9d8a}.cost .i{width:25px;height:25px;margin-left:-1px;vertical-align:-7px}
 .pick5{display:grid;grid-template-columns:repeat(5,1fr);grid-gap:7px;margin-bottom:12px}
 .pick5>button,.pick5>div{background:var(--parch) center/240px;color:var(--ink);border-radius:8px;min-height:62px;font-weight:800;text-align:center;font-size:19px;padding:4px 0;box-shadow:0 0 0 2px #b98436,0 2px 4px rgba(0,0,0,.5)}.pick5 .i{width:40px;height:40px;display:block;margin:0 auto}.pick5 .on{box-shadow:0 0 0 4px var(--gold)}.pick5 [disabled]{opacity:.35}
-.step button{min-height:40px;font-size:27px;line-height:1;width:100%;color:#8c1522}
+.pick5>.step{overflow:hidden}.step .ten{display:block;margin:-4px 0 2px;padding:5px 0 4px;font-size:13px;line-height:20px;white-space:nowrap;color:#6b4a26;background:rgba(122,74,36,.17)}.step .ten b{font-size:19px;color:var(--ink)}.step button{min-height:40px;font-size:27px;line-height:1;width:100%;color:#8c1522}
 .vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;margin:4px 0 14px;font-weight:700}.vs b{font-size:42px;line-height:1;display:block;font-weight:800;color:var(--gold)}.vs .i{font-size:22px}.sol{display:block;width:96px;height:96px;object-fit:contain;margin:0 auto -6px}.flip{transform:scaleX(-1)}
 .bar{height:20px;border-radius:10px;background:linear-gradient(#d63a43,#8c1522);overflow:hidden;margin-bottom:6px;box-shadow:0 0 0 2px #d9a03c}.bar i{display:block;height:100%;background:linear-gradient(#7fe08a,#2f9b4a);transition:width .25s}
 .num{display:grid;grid-template-columns:70px 1fr 70px;align-items:center;text-align:center;font-weight:800;font-size:20px;margin-bottom:12px}.num .btn{padding:0;font-size:28px}.g2{display:grid;grid-template-columns:1fr 1fr;grid-gap:8px}
@@ -6596,7 +6596,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     return null;
   }
   var five = (f2) => '<div class="pick5">' + RES.map(f2).join("") + "</div>";
-  var amounts = (o, max, key) => five((r) => '<div class="step"><button data-a="' + key + ":" + r + ':1" aria-label="Más ' + RNAME[r] + '" ' + (max && (o[r] || 0) >= (max[r] || 0) ? "disabled" : "") + ">+</button><span>" + icon(r) + (o[r] || 0) + '</span><button data-a="' + key + ":" + r + ':-1" aria-label="Menos ' + RNAME[r] + '" ' + (o[r] ? "" : "disabled") + ">−</button></div>");
+  var amounts = (o, max, key, have) => five((r) => '<div class="step">' + (have ? '<small class="ten">Tienes <b>' + have[r] + "</b></small>" : "") + '<button data-a="' + key + ":" + r + ':1" aria-label="Más ' + RNAME[r] + '" ' + (max && (o[r] || 0) >= (max[r] || 0) ? "disabled" : "") + ">+</button><span>" + icon(r) + (o[r] || 0) + '</span><button data-a="' + key + ":" + r + ':-1" aria-label="Menos ' + RNAME[r] + '" ' + (o[r] ? "" : "disabled") + ">−</button></div>");
   var shw = (o) => RES.filter((r) => o[r]).map((r) => '<b style="font-size:24px">' + o[r] + icon(r) + "</b>").join(" ");
   function sheetHTML(s) {
     if (s.k === "help") return head("Cómo se juega") + '<div class="chap" role="tablist">' + CHAP.map((c) => '<button role="tab" aria-selected="' + (c[0] === s.c) + '" data-a="chap:' + c[0] + '" class="' + (c[0] === s.c ? "on" : "") + '">' + c[1] + "</button>").join("") + '</div><div class="rul">' + rules(s.c, U.v ? U.v.target : U.lob ? U.lob.metas[U.lob.opt.len] : targetsFor(0)[U.len], U.v ? U.v.nteam || 0 : U.lob ? U.lob.opt.teams : 0) + "</div>";
@@ -6651,7 +6651,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       }
       case "discard": {
         const n = v.need[m], d = U.dis || (U.dis = {}), left = n - total(d);
-        return head("El dragón exige tributo", 1) + "<p>Tienes más de " + HAND_LIMIT + " recursos. Descarta <strong>" + n + "</strong>" + (left > 0 ? ", te faltan " + left : "") + ".</p>" + amounts(d, left > 0 ? p.hand : d, "di") + '<button class="btn go wide" data-a="discard" ' + (left === 0 ? "" : "disabled") + ">Descartar</button>";
+        return head("El dragón exige tributo", 1) + "<p>Tienes más de " + HAND_LIMIT + " recursos. Descarta <strong>" + n + "</strong>" + (left > 0 ? ", te faltan " + left : "") + ".</p>" + amounts(d, left > 0 ? p.hand : d, "di", p.hand) + '<button class="btn go wide" data-a="discard" ' + (left === 0 ? "" : "disabled") + ">Descartar</button>";
       }
       case "loot": {
         const L = v.pend, D = v.B[L.to];
