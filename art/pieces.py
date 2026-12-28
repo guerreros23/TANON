@@ -140,7 +140,6 @@ def go(what):
             for o in list(bpy.data.objects):
                 if o.type=='MESH': o.matrix_world=Matrix.Rotation(math.radians(r+90),4,'Z')@o.matrix_basis
             ortho(1.25,0,0); render(f'road{a}_{i}',250,250)
-    if k=='d': doble('dragon',lambda:dragon(0,0,0,1),2.3,.5,560)
     if k=='tok':
         def tok():
             cone(0,0,0,.31,.31,.05,mat('#8a5a30',.55,noise_amt=.25,scale=18),44,bevel=.014); cone(0,0,.05,.268,.268,.012,mat('#fff5da',.7,noise_amt=.04,scale=8),44,bevel=.004)

@@ -1,19 +1,9 @@
-# Convierte los renders en imagenes ligeras para el juego
-from PIL import Image, ImageFilter
-import numpy as np, glob, os, json, io, base64, cv2
-O='out/'; D='../assets/'; os.makedirs(D,exist_ok=True); [os.remove(f) for f in glob.glob(D+'*')]
-def clean(m): # quita el velo del plano de sombras
-    a=np.asarray(m.convert('RGBA')).astype(float).copy(); al=a[...,3]; a[...,3]=np.clip((al-14)*255/241,0,255); return Image.fromarray(a.astype('uint8'),'RGBA')
-def borde(n,oscuro,claro,px=None,sombra=True): # contorno oscuro y filo claro, para que las piezas destaquen sobre cualquier casilla
-    a=np.asarray(Image.open(O+'_o_'+n+'.png').convert('RGBA')).astype(np.float32)/255; al=a[...,3]
-    d=cv2.distanceTransform((al<.5).astype('uint8'),cv2.DIST_L2,5); linea=np.clip(oscuro-d+.5,0,1); filo=np.clip(oscuro+claro-d+.5,0,1)*.92 if claro else linea*0
-    sh=np.zeros_like(al)
-    if sombra and os.path.exists(O+'_s_'+n+'.png'): sh=np.clip((np.asarray(Image.open(O+'_s_'+n+'.png').convert('RGBA'))[...,3].astype(np.float32)-14)/241,0,1); sh=np.where(d>0,sh,0)*.9
-    C=np.zeros(a.shape,np.float32); C[...,3]=sh
-    for col,k in ((np.array([255,250,236])/255,filo),(np.array([38,19,8])/255,linea),(None,al)):
-        c=a[...,:3] if col is None else np.broadcast_to(col,a[...,:3].shape); o=k+C[...,3]*(1-k); C[...,:3]=np.where(o[...,None]>0,(c*k[...,None]+C[...,:3]*(C[...,3]*(1-k))[...,None])/np.maximum(o,1e-6)[...,None],0); C[...,3]=o
-    m=Image.fromarray((C*255).clip(0,255).astype('uint8'),'RGBA'); return m.resize((px,round(px*m.height/m.width)),Image.LANCZOS) if px else m
-def save(m,n,q=84): m.save(D+n+'.webp',quality=q,method=6,alpha_quality=90)
+# Convierte los renders en imagenes ligeras para el juego. Vacia assets/ y lo rehace entero: hacen falta todos los renders en out/
+# Las laminas de animacion (h_*.webp) y el dragon posado los hace laminas.py, y no se tocan
+from borde import *
+falta=[n for n in ('_o_aldea0','_o_fort0','_o_sold0','_o_e_torre','_o_a_can0','_o_ficha','isla2','hero_h','i_madera') if not os.path.exists(O+n+'.png')]
+if falta: sys.exit('No toco assets/: faltan renders en art/out/ ('+', '.join(falta)+'…)')
+[os.remove(f) for f in glob.glob(D+'*') if not os.path.basename(f).startswith(('h_','dragon.'))]
 for f in sorted(glob.glob(O+'*.png')):
     n=os.path.basename(f)[:-4]; m=Image.open(f)
     if n[0]=='_' or n=='e_cuartel' and 0: continue
@@ -32,7 +22,7 @@ for f in sorted(glob.glob(O+'*.png')):
 for i in range(6): save(borde(f'aldea{i}',5,3),f'aldea{i}',86); save(borde(f'fort{i}',5,3),f'fort{i}',86); save(borde(f'sold{i}',4.2,2.4),f'sold{i}',86)
 for k in ('muralla','mercado','torre','cuartel','templo','canon'): save(borde('e_'+k,4.4,2.6),'e_'+k,86)
 for i in range(7): save(borde(f'a_can{i}',4,2.4),f'a_can{i}',84)
-save(borde('dragon',4,2.4),'dragon',86); save(borde('ficha',3.2,0),'ficha',86); save(borde('a_bala',5,3,sombra=False),'a_bala',88)
+save(borde('ficha',3.2,0),'ficha',86); save(borde('a_bala',5,3,sombra=False),'a_bala',88)
 def marco(src,n,oscuro,claro): # lo mismo para dibujos que ya venian sueltos, dejando sitio al borde
     m=Image.open(O+src+'.png').convert('RGBA'); k=round(m.width*.07); M=Image.new('RGBA',(m.width+2*k,m.height+2*k)); M.paste(m,(k,k)); M.save(O+'_o_'+n+'.png'); return borde(n,oscuro,claro,sombra=False)
 save(marco('i_corona','corona',4,2.6),'corona',88)

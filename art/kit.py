@@ -2,7 +2,7 @@
 import bpy, bmesh, math, random, sys, os
 from mathutils import Vector, Matrix, noise
 S3=math.sqrt(3); EL=math.radians(55); K=math.sin(EL); H=math.cos(EL)
-OUT='/home/claude/juego/art/out/'
+OUT=os.path.join(os.environ.get('TANON_OUT') or os.path.join(os.path.dirname(os.path.abspath(__file__)),'out'),'')
 def lin(h):
     h=h.lstrip('#'); c=[int(h[i:i+2],16)/255 for i in (0,2,4)]
     return tuple((x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4) for x in c)+(1,)
@@ -32,6 +32,8 @@ def reset():
     s=bpy.context.scene; s.render.engine='CYCLES'; s.cycles.samples=40; s.cycles.use_denoising=True; s.cycles.device='CPU'; s.cycles.max_bounces=5
     s.cycles.use_adaptive_sampling=True; s.cycles.adaptive_threshold=.03
     s.render.film_transparent=True; s.view_settings.view_transform='Khronos PBR Neutral'; s.view_settings.exposure=.12
+    h=int(os.environ.get('HILOS') or 0) # para repartir varios renders entre los nucleos
+    if h: s.render.threads_mode='FIXED'; s.render.threads=h
     s.render.image_settings.file_format='PNG'; s.render.image_settings.color_mode='RGBA'; s.render.resolution_percentage=100
     return s
 def world(col='#9fc4e8',st=.75):

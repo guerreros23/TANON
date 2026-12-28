@@ -65,8 +65,8 @@ const copy = o => JSON.parse(JSON.stringify(o));
 let running = false;
 const staged = () => U.role === 'tv' || U.role === 'solo', busy = () => (staged() ? running || queue.length > 0 : !!pop || queue.length > 0), bv = () => (staged() && U.bv) || U.v;
 const show = makeShow({
-  fast: i => U.role === 'solo' && U.fast && i !== 0, lite: () => document.documentElement.classList.contains('lite'), unit: () => unit, speed: () => (U.role === 'tv' ? 1 : U.fast ? .4 : .8) * (queue.length > 7 ? .45 : 1), big: true, calm: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches),
-  cam: (p, min) => { if (!U.v || U.pick) return; if (U.role === 'tv') min *= 1.45; const xs = p.map(q => q.x), ys = p.map(q => q.y), x0 = Math.min.apply(null, xs) - 1.8, x1 = Math.max.apply(null, xs) + 1.8, y0 = Math.min.apply(null, ys) - 2.1, y1 = Math.max.apply(null, ys) + 1.7, B = mapBox(U.v), w = Math.max(x1 - x0, min), h = Math.max(y1 - y0, min * .62); vb = w > B[2] * .92 || h > B[3] * .92 ? null : [(x0 + x1 - w) / 2, (y0 + y1 - h) / 2, w, h]; U.far = !vb; layout(); },
+  fast: i => U.role === 'solo' && U.fast && i !== 0, lite: () => document.documentElement.classList.contains('lite'), unit: () => unit, zoom: () => cerca, speed: () => (U.role === 'tv' ? 1 : U.fast ? .4 : .8) * (queue.length > 7 ? .45 : 1), big: true, calm: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches),
+  cam: (p, min, m) => { if (!U.v || U.pick) return; m = m || 1; if (U.role === 'tv') min *= 1.45; const xs = p.map(q => q.x), ys = p.map(q => q.y), x0 = Math.min.apply(null, xs) - 1.8 * m, x1 = Math.max.apply(null, xs) + 1.8 * m, y0 = Math.min.apply(null, ys) - 2.1 * m, y1 = Math.max.apply(null, ys) + 1.7 * m, B = mapBox(U.v), w = Math.max(x1 - x0, min), h = Math.max(y1 - y0, min * .62); vb = w > B[2] * .92 || h > B[3] * .92 ? null : [(x0 + x1 - w) / 2, (y0 + y1 - h) / 2, w, h]; U.far = !vb; layout(); },
   home: () => { vb = null; U.far = false; layout(); }, anchor: i => (U.role === 'solo' && i === 0 ? $('hand') : $((U.role === 'tv' ? 'pl' : 'rv') + i)), name: i => nm(i), col: i => col(i), colN: i => U.v.players[i].color, isMe: i => U.v.me >= 0 && i === U.v.me,
   pop: h => put('pop', h), popHTML: f => popHTML(f), glow: h => { const g = $('glw'); if (!g) return; const a = document.createElementNS(NS, 'g'); a.innerHTML = hexGlow(U.v, h); g.appendChild(a); later(a, 1800); },
   pulse: i => { if (i === undefined) return; const e = U.role === 'solo' && i === 0 ? $('hand') : $((U.role === 'tv' ? 'pl' : 'rv') + i); if (e && e.animate) e.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.045)' }, { transform: 'scale(1)' }], 240); },
@@ -130,7 +130,7 @@ function solo(old) {
   if (old) { T.seats[0].on = true; lastFx = T.g.fxn; } else {
     T.opt.len = U.len; T.opt.size = U.size; T.opt.teams = soloEq(); T.join('yo', ls.get('vb-nom') || 'Tú', 0); for (let i = 0; i < U.nb; i++) T.addBot(); T.start();
   }
-  U.scr = 'play'; take(copy(T.view(0)));
+  U.scr = 'play'; take(copy(T.view(0))); setTimeout(show.preload, 700); // los dibujos de las escenas, listos antes de la primera
 }
 // Otra pantalla se queda con la mesa: esta se aparta sin tocar la partida guardada
 function park(k, m, old) { quit(); U.home = 'park'; U.park = { k, r: m && m.r, old }; home(); }
@@ -160,7 +160,7 @@ function table(old, force) {
       } catch (e) { N.send(c, { t: 'e', m: e.message }); }
     },
   });
-  sync();
+  sync(); setTimeout(show.preload, 700);
 }
 function sync() { // la tele reparte a cada móvil lo que puede ver
   if (!T) return;
@@ -310,7 +310,7 @@ function base() {
   Object.keys(v.E).forEach(e => { if (v.E[e] === v.me) p.push(vpos(v, g.edges[e].a), vpos(v, g.edges[e].b)); }); const xs = p.map(q => q.x), ys = p.map(q => q.y), x0 = Math.min.apply(null, xs) - 2, x1 = Math.max.apply(null, xs) + 2, y0 = Math.min.apply(null, ys) - 2.2, y1 = Math.max.apply(null, ys) + 1.8, w = Math.max(6.4, x1 - x0), h = Math.max(6, y1 - y0);
   return w > B[2] * .86 ? B : [(x0 + x1 - w) / 2, (y0 + y1 - h) / 2, w, h];
 }
-let unit = 0, moving = false, hueco = { k: '', z: 1, y: 0 };
+let unit = 0, cerca = 1, moving = false, hueco = { k: '', z: 1, y: 0 };
 function cabe(r, a0, B) { // [cuánto se encoge la isla, cuánto baja]
   const ids = ['cl', 'cr', 'rnd', 'lg', 'eqs'].map($).filter(e => e && e.firstChild), k = [boardKey, r.width, r.height, a0].concat(ids.map(e => (e.id === 'lg' ? 1 : e.offsetHeight))).join(); if (hueco.k === k) return hueco;
   const v = U.v, g = G(v), R = [], rem = parseFloat(getComputedStyle(document.documentElement).fontSize), H = r.height - a0, s0 = Math.min(r.width / B[2], H / B[3]), cx = B[0] + B[2] / 2, cy = B[1] + B[3] / 2;
@@ -326,7 +326,7 @@ function layout() { // coloca el mundo según el encuadre
   const B = mapBox(U.v), u = Math.min(r.width / B[2], r.height / B[3]);
   if (Math.abs(u - unit) > .01 || w.dataset.k !== boardKey) { unit = u; w.dataset.k = boardKey; w.style.width = (W[0] * u) + 'px'; w.style.height = (W[1] * u) + 'px'; $('board').setAttribute('viewBox', [-W[0] / 2, -W[1] / 2, W[0], W[1]].map(n => n.toFixed(3)).join(' ')); }
   const q = U.role === 'tv' && !vb ? cabe(r, a0, B) : { z: 1, y: 0 }, b = vb || base(), s = Math.min(r.width / b[2], rh / b[3]) / u * q.z, cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2;
-  w.classList.toggle('mv', moving); w.style.transform = 'translate(' + (r.width / 2 - (cx + W[0] / 2) * u * s).toFixed(1) + 'px,' + (a0 + q.y + rh / 2 - (cy + W[1] / 2) * u * s).toFixed(1) + 'px) scale(' + s.toFixed(4) + ')';
+  cerca = s; w.classList.toggle('mv', moving); w.style.transform = 'translate(' + (r.width / 2 - (cx + W[0] / 2) * u * s).toFixed(1) + 'px,' + (a0 + q.y + rh / 2 - (cy + W[1] / 2) * u * s).toFixed(1) + 'px) scale(' + s.toFixed(4) + ')';
   $('sea').style.transform = 'translate(' + (-cx * u * s * .6 % 380).toFixed(1) + 'px,' + (-cy * u * s * .6 % 380).toFixed(1) + 'px)';
 }
 window.addEventListener('resize', () => { if (U.scr === 'home') { if (!document.querySelector('input:focus')) home(); } else { unit = 0; layout(); } });

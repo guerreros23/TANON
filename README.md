@@ -14,9 +14,9 @@ Todos necesitan internet, pero no hace falta que estén en la misma wifi. Tambi�
 
 - `index.html`: el juego completo en un solo archivo.
 - `practica.html`: solo la versión contra bots.
-- `src/`: el código. Las reglas están en `engine.js`, los bots en `bot.js` y las reglas ilustradas en `rules.js`. Las animaciones de la tele están en `show.js`, la música en `musica.js`, los efectos de sonido en `fx.js` y los premios del final en `premios.js`.
+- `src/`: el código. Las reglas están en `engine.js`, los bots en `bot.js` y las reglas ilustradas en `rules.js`. Las animaciones de la tele están en `show.js`, la música en `musica.js`, los efectos de sonido en `fx.js` y los premios del final en `premios.js`. El vuelo del dragón y los derrumbes los mueve `anima.js`; `laminas.js` dice dónde está cada dibujo y lo escribe `art/laminas.py`.
 - `assets/`: las imágenes del juego.
-- `art/`: los programas que crean esas imágenes en 3D con Blender.
+- `art/`: los programas que crean esas imágenes en 3D con Blender. `dragon.py` monta el dragón articulado postura a postura, `roto.py` parte un edificio en trozos sacados de su propio modelo, `humo.py` hace el polvo y `laminas.py` lo junta todo en `assets/h_*.webp`.
 - `sonidos/`: las notas y los golpes con los que se toca la música y los efectos.
 - `sonido/`: los programas que los preparan.
 - `integrar/`: lo necesario para que el juego viva dentro de ControlLocal, con su guía.
