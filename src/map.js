@@ -79,6 +79,10 @@ const CAPAS = q => [[.33, EDGE, 0], [.33, EDGE, .05], [.265, q.d, .05], [.265, q
 export function camino(s, e) { // el mismo camino, para pintarlo en un lienzo con las cuentas en casillas: así se puede quemar
   const t = tramo(s, e); return { a: t.a, b: t.b, va: t.va, vb: t.vb, n: t.n, clave: e + '_' + s.E[e], pinta(c, im, codos) { c.lineCap = 'round'; CAPAS(t.q).forEach(z => { c.lineWidth = z[0]; c.strokeStyle = z[1]; c.beginPath(); c.moveTo(t.a.x, t.a.y + z[2]); c.lineTo(t.b.x, t.b.y + z[2]); c.stroke(); }); c.drawImage(im, (t.a.x + t.b.x) / 2 - .625, (t.a.y + t.b.y) / 2 - .625, 1.25, 1.25); codos.forEach(p => { c.fillStyle = t.q.j; c.beginPath(); c.ellipse(p.x, p.y, .1, .09, 0, 0, 7); c.fill(); }); } };
 }
+const cuerpo = (b, x, y, c) => [b.lv === 1 ? ['aldea' + c, x, y + .02, 1.2] : ['fort' + c, x, y - .03, 1.36]].concat(b.cap ? [['corona', x + (b.lv === 2 ? .47 : .38), y - (b.lv === 2 ? .5 : .4), .46]] : [], b.e ? [['e_' + b.e, x + SPOT.e.x, y + SPOT.e.y - .1, b.e === 'canon' ? .86 : .74]] : []); // los dibujos de una aldea: [cuál, x, y, ancho]
+let deQuien = null, deBulto = []; export function bultos(s) { // lo que está de pie en el mapa y tapa a quien pasa por detrás: cada dibujo y, al final, a qué altura pisa
+  if (s !== deQuien) { deQuien = s; deBulto = []; Object.keys(s.B).forEach(k => { const p = vpos(s, +k); cuerpo(s.B[k], p.x, p.y, 0).forEach(q => deBulto.push(q.concat(p.y + (q[0][1] === '_' ? SPOT.e.y : .13)))); }); const D = G(s).hexes[s.dragon], y = (D.y + DRAG.y) * K; deBulto.push(['dragon', D.x, y - .45 * H * DRAG.s, 2.7 * DRAG.s, y + .08]); } return deBulto;
+}
 // Piezas vivas, cada una con su clave para no redibujar lo que no cambia
 export function pieces(s, no, big) {
   const g = G(s), out = []; const col = p => s.players[p].color;
@@ -96,9 +100,7 @@ export function pieces(s, no, big) {
   Object.keys(s.B).forEach(v => {
     const b = s.B[v], V = g.verts[v], c = col(b.o), x = V.x, y = V.y * K; let o = '';
     if (s.players[b.o].shield) o += '<ellipse class="dome" cx="' + f(x) + '" cy="' + f(y - .02) + '" rx=".74" ry=".72"/>';
-    o += b.lv === 1 ? image('aldea' + c, x, y + .02, 1.2) : image('fort' + c, x, y - .03, 1.36);
-    if (b.cap) o += image('corona', x + (b.lv === 2 ? .47 : .38), y - (b.lv === 2 ? .5 : .4), .46);
-    if (b.e) o += image('e_' + b.e, x + SPOT.e.x, y + SPOT.e.y - .1, b.e === 'canon' ? .86 : .74);
+    cuerpo(b, x, y, c).forEach(q => { o += image(q[0], q[1], q[2], q[3]); });
     if (b.tr) o += image('sold' + c, x + SPOT.s.x, y + SPOT.s.y - .13, .78) + '<g transform="translate(' + f(x + .37) + ' ' + f(y + .5) + ')' + (big ? ' scale(1.25)' : '') + '"><circle r=".165" fill="#1c120c" stroke="#f0b440" stroke-width=".036"/><text y=".088" text-anchor="middle" font-size=".265" font-weight="800" fill="#fff">' + b.tr + '</text></g>';
     out.push({ k: 'b' + v + '_' + b.lv + '_' + b.o, y: V.y, c: 'set', d: 'data-s="' + v + '"', h: '<ellipse cx="' + f(x) + '" cy="' + f(y) + '" rx=".5" ry=".5" fill="transparent"/>' + o });
   });

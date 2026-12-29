@@ -2,7 +2,7 @@
 // Las cuentas van en casillas (x a la derecha, y hacia quien mira, z hacia arriba) y en segundos.
 import { K, H } from './map.js';
 import { LAM } from './laminas.js';
-import { L, lienzo, halo, celda, contornea, az, tope, suave, mez, PI2 } from './taller.js';
+import { L, lienzo, halo, mascara, celda, contornea, az, tope, suave, mez, PI2 } from './taller.js';
 
 export const cae = (p, dt, g) => { // vuelo, bote y rozamiento de un trozo; devuelve la fuerza del golpe si acaba de dar en el suelo
   if (p.quieto) return 0; p.vz -= g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.a += p.va * dt; p.s += p.vs * dt; if (p.z > p.r * .5) return 0;
@@ -13,21 +13,23 @@ const roca = (J, im, q, o) => Object.assign({ r: q[3] * o.k, a: az(0, 6), va: az
 
 export const caja = (x0, y0, x1, y1) => [x1 - x0, y1 - y0, { x: -x0 / (x1 - x0), y: -y0 / (y1 - y0), orden: 1 }]; // el lienzo justo para lo que se va a mover
 const CERO = { x: 0, y: 0, z: 0 };
-export function hazMesas(X, T) { // T: pon, at, quita, para()
+export function hazMesas(X, T) { // T: pon, at, quita, para(), bultos()
   let aparte = null; const mesas = new Set(), pocas = () => (X.lite() ? .45 : 1);
   const NADA = {}; ['mete', 'pinta', 'fin', 'polvo', 'corona', 'chispas', 'luz', 'onda', 'cascotes', 'llama', 'fuego', 'ascuas', 'piedra', 'luego', 'dibujo'].forEach(k => { NADA[k] = () => {}; });
-  function mesa(O, w, h, o) { // O: el punto del mapa que hace de origen; w y h, en casillas. o.x y o.y: en qué parte del lienzo cae; o.res: puntos por casilla, que el polvo no pide tantos; o.del: por delante del dragón; o.suelo: por debajo de las piezas
+  function mesa(O, w, h, o) { // O: el punto del mapa que hace de origen; w y h, en casillas. o.x y o.y: en qué parte del lienzo cae; o.res: puntos por casilla, que el polvo no pide tantos; o.del: por delante del dragón; o.suelo: por debajo de las piezas; o.tapan: 1, que las casas y el dragón tapen a quien pasa por detrás (y que por tanto tiene menos y); 2, solo las casas
     if (T.para() || X.calm) return NADA; o = o || {}; const u = X.unit(), e = Math.min((o.res || 240) * (X.lite() ? .7 : 1), u * X.zoom() * Math.min(2, window.devicePixelRatio || 1), Math.sqrt(1.1e6 / (w * h))), ox = w * (o.x || .5), oy = h * (o.y || .6);
     const cv = lienzo(w * e, h * e), c = cv.getContext('2d'), a = T.at(O); cv.className = 'tabla' + (o.del ? ' del' : ''); cv.style.width = (w * u) + 'px'; cv.style.height = (h * u) + 'px'; cv.style.left = (a[0] - ox * u) + 'px'; cv.style.top = (a[1] - oy * u) + 'px'; T.pon(cv, o.suelo);
     const C = [[], [], [], [], []]; let id = 0, ult = 0, t = 0; // capas: suelo, detrás, piezas, delante y luces
+    let de = null, tapas = []; const casas = () => { const l = T.bultos(); if (l === de) return; de = l; tapas = l.filter(q => (o.tapan === 1 || q[0] !== 'dragon') && Math.abs(q[1] - O.x + ox - w / 2) < (w + q[3]) / 2 && Math.abs(q[2] - O.y + oy - h / 2) < (h + q[3]) / 2).map(q => ({ n: q[0], x: q[1] - O.x, y: q[2] - O.y, w: q[3], pie: (q[4] - O.y) / K })).sort((a, b) => a.pie - b.pie); }; // las que caen en este lienzo
+    const borra = q => { const m = mascara(q.n); if (!m) return; c.globalCompositeOperation = 'destination-out'; c.globalAlpha = 1; E.en(q.x, q.y); c.drawImage(m, -q.w / 2, -q.w / 2, q.w, q.w); c.globalCompositeOperation = 'source-over'; };
     const E = { c, e, lento: 1, get t() { return t; }, // lento: por debajo de 1, cámara lenta
       en(x, y, g, s) { const co = Math.cos(g || 0) * e * (s || 1), si = Math.sin(g || 0) * e * (s || 1); c.setTransform(co, si, -si, co, (x + ox) * e, (y + oy) * e); },
-      mete(q, capa) { q.t = -(q.en || 0); C[capa].push(q); if (!id) id = requestAnimationFrame(paso); return q; },
+      mete(q, capa) { q.t = -(q.en || 0); C[capa].push(q); if (!id) { id = requestAnimationFrame(paso); Promise.resolve().then(() => { if (id > 0) E.pinta(); }); } return q; }, // la primera vez se pinta en el acto: si la escena acaba de esconder la pieza del mapa, no falta ni un cuadro
       luego(s, f) { return E.mete({ en: s, v: .01, y: 0, paso() { if (!this.ya) { this.ya = 1; f(); } }, pinta() {} }, 0); }, // hace algo dentro de s segundos de la mesa, que en cámara lenta también van despacio
       dibujo(o, i, x, y, k, flip, g, tinte) { // un dibujo de una lámina con contorno, por el punto que pisa el suelo; k: casillas por punto; tinte: un color por encima
         contornea(o, i); const q = celda(o.q, i); let m = o.c, X = q[0], Y = q[1]; if (tinte) { const z = (aparte = aparte || lienzo(220, 220)).getContext('2d'); z.globalCompositeOperation = 'source-over'; z.clearRect(0, 0, q[2], q[3]); z.drawImage(m, X, Y, q[2], q[3], 0, 0, q[2], q[3]); z.globalCompositeOperation = 'source-atop'; z.fillStyle = tinte; z.fillRect(0, 0, q[2], q[3]); m = aparte; X = Y = 0; }
         E.en(x, y, g || 0); if (flip) c.scale(-1, 1); c.drawImage(m, X, Y, q[2], q[3], -q[4] * k, -q[5] * k, q[2] * k, q[3] * k); },
-      pinta() { c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, cv.width, cv.height); if (o.orden) C[2].sort((a, b) => a.y - b.y); C.forEach((l, i) => { if (i === 4) c.globalCompositeOperation = 'lighter'; l.forEach(q => { if (q.t >= 0) q.pinta(E, q.v ? Math.min(1, q.t / q.v) : 0); }); }); },
+      pinta() { c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, cv.width, cv.height); if (o.orden) C[2].sort((a, b) => a.y - b.y); if (o.tapan) casas(); let j = 0; const tapa = y => { while (j < tapas.length && tapas[j].pie < y) borra(tapas[j++]); }; C.forEach((l, i) => { if (i === 4) c.globalCompositeOperation = 'lighter'; l.forEach(q => { if (q.t >= 0) { if (i === 2) tapa(q.y); q.pinta(E, q.v ? Math.min(1, q.t / q.v) : 0); } }); if (i === 2) tapa(1e9); }); },
       fin() { if (id) cancelAnimationFrame(id); id = -1; mesas.delete(E); T.quita(cv); },
       /* ---- partículas ---- */
       polvo(o) { E.mete({ en: o.en, v: o.v || 1, x: o.x || 0, y: o.y || 0, z: o.z || 0, vx: o.vx || 0, vy: o.vy || 0, vz: o.vz || 0, a: o.a || .8, m: L.humo && L.humo[o.m || 'polvo'], i: Math.floor(Math.random() * LAM.humo), g: az(0, 6), w: az(-.8, .8), r0: o.r0 || .08, r1: o.r1 || .3, f: o.f === undefined ? 2.6 : o.f,

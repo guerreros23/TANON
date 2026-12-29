@@ -40,6 +40,9 @@ function tine(m, c) { // la tropa está vestida de un verde que no sale en nada 
 const sombras = {}; export function silueta(n) { // el contorno de una pieza del mapa, más negro cuanto más arriba: para tiznarla. La primera vez se prepara y hay que esperar
   if (sombras[n] === undefined) { sombras[n] = null; const m = new Image(); m.onload = () => { const c = lienzo(200, 200), x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 170); g.addColorStop(0, '#140a06'); g.addColorStop(.45, 'rgba(20,10,6,.75)'); g.addColorStop(1, 'rgba(20,10,6,0)'); x.drawImage(m, 0, 0, 200, 200); x.globalCompositeOperation = 'source-in'; x.fillStyle = g; x.fillRect(0, 0, 200, 200); sombras[n] = c; }; m.src = art(n); } return sombras[n];
 }
+const mascaras = {}; export function mascara(n) { // lo que tapa una pieza del mapa: su dibujo macizo, sin la sombra. La primera vez también hay que esperar
+  if (mascaras[n] === undefined) { mascaras[n] = null; const m = new Image(); m.onload = () => { const c = lienzo(240, 240), x = c.getContext('2d'); x.drawImage(m, 0, 0, 240, 240); const d = x.getImageData(0, 0, 240, 240), p = d.data; for (let i = 3; i < p.length; i += 4) p[i] = tope((p[i] - 200) * 5.5, 0, 255); x.putImageData(d, 0, 0); mascaras[n] = c; }; m.src = art(n); } return mascaras[n];
+}
 const luces = {}; export function halo(col, aro) { // resplandor redondo, o solo su borde
   const k = col + (aro ? 'o' : ''); if (luces[k]) return luces[k]; const c = lienzo(96, 96), x = c.getContext('2d'), g = x.createRadialGradient(48, 48, 0, 48, 48, 48); (aro ? [[0, 0], [.62, 0], [.8, .35], [.92, 1], [1, 0]] : [[0, 1], [.22, .7], [.55, .2], [1, 0]]).forEach(q => g.addColorStop(q[0], 'rgba(' + col + ',' + q[1] + ')')); x.fillStyle = g; x.fillRect(0, 0, 96, 96); return (luces[k] = c);
 }
