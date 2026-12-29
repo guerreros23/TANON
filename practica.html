@@ -4266,7 +4266,10 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     };
     async function asalto(o) {
       const B = o.a, q = { x: o.de.x - B.x, y: (o.de.y - B.y) / K }, lejos = Math.hypot(q.x, q.y) || 1, n = Math.min(6, o.n), m = Math.min(5, o.m), R2 = reloj(), Q = caja(Math.min(q.x, -1.9) - 0.5, Math.min(q.y * K, -1.2) - 0.9, Math.max(q.x, 1.9) + 0.5, Math.max(q.y * K, 1.4) + 0.5), M2 = R2.con(mesa2(B, Q[0], Q[1], Object.assign({ tapan: 1 }, Q[2])));
-      const DF = m > 3 ? 0.9 : m ? 0.76 : 0.2, DA = m ? DF + 0.54 : 0.78, fila = (n2, i) => (i % 3 - (Math.min(3, n2 - Math.floor(i / 3) * 3) - 1) / 2) * 0.41, en = (g, r, k) => [Math.cos(g) * r - Math.sin(g) * k, 0.06 + Math.sin(g) * r + Math.abs(Math.cos(g)) * k], g0 = Math.atan2(q.y, q.x), gente = [[n, DA, 0.36], [m, DF, -0.34]];
+      const DF = m > 3 ? 0.9 : m ? 0.76 : 0.2, DA = m ? DF + 0.54 : 0.78, fila = (n2, i) => (i % 3 - (Math.min(3, n2 - Math.floor(i / 3) * 3) - 1) / 2) * 0.41, en = (g, r, k) => {
+        const c = Math.cos(g), s2 = Math.sin(g), q2 = c < 0 ? -k : k;
+        return [c * r - s2 * q2, 0.06 + s2 * r + c * q2];
+      }, g0 = Math.atan2(q.y, q.x), gente = [[n, DA, 0.36], [m, DF, -0.34]];
       const nota2 = (z) => {
         const g = g0 + z;
         let t = 0;
@@ -4381,7 +4384,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
         await R2.film(1050, lluvia);
         o.total();
       }
-      const G2 = o.gana ? delante(a) : delante(d), J = G2[Math.floor(G2.length / 2)] || G2[0], s = o.gana ? -1 : 1, p = sitio2(o.gana ? m ? DF + 0.08 : 0.4 : DA - 0.1, 0);
+      const G2 = o.gana ? delante(a) : delante(d), J = G2.slice().sort((x, y) => Math.abs(x.k0) - Math.abs(y.k0))[0], s = o.gana ? -1 : 1, p = sitio2(o.gana ? m ? DF + 0.08 : 0.4 : DA - 0.1, 0);
       o.cerca({ x: B.x + (m ? p[0] * 0.8 : p[0]), y: B.y + (m ? p[1] : p[1] * 0.5) * K - 0.12 }, 2);
       if (J) {
         const w = J.s0;
@@ -4391,8 +4394,9 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       }
       G2.forEach((f2, i) => {
         if (f2 !== J) M2.luego(0.06 + i * 0.04, () => {
+          const k = (f2.k0 < 0 ? -1 : 1) * (ux < 0 ? -1 : 1) * Math.max(0, 0.4 - Math.abs(f2.k0));
           f2.haz("ataca");
-          mueve(f2, -f2.s0 * 0.16);
+          f2.empuja(-ux * f2.s0 * 0.16 - uy * k, -uy * f2.s0 * 0.16 + ux * k);
         });
       });
       const mueren = o.gana ? vivos(d) : a.slice().sort((x, y) => x.r0 - y.r0).slice(0, Math.ceil(n / 2)), quedan = o.gana ? a : a.filter((f2) => mueren.indexOf(f2) < 0), fin = veces([[300, () => {
