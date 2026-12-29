@@ -72,7 +72,7 @@ Una partida es así:
 `cuenta` llega vacía si alguien ha entrado con el QR sin cuenta; entonces cuenta su nombre. Al guardar:
 
 - Quédate solo con esos campos y añade la fecha en el servidor.
-- Rechaza con un 400 lo que no encaje: más de 8 KB, `id` que no sea de 8 a 40 letras o números, menos de 2 o más de 6 jugadores, nombres de más de 24 letras, cuentas de más de 60, o puntos que no sean un número entero de 0 a 200.
+- Rechaza con un 400 lo que no encaje: más de 8 KB, `id` que no sea de 8 a 40 letras o números, menos de 2 o más de 8 jugadores, nombres de más de 24 letras, cuentas de más de 60, o puntos que no sean un número entero de 0 a 200.
 - Guárdalo donde la app guarde sus datos (su base de datos, o un archivo JSON fuera de la carpeta pública). Si es un archivo, escribe en uno temporal y renómbralo, para no dejarlo a medias.
 - Si la app pide un testigo CSRF en sus `POST`, añádelo a las cabeceras en la función `pide()` de `apartado.html`.
 - Para empezar de cero, basta con vaciar esa lista. Haz una copia antes.
