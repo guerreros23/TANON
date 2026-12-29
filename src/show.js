@@ -90,10 +90,11 @@ export function makeShow(X) { // X: unit, speed, cam, anchor, name, col, pop, ca
   const A = i => { const e = X.anchor(i); return e ? mid(e) : null; };
 
   /* ---- cartel inferior de los combates ---- */
-  const side = (i, n, right) => '<div class="sd ' + (right ? 'r' : '') + '" style="--c:' + (i === null ? '#c3202f' : X.col(i).c) + '">' + (i === null ? pic('i_dragon') : pic('i_sold' + X.colN(i))) + '<div><small>' + (i === null ? 'Dragón' : X.name(i)) + '</small><span><u>' + n + '</u>' + (i === null ? '' : ' + <s></s>') + '</span></div><b></b></div>';
+  const nom = i => '<small' + (X.name(i).length > 10 ? ' class="largo"' : '') + '>' + X.name(i) + '</small>';
+  const side = (i, n, right) => '<div class="sd ' + (i === null ? '' : 'so ') + (right ? 'r' : '') + '" style="--c:' + (i === null ? '#c3202f' : X.col(i).c) + '">' + (i === null ? pic('i_dragon') : pic('i_sold' + X.colN(i))) + '<div>' + (i === null ? '<small>Dragón</small>' : nom(i)) + '<span><u>' + n + '</u>' + (i === null ? '' : ' + <s></s>') + '</span></div><b></b></div>';
   function vsBar(i, a, j, d) { const h = $('hud'); h.innerHTML = '<div class="lt">' + side(i, a) + '<em>' + icon('espadas') + '</em>' + side(j, d, 1) + '<p></p></div>'; return h.firstChild; }
   function gunBar(f) { // quién dispara, el dado y a quién
-    const h = $('hud'), who = (i, t, right) => '<div class="sd ' + (right ? 'r' : '') + '" style="--c:' + X.col(i).c + '">' + pic('i_sold' + X.colN(i)) + '<div><small>' + X.name(i) + '</small><span>' + t + '</span></div></div>', need = GUN_HIT + (f.wall ? GUN_WALL : 0);
+    const h = $('hud'), who = (i, t, right) => '<div class="sd so ' + (right ? 'r' : '') + '" style="--c:' + X.col(i).c + '">' + pic('i_sold' + X.colN(i)) + '<div>' + nom(i) + '<span>' + t + '</span></div></div>', need = GUN_HIT + (f.wall ? GUN_WALL : 0);
     h.innerHTML = '<div class="lt gun">' + who(f.p, 'Cañón') + '<em><s></s></em>' + who(f.def, f.wall ? 'Muralla' : f.m + (f.m === 1 ? ' tropa' : ' tropas'), 1) + '<p>Acierta con un ' + need + ' o más</p></div>'; return h.firstChild;
   }
   const bajo = (a, b) => [a, b, { x: (a.x + b.x) / 2, y: Math.max(a.y, b.y) + 1.5 }]; // encuadre que deja sitio al cartel de abajo
