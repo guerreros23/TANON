@@ -170,7 +170,7 @@ export function makeShow(X) { // X: unit, speed, cam, anchor, name, col, pop, ca
         else if (M) t = F.monta(f.k, pie, { hecho: quietas });
         else { const vieja = f.k === 'fortaleza', o = vieja ? old.B[f.v] || B : B; t = F.brota(p, { n: vieja ? 'fort' : 'aldea', c, vieja, cap: B.cap, tr: vieja && o.tr, big: X.big, veloz, sale: !vieja && !veloz && B.tr, hecho: () => { quietas(); if (!vieja && !veloz && B.tr) tapaTropa(f.v, c); }, puesto: destapa }); if (t && vieja) { tapa(f.v, 'aldea' + c); if (B.cap) tapa(f.v, 'corona'); } }
       }
-      if (t) { await wait(t * 1000); await wait(Math.max(200, Math.min(veloz ? 230 : E ? 420 : 620, 2460 - (performance.now() - t0) / k0))); quietas(); } else { quietas(); if (!l) l = rotulo(); if (!E) shake(f.k === 'fortaleza' ? 1.1 : .5); snd('build', f.k); await wait(veloz ? 500 : 1150); } drop(l);
+      if (t) { await wait(t * 1000); await wait(Math.max(200, Math.min(veloz ? 230 : E ? 420 : 620, 2390 - (performance.now() - t0) / k0))); quietas(); } else { quietas(); if (!l) l = rotulo(); if (!E) shake(f.k === 'fortaleza' ? 1.1 : .5); snd('build', f.k); await wait(veloz ? 500 : 1150); } drop(l);
     },
     async start(f, old, v, commit) { // lo que dan las casillas de una aldea recién fundada
       commit(); const l = G(v).verts[f.v].h.map(h => [h, TERR[v.hexes[h].t]]).filter(x => x[1]); l.forEach(x => X.glow(x[0])); await wait(250); await all(l.map((x, i) => fly('i_' + x[1], scr(hpos(v, x[0])), A(f.p), { delay: i * 130, who: f.p })));

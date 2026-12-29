@@ -69,7 +69,9 @@ export async function repasa(o) { for (let i = 0; o.m && i < (o.q[0].length ? o.
 export const repasaDragon = async () => { for (const v of VER) if (L.dragon) await repasa(L.dragon[v]); if (L.fuego) await repasa(L.fuego); };
 const vez = []; let caben = 5; // los edificios que hay guardados: caben todos, salvo en una tele justita, que solo se queda con los últimos
 export const cabe = (k, justa) => { if (justa) caben = 3; return vez.indexOf(k) < 0 && vez.length < caben; }; // si se puede ir preparando sin echar a otro
+let mini = null; // el navegador deja para luego lo pintado en un lienzo y lo hace de golpe la primera vez que se usa, en plena escena: así queda hecho antes, de uno en uno
+const asienta = async o => { mini = mini || lienzo(1, 1).getContext('2d'); for (const c of o && o.getContext ? [o] : Object.keys(o).map(n => o[n])) if (c && c.getContext) { await hueco(); mini.drawImage(c, 0, 0, 1, 1, 0, 0, 1, 1); mini.getImageData(0, 0, 1, 1); } return o; };
 export const pide = k => { // trae una lámina y la prepara
-  if (!cola[k]) cola[k] = carga(k).then(o => { L[k] = o; }, () => { cola[k] = null; }); if (k === 'torre' || !(LAM[k] && LAM[k].pu)) return cola[k]; // las piedras de la torre valen para más cosas
+  if (!cola[k]) cola[k] = carga(k).then(asienta).then(o => { L[k] = o; }, () => { cola[k] = null; }); if (k === 'torre' || !(LAM[k] && LAM[k].pu)) return cola[k]; // las piedras de la torre valen para más cosas
   const i = vez.indexOf(k); if (i >= 0) vez.splice(i, 1); vez.push(k); const p = cola[k]; if (vez.length > caben) { const v = vez.shift(); if (L[v]) { delete L[v]; delete cola[v]; } else vez.unshift(v); } return p;
 };
