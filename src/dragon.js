@@ -68,6 +68,13 @@ export function hazDragon(K_) {
     if (mal) { T.wait(260).then(() => { if (!T.para()) T.snd('bufa'); }); await T.film(500, t => { D.ve('suelo', t < 440 ? paso(POSA, t) : 13); D.pon(B, 0, DRAG.s); }); return deja(); }
     let voz = 0; await T.film(830, t => { D.ve('suelo', paso(POSA, t)); D.pon(B, 0, DRAG.s); if (t > 300 && !voz) { voz = 1; ruge(N); } }); if (T.para()) deja(); else T.wait(650).then(deja); // se queda encima hasta que el polvo se posa
   }
+  async function pasa(A, C, R) { // sale volando de donde está posado, cruza por encima de C y se pierde de vista. R: a cuánto queda el borde de lo que se ve
+    let dx = C.x - A.x, dy = C.y - A.y, d = Math.hypot(dx, dy); if (d < .8) { dx = 1; dy = -.25; d = 1.03; } dx /= d; dy /= d; const cerca = d < R + .6, a = cerca ? A : { x: C.x - dx * (R + 1.6), y: C.y - dy * (R + 1.6) }, b = { x: C.x + dx * (R + 2.4), y: C.y + dy * (R + 2.4) - .6 }, D = criatura(), q1 = { x: 2 * C.x - (a.x + b.x) / 2, y: 2 * C.y - (a.y + b.y) / 2 + .5 }, TV = tope(700 + 170 * Math.hypot(b.x - a.x, b.y - a.y), 1500, 2100); let vez = 0, voz = 0; // una curva que pasa por delante de C
+    if (cerca) { X.dragon(false); D.ve('suelo', 0); D.pon(A, 0, DRAG.s); T.snd('bufa'); await T.film(380, t => { D.ve('suelo', paso(SALTA, t)); D.pon(A, 0, DRAG.s); }); T.snd('despega'); T.shake(.7); mesa(A, 4.4, 3.2, { y: .62, res: 130 }).corona({ n: 16, s: 2.4, g: .13, v: 1, r: .4, a: .7 }); }
+    await T.film(TV, t => { const q = t / TV, p = 1 - q, x = p * p * a.x + 2 * p * q * q1.x + q * q * b.x, y = p * p * a.y + 2 * p * q * q1.y + q * q * b.y, vx = p * (q1.x - a.x) + q * (b.x - q1.x), vy = p * (q1.y - a.y) + q * (b.y - q1.y), V = vista(Math.atan2(-vy / K, vx) / RAD), f = .56 + t * .0025, n = Math.floor(f - .1), z = (cerca ? mez(.64, 2.1, Math.sin(Math.min(1, q / .4) * Math.PI / 2)) : 2) + .07 * Math.sin((f - .35) * PI2);
+      if (n > vez) { vez = n; T.snd('ala'); } if (q > .36 && !voz) { voz = 1; T.snd('dragon'); T.shake(1.1); } if (cerca && t < 170) D.ve('aire', t < 50 ? 0 : t < 110 ? 1 : 2, false, z); else D.ve(V.lam, Math.floor(f % 1 * 12) % 12, V.flip, z); D.pon({ x, y }, z, talla(z), -V.giro * (V.flip ? -1 : 1)); });
+    D.fuera();
+  }
   const boca = (n, i) => { const q = LAM.bocas[n][i], s = DRAG.s, z = q[2] * s; return { x: q[0] * s, y: (q[1] * s + z * H) / K, z, dx: q[3], dys: q[4], dz: q[5] }; }; // dónde le queda la boca en un dibujo, desde donde pisa
   const posa = D => { desde = performance.now(); X.dragon(true); D.vete(); }; // vuelve a ser el dibujo del mapa
   function ruge(N, i, d) { const b = boca('dl', i || 6); if (d) { b.x += d.x; b.y += d.y; } T.snd('dragon'); T.shake(.8); for (let i = 0; i < 4; i++) N.mete(rugido(b.x, b.y * K - b.z * H, i * .085), 4); for (let i = 0; i < 5; i++) N.polvo({ x: b.x, y: b.y, z: b.z, vx: az(.4, .9), vy: az(.2, .7), vz: az(.1, .5), r0: .03, r1: .17, v: .9, a: .5, m: 'humo', en: .3 + i * .05, f: 1.6 }); }
@@ -101,5 +108,5 @@ export function hazDragon(K_) {
   function resopla(i) { // dos bocanadas de humo por la nariz
     const p = T.posado(); if (!p) return; const b = boca('dr', i), E = mesa({ x: p.x, y: p.y + DRAG.y * K }, 2.2, 2.2, { x: .26, y: .72, res: 120 }); for (let j = 0; j < 16; j++) { const en = Math.floor(j / 8) * .55 + az(0, .18); E.polvo({ x: b.x, y: b.y, z: b.z, vx: b.dx * az(.5, 1.25), vy: az(.05, .45), vz: az(.05, .55), r0: .045, r1: az(.17, .29), v: az(1, 1.9), a: .85, f: 1.6, m: j % 2 ? 'claro' : 'humo', en }); if (j % 8 === 0) E.luz({ x: b.x, y: b.y, z: b.z, r0: .05, r1: .16, v: .4, a: .9, c: '255,140,50', en }); }
   }
-  return { descansa, criatura, viaje, vuela, sopla, ruge, posa, talla, boca, CHORRO };
+  return { descansa, criatura, pasa, viaje, vuela, sopla, ruge, posa, talla, boca, CHORRO };
 }

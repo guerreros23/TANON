@@ -3,6 +3,13 @@ import { newGame, act, view, autoSize, migrate, VER, MAX_J, TEAMS, teamOf, teamS
 import { botAct, botAnswer } from './bot.js';
 const BOTS = ['Aldonza', 'Berengario', 'Cunegunda', 'Drogo', 'Elvira', 'Froilán', 'Gonzalo', 'Hildegarda'], COLORES = Array.from({ length: MAX_J }, (_, i) => i);
 const KEY = 'vb-mesa';
+// Lo espectacular que es un ataque: las tropas que caen, los edificios que se rompen y lo ajustado que ha estado en los dados. a, d: la partida antes y después; antes: la nota del combate del que sale una conquista
+export function vistoso(f, a, d, antes) {
+  const T = s => Object.keys(s.B).reduce((n, v) => n + s.B[v].tr, 0), caen = Math.max(0, T(a) - T(d)), justo = (x, y) => Math.max(0, 5 - 1.7 * Math.abs(x - y)) + (x >= y ? Math.max(0, f.d - f.a) * 1.2 : 0); // ganar siendo menos vale más
+  if (f.type === 'shot') return .5 + (f.hit ? 2 : 0) + caen * 2 + (f.broke ? 6 : 0) + (f.full ? 2 : 0) + (f.wall && f.hit ? 2 : 0);
+  if (f.type === 'loot') return f.k !== 'conquistar' ? 0 : 6 + (antes || 0) * .5 + (a.B[f.v] && a.B[f.v].e ? 3 : 0);
+  if (f.type !== 'combat') return 0; if (f.hunt) return (f.win ? 9 : 2) + caen * 1.5 + justo(f.a + f.da, f.d); return 2 + caen * 2 + justo(f.a + f.da, f.d + f.dd);
+}
 export function saved(kind) { try { const o = JSON.parse(localStorage.getItem(KEY + kind)); if (!(o && o.g && o.g.phase !== 'over' && Date.now() - o.at < 3 * 864e5)) return null; migrate(o.g); if (o.opt.len === undefined) o.opt = { len: 1, timer: o.opt.timer || 0, size: o.opt.size || 0, teams: 0 }; return o; } catch (e) { return null; } }
 
 export function makeTable(o) { // o: kind, code, change(), busy(), old, fija (código fijo de la mesa)
@@ -48,8 +55,13 @@ export function makeTable(o) { // o: kind, code, change(), busy(), old, fija (c�
   T.drop = i => { if (T.g || !T.seats[i]) return; T.seats.splice(i, 1); changed(); };
   T.leave = id => { const x = T.seats.filter(y => y.id === id)[0]; if (!x) return; x.on = false; x.off = Date.now(); changed(); };
   T.start = () => { if (T.g || T.seats.length < 2) return; if (T.opt.teams && !per()) throw new Error('Los equipos tienen que ser iguales.'); T.g = newGame(T.seats.map(x => ({ id: x.id, name: x.name, color: x.color, bot: x.bot })), { size: T.opt.size, timer: T.opt.timer, teams: T.opt.teams, target: metas()[T.opt.len] }); changed(); };
-  T.act = (i, a) => { if (!T.g) throw new Error('La partida no ha empezado.'); act(T.g, i, a); lastAct = Date.now(); changed(); };
-  T.again = () => { T.g = null; T.seats = T.seats.filter(x => x.bot || x.on); try { localStorage.removeItem(KEY + o.kind); } catch (e) {} changed(); };
+  T.jug = null; let ult = 0; // la jugada de la partida: el ataque más vistoso, con cómo estaba todo antes y después. Solo vive en esta pantalla: si se recarga, se pierde y no se repite
+  T.act = (i, a) => {
+    if (!T.g) throw new Error('La partida no ha empezado.'); const foto = () => JSON.parse(JSON.stringify(view(T.g, -1))), ataca = ['attack', 'hunt', 'shoot', 'loot'].indexOf(a.t) >= 0, antes = ataca ? foto() : null, n = T.g.fxn; act(T.g, i, a); lastAct = Date.now();
+    if (ataca) try { const f = T.g.fx.filter(x => x.i > n && ['combat', 'shot', 'loot'].indexOf(x.type) >= 0)[0], v = f && foto(), z = f ? vistoso(f, antes, v, ult) : 0; if (f && f.type === 'combat') ult = z; if (z > 0 && (!T.jug || z >= T.jug.z)) T.jug = { id: T.g.id, z, f: JSON.parse(JSON.stringify(f)), a: antes, v, r: T.g.round }; } catch (e) { console.warn('jugada', e.message); }
+    changed();
+  };
+  T.again = () => { T.g = null; T.jug = null; T.seats = T.seats.filter(x => x.bot || x.on); try { localStorage.removeItem(KEY + o.kind); } catch (e) {} changed(); };
   T.view = i => { const v = view(T.g, i); v.left = T.dl ? Math.max(0, Math.round((T.dl - Date.now()) / 1000)) : null; v.players.forEach((p, j) => { p.on = T.seats[j].bot || T.seats[j].on; }); return v; };
   T.lobby = i => ({ ver: VER, code: T.code, me: i, opt: T.opt, per: per(), metas: metas(), size: T.opt.size || autoSize(Math.max(2, T.seats.length)), seats: T.seats.map(x => ({ name: x.name, color: x.color, bot: x.bot, on: x.on })) });
   // El anfitrión puede dejar que un bot termine el turno de alguien que no está

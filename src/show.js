@@ -1,5 +1,5 @@
 // El espectáculo: cámara, soldados que marchan, dragón que vuela, edificios que caen y recursos que viajan a cada jugador.
-import { G, RES, TERR, EVENTS, EDIF, GUN_HIT, GUN_WALL } from './engine.js';
+import { G, ally, RES, TERR, EVENTS, EDIF, GUN_HIT, GUN_WALL } from './engine.js';
 import { art, pic, icon, die, vpos, hpos, world, mapBox, bultos, camino, preload, SPOT, PIE, DRAG, K, H } from './map.js';
 import { makeAnima } from './anima.js';
 import { play as snd, buzz } from './fx.js';
@@ -106,7 +106,7 @@ export function makeShow(X) { // X: unit, speed, cam, anchor, name, col, pop, ca
   function marcador(f, j, suma, fin) { // el cartel del combate: los dados ruedan con dado() y total() dice quién gana
     const h = vsBar(f.p, f.a, j, f.d), q = c => h.querySelectorAll(c), dice = t => { h.querySelector('p').textContent = t; };
     dice(j === null ? '¡A por el dragón!' : X.isMe(f.p) ? 'Atacas a ' + X.name(j) : X.name(f.p) + (X.isMe(j) ? ' te ataca' : ' ataca a ' + X.name(j))); // desde el principio, para que el cartel no cambie de alto
-    return { dice, dado() { q('s').forEach((e, i) => { e.innerHTML = die(i ? f.dd : f.da, 1); }); }, total() { const t = q('.sd > b'), s = q('.sd'); t[0].textContent = f.a + f.da; t[1].textContent = suma; s[f.win ? 1 : 0].classList.add('lose'); s[f.win ? 0 : 1].classList.add('win'); dice(fin); } };
+    const fase = X.fase || (() => {}); return { dice, dado() { fase('choque'); q('s').forEach((e, i) => { e.innerHTML = die(i ? f.dd : f.da, 1); }); }, total() { fase('golpe'); const t = q('.sd > b'), s = q('.sd'); t[0].textContent = f.a + f.da; t[1].textContent = suma; s[f.win ? 1 : 0].classList.add('lose'); s[f.win ? 0 : 1].classList.add('win'); dice(fin); } };
   }
   const F = makeAnima(X, { film, wait, at, snd, shake, para: () => skip, posado: () => { const v = !corre && $('pcs') && X.mapa(); if (!v) return null; V = v; return hpos(v, v.dragon); }, bultos: () => bultos(X.mapa(), velado), pon: (e, suelo) => { live.add(e); $(suelo ? 'suelo' : 'actors').appendChild(e); }, quita: drop });
   async function dragonFly(from, to, toca, mas, sopla) { // toca: lo que pasa al pisar la casilla nueva; mas: otros recuadros que se tienen que ver; sopla: la abrasa al llegar
@@ -140,6 +140,8 @@ export function makeShow(X) { // X: unit, speed, cam, anchor, name, col, pop, ca
   const estorba = (v, O, solo) => { // dónde se puede pelear: 0 si el punto está libre; más si es un tejado, una fachada, el dragón o el agua. En casillas, desde O; solo: sin contar al dragón, que es con quien se pelea
     const T = v.hexes.map((h, i) => hpos(v, i)), C = Object.keys(v.B).map(q => vpos(v, +q)), D = hpos(v, v.dragon); return (x, y) => { const X = O.x + x, Y = O.y + y * K, t = Math.min.apply(null, T.map(p => Math.hypot(p.x - X, (p.y - Y) / K))); let n = t > .98 ? 1.2 : 0; C.forEach(p => { const a = Math.abs(p.x - X), b = Y - p.y; if (a < .6 && b > -.8 && b < .46) n += b < .14 ? 1 : .3; }); if (!solo && Math.abs(D.x - X) < .75 && Y - D.y > -1 && Y - D.y < .05) n += .9; return n; };
   };
+
+  const tope1 = n => Math.max(1, Math.min(2.4, n));
 
   /* ---- escenas ---- */
   const SC = {
@@ -178,9 +180,9 @@ export function makeShow(X) { // X: unit, speed, cam, anchor, name, col, pop, ca
       const hueco = () => { const g = G(v), o = g.verts[f.v], l = []; o.h.forEach(i => { const c = g.hexes[i], x = c.x - o.x, y = c.y - o.y; [-.6, .6].forEach(s => l.push({ x: x * .95 - y * s, y: y * .95 + x * s, z: 0 })); }); const nota = p => Math.min(.9, Math.min.apply(null, Object.keys(v.B).map(q => Math.hypot(g.verts[q].x - o.x - p.x, g.verts[q].y - o.y - p.y)))) + .12 * p.y; return l.sort((a, b) => nota(b) - nota(a))[0]; }; // si falla, cae en la casilla de al lado, donde no haya nada
       const C = X.calm ? null : F.canon({ de: { x: Q.x + SPOT.e.x, y: Q.y + SPOT.e.y + .1 }, B, tipo: k ? 'roto' : f.hit ? (f.kill ? 'tropa' : 'aldea') : muro ? 'muro' : 'falla', k, caen: f.kill, c, nv: v.B[f.v].lv, hueco: hueco(), lleno: f.full }), ok = C && await F.lista(C.usa), trozos = ok && F.lista(C.luego); let rueda = 0;
       const tira = () => { dado.innerHTML = die(1 + Math.floor(Math.random() * 6)); }, cae = () => { clearInterval(rueda); dado.innerHTML = die(f.die); };
-      if (ok) { await wait(420); tapa(f.from, 'e_canon'); await C.mecha(); await trozos; wait(60).then(() => { if (!skip) X.cam(bajo(Q, B), 6, .8); }); tira(); rueda = setInterval(tira, 95); fogonazo(.28, 240); await C.vuela(() => { if (!skip) X.cam([{ x: B.x - (k ? .2 : 0), y: B.y + .45 }], k ? 3 : 3.9, .8); }); cae(); if (muro) tapa(f.v, 'e_muralla'); } // la cámara se acerca a ver el destrozo
+      if (ok) { await wait(420); tapa(f.from, 'e_canon'); await C.mecha(); await trozos; wait(60).then(() => { if (!skip) X.cam(bajo(Q, B), 6, .8); }); tira(); rueda = setInterval(tira, 95); fogonazo(.28, 240); if (X.fase) X.fase('choque'); await C.vuela(() => { if (!skip) X.cam([{ x: B.x - (k ? .2 : 0), y: B.y + .45 }], k ? 3 : 3.9, .8); }); cae(); if (muro) tapa(f.v, 'e_muralla'); } // la cámara se acerca a ver el destrozo
       else { await wait(500); snd('boom'); tira(); rueda = setInterval(tira, 95); await wait(900); cae(); snd(f.hit ? 'impacto' : 'thud'); }
-      commit(); if (ok) C.golpe(); const fin = wait(k ? 2450 : 1500); sd[f.hit ? 1 : 0].classList.add('lose'); // los trozos tapan el edificio justo cuando desaparece del mapa
+      if (X.fase) X.fase('golpe'); commit(); if (ok) C.golpe(); const fin = wait(k ? 2450 : 1500); sd[f.hit ? 1 : 0].classList.add('lose'); // los trozos tapan el edificio justo cuando desaparece del mapa
       if (f.hit) {
         const l = shotLine(f); dice(f.full ? '¡De lleno!' : '¡Impacto!'); await wait(750); if (l) { dice(l); await wait(f.rob ? 750 : 900); }
         if (f.rob) { dice(botin(f.p, f.def)); snd('coin'); await fly('i_saco', scr(B), A(f.p), { ms: 950, who: f.p }); await wait(350); } else if (!l) { dice('No quedaba nada que llevarse'); await wait(900); }
@@ -210,7 +212,7 @@ export function makeShow(X) { // X: unit, speed, cam, anchor, name, col, pop, ca
       const B = vpos(v, f.v), o = old.B[f.v] || {}, c = X.colN(f.p), d = X.colN(f.d), e = f.k !== 'saquear' && o.e && F.hay(o.e) ? o.e : null, P = old.pend || {}, suyas = Object.keys(v.B).map(Number).filter(x => x !== f.v && v.B[x].o === f.p).sort((a, b) => dirOf(B, vpos(v, a)).l - dirOf(B, vpos(v, b)).l), sale = v.B[P.from] ? P.from : suyas[0], mano = s => (s.players[f.d].nHand || 0), n = Math.max(0, Math.min(2, mano(old) - mano(v)));
       const lleva = l => (l.length ? all(l.map((p, i) => fly('i_saco', scr({ x: B.x + p.x, y: B.y + p.y }), A(f.p), { ms: 1000, delay: i * 160, who: f.p }))) : vacio()).then(commit), vacio = async () => { const d = label({ x: B.x, y: B.y - 1 }, f.p, 'no encuentra nada', !X.calm); await wait(1100); drop(d); }, rotulo = () => { const l = label({ x: B.x, y: B.y - (X.calm ? .95 : 1.2) }, f.p, '¡Conquistada!', !X.calm); snd('win'); burst('conf', scr(B)); return l; };
       vela(v, B); X.cam([{ x: B.x - (e ? .12 : 0), y: B.y + .1 }], e ? 3.4 : 3.8, .9); const listo = X.calm ? null : F.lista([].concat(e || [], f.k === 'saquear' ? '=i_saco' : [])), ok = listo && await F.lista(['tropa' + c, 'tropa' + d]); // el edificio puede llegar mientras los soldados corren
-      if (ok) { let l = null; const r = await F.botin({ k: f.k, de: sale === undefined ? { x: B.x + 2, y: B.y + 1 } : vpos(v, sale), a: B, n: f.k === 'conquistar' ? v.B[f.v].tr : P.n || 2, c, d, nv: o.lv || 1, sacos: n, lleva, listo, rompe: e ? () => F.rompe(e, casa(B, e)) : f.k === 'arrasar' ? () => {} : null, hecho: () => { commit(); if (f.k === 'conquistar') { tapa(f.v, 'sold' + c); wait(200).then(() => { if (!skip) l = rotulo(); }); } } });
+      if (ok) { let l = null; const r = await F.botin({ k: f.k, de: sale === undefined ? { x: B.x + 2, y: B.y + 1 } : vpos(v, sale), a: B, n: f.k === 'conquistar' ? v.B[f.v].tr : P.n || 2, c, d, nv: o.lv || 1, sacos: n, lleva, listo, rompe: e ? () => F.rompe(e, casa(B, e)) : f.k === 'arrasar' ? () => {} : null, hecho: () => { if (X.fase) X.fase('golpe'); commit(); if (f.k === 'conquistar') { tapa(f.v, 'sold' + c); wait(200).then(() => { if (!skip) l = rotulo(); }); } } });
         if (f.k === 'conquistar') { await wait(e ? 2000 : 1250); r.entran(); await wait(420); drop(l); } else await wait(f.k === 'arrasar' ? 700 : 350); return; }
       if (f.k === 'saquear') { snd('coin'); await lleva(Array.from({ length: n }, () => ({ x: 0, y: 0 }))); }
       if (f.k === 'conquistar') { await wait(400); commit(); const l = rotulo(); await wait(1700); drop(l); }
@@ -252,12 +254,20 @@ export function makeShow(X) { // X: unit, speed, cam, anchor, name, col, pop, ca
     },
     async mission(f) { X.pop(X.popHTML(f)); snd('premio', 5); burst('conf', mapMid(.35), { u: 120 }); await wait(2300); X.pop(''); },
     async title(f) { X.pop(X.popHTML(f)); snd('premio', 4); burst('conf', mapMid(.35), { u: 120 }); await wait(2100); X.pop(''); },
-    async win(f) { X.home(); X.pop(X.popHTML(f)); X.victoria(); for (let i = 0; i < 6; i++) { const m = mapMid(rnd(.2, .5)); burst('conf', { x: m.x + rnd(-.3, .3) * window.innerWidth, y: m.y }, { u: 130 }); await wait(520); } X.pop(''); },
+    async win(f, old, v) {
+      const caps = Object.keys(v.B).map(Number).filter(x => v.B[x].cap && ally(v, v.B[x].o, f.p)).sort((a, b) => (v.B[b].o === f.p) - (v.B[a].o === f.p)), C = caps.map(x => { const p = vpos(v, x); return { x: p.x, y: p.y, c: X.colN(v.B[x].o), nv: v.B[x].lv }; }); let n = null; X.victoria();
+      if (X.calm || !C.length || !(await F.lista(['humo', 'dragon', '=i_coronaxl'].concat(C.map(p => 'tropa' + p.c)), 900))) { X.home(); X.pop(X.popHTML(f)); for (let i = 0; i < 6; i++) { const m = mapMid(rnd(.2, .5)); burst('conf', { x: m.x + rnd(-.3, .3) * window.innerWidth, y: m.y }, { u: 130 }); await wait(520); } X.pop(''); return; }
+      const uno = C.length === 1, foco = C.map(p => ({ x: p.x, y: p.y + (uno ? .1 : 0) })), D = hpos(v, v.dragon), rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).join(','), mira = k => { if (!skip) X.cam([{ x: C[k].x, y: C[k].y + .1 }], uno ? 3.6 : 4, 1); }; X.cine(true);
+      const ys = foco.map(p => p.y), abre = () => X.cam(uno ? foco : foco.concat({ x: foco[0].x, y: Math.max.apply(null, ys) + .22 * (Math.max.apply(null, ys) - Math.min.apply(null, ys)) + .8 }), uno ? 6.2 : 6.5, uno ? 1 : .8); abre(); const m = box($('map')), q0 = X.cuadro(), s = Math.min(m.width / q0[2], m.height / q0[3]), V0 = [q0[0] + q0[2] / 2 - m.width / s / 2, q0[1] + q0[3] / 2 - m.height / s / 2, q0[0] + q0[2] / 2 + m.width / s / 2, q0[1] + q0[3] / 2 + m.height / s / 2]; // cómo se verá al abrirse, para que los fuegos llenen el cielo
+      mira(0); await wait(650);
+      try { await F.fiesta({ C, v: V0, tam: uno ? 1 : tope1(m.height * .075 / (s * .62)), colores: Array.from(new Set(caps.map(x => X.col(v.B[x].o).c))), luz: rgb(X.col(f.p).c), dragon: { x: D.x, y: D.y + DRAG.y * K }, noche: noche(), oscuro: ['tormenta', 'eclipse', 'luna'].indexOf(v.event) >= 0, mira, corona: k => tapa(caps[k], 'corona'), rotulo: () => { const m = $('map'); if (!m || skip) return; mk('gana', pic('i_coronaxl') + '<b>' + X.titulo(f) + '</b>', m); snd('win'); burst('conf', mapMid(.3), { u: 120 }); }, lejos: () => { if (!skip) abre(); } }); } finally { X.cine(false); }
+    },
   };
   return {
     has: t => !!SC[t], preload: () => preload(['a_carro', 'a_espia', 'i_saco', 'i_carta', 'i_dragon'].concat([0, 1, 2, 3, 4, 5, 6, 7].map(i => 'i_sold' + i), ['madera', 'piedra', 'trigo', 'oveja', 'mana'].map(r => 'i_' + r))).then(() => { const v = X.mapa(); F.prepara(v && v.players ? v.players.map(p => p.color) : [], v && v.B ? Object.keys(v.B).map(k => v.B[k].e).concat(X.lite() ? [] : Object.keys(EDIF)).filter((e, i, l) => e && l.indexOf(e) === i) : []); }),
     async run(f, old, v, commit) { skip = false; corre = true; V = v; let done = false; const pelea = f.type === 'combat' || f.type === 'shot' || f.type === 'dragon' || (f.type === 'event' && f.k === 'horda'), claro = on => { const m = $('map'); if (m && (pelea || f.type === 'loot' || f.type === 'play' || f.type === 'build' || f.k === 'vuelo')) m.classList.toggle('claro', on); }; if (pelea) X.lucha(1); claro(true); // la niebla se aparta mientras hay acción
       const c = () => { if (!done) { done = true; commit(); } }; try { await SC[f.type](f, old, v, c); } catch (e) { if ($('world')) console.warn('escena', f.type, e); } finally { if (pelea) X.lucha(-1); claro(false); if (skip) F.corta(); destapa(); desvela(); Array.from(live).forEach(e => { if (!e.classList.contains('rib') && !e.classList.contains('tabla')) drop(e); }); nohud(); X.pop(''); X.dragon(true); skip = corre = false; } return done; }, // el polvo que quede en el aire se va solo
+    respira: ms => { skip = false; return ms > 0 ? new Promise(r => { const o = { r: () => { clearTimeout(o.t); pend.delete(o); r(); } }; o.t = setTimeout(o.r, ms); pend.add(o); }) : Promise.resolve(); }, // una pausa que también se puede saltar
     skip() { skip = true; Array.from(pend).forEach(o => o.r()); P = []; },
     clear() { skip = true; F.corta(); Array.from(pend).forEach(o => o.r()); Array.from(live).forEach(drop); P = []; },
   };

@@ -18,7 +18,7 @@
     t = hasta; anima(); await RT.mc(); const l = rf; rf = []; l.forEach(q => { try { q.f(t); } catch (e) { V.errores.push(String(e.stack || e)); } }); await RT.mc(); anima();
   };
   V.sigue = async (ms, real) => { for (let i = 0; i < ms; i += 40) { await V.paso(40); if (real) await new Promise(r => RT.st(r, real)); } }; // real: deja además un respiro de verdad, para que se abran las imágenes
-  V.hasta = async (fn, max) => { for (let i = 0; i < (max || 60000); i += 40) { if (fn()) return true; await V.paso(40); } return false; };
+  V.hasta = async (fn, max) => { for (let i = 0; i < (max || 60000); i += 40) { if (fn()) return true; await V.paso(40); if (i % 200 === 0) await new Promise(r => RT.st(r, 4)); } return false; };
   const OAC = window.OfflineAudioContext; let ac = null, t0 = 0; window.AudioContext = function () { const c = ac = new OAC(2, 44100 * (window.__segundos || 100), 44100); t0 = t; Object.defineProperty(c, 'currentTime', { get: () => (t - t0) / 1000 }); Object.defineProperty(c, 'state', { get: () => 'running' }); c.resume = c.suspend = () => Promise.resolve(); return c; };
   V.sonido = async (a, b) => { // lo que ha sonado entre dos momentos, en wav
     if (!ac) return ''; delete ac.currentTime; const r = await ac.startRendering(), i0 = Math.max(0, Math.round((a - t0) * 44.1)), n = Math.round((b - a) * 44.1), L = r.getChannelData(0), R = r.getChannelData(1), o = new DataView(new ArrayBuffer(44 + n * 4)), w = (p, s) => { for (let i = 0; i < 4; i++) o.setUint8(p + i, s.charCodeAt(i)); };
