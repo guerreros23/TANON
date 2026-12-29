@@ -3,7 +3,7 @@
 from pieces import *
 import scenes
 rad=math.radians
-CLAVE='#0fd23c' # la tela; si se cambia, hay que cambiarla tambien en src/anima.js
+CLAVE='#0fd23c' # la tela: laminas.py mide como queda con esta luz y se lo apunta al juego en src/laminas.js
 def gira(p,rx=0,ry=0,rz=0): p.rotation_euler=(rad(rx),rad(ry),rad(rz)); return p
 def pieza(fn,x=0,y=0,z=0,rx=0,ry=0,rz=0): p,b=grupo(); fn(); cierra(p,b,x,y,z); return gira(p,rx,ry,rz)
 # ---------- soldado ----------

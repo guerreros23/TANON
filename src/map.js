@@ -73,6 +73,12 @@ export const PIE = { torre: .052, mercado: -.001, templo: -.009, cuartel: -.024,
 export const DRAG = { s: .66, y: -.42 }; // tamaño del dragón posado y dónde pone los pies, respecto al centro de la casilla
 const EDGE = '#2b160a';
 let vivo = ''; export const ponVivo = h => { vivo = h; }; // el dragón que respira (dragon.js), cuando sus dibujos ya están listos
+// Un tramo de camino: sus extremos, su color y el dibujo de los adoquines según hacia dónde va
+const tramo = (s, e) => { const E = G(s).edges[e], A = G(s).verts[E.a], B = G(s).verts[E.b], c = s.players[s.E[e]].color; let an = Math.round(Math.atan2(A.y - B.y, B.x - A.x) * 180 / Math.PI); an = (an + 360) % 180; return { a: pj(A), b: pj(B), va: E.a, vb: E.b, q: PCOL[c], n: 'road' + c + '_' + (an === 90 ? 0 : an === 150 ? 1 : 2) }; };
+const CAPAS = q => [[.33, EDGE, 0], [.33, EDGE, .05], [.265, q.d, .05], [.265, q.k || '#fff6de', 0]]; // borde oscuro, canto y bordillo claro
+export function camino(s, e) { // el mismo camino, para pintarlo en un lienzo con las cuentas en casillas: así se puede quemar
+  const t = tramo(s, e); return { a: t.a, b: t.b, va: t.va, vb: t.vb, n: t.n, clave: e + '_' + s.E[e], pinta(c, im, codos) { c.lineCap = 'round'; CAPAS(t.q).forEach(z => { c.lineWidth = z[0]; c.strokeStyle = z[1]; c.beginPath(); c.moveTo(t.a.x, t.a.y + z[2]); c.lineTo(t.b.x, t.b.y + z[2]); c.stroke(); }); c.drawImage(im, (t.a.x + t.b.x) / 2 - .625, (t.a.y + t.b.y) / 2 - .625, 1.25, 1.25); codos.forEach(p => { c.fillStyle = t.q.j; c.beginPath(); c.ellipse(p.x, p.y, .1, .09, 0, 0, 7); c.fill(); }); } };
+}
 // Piezas vivas, cada una con su clave para no redibujar lo que no cambia
 export function pieces(s, no, big) {
   const g = G(s), out = []; const col = p => s.players[p].color;
@@ -80,11 +86,10 @@ export function pieces(s, no, big) {
   // Caminos por capas (borde oscuro, canto, bordillo claro y adoquines): los tramos seguidos se funden en uno
   const J = {};
   Object.keys(s.E).forEach(e => {
-    const E = g.edges[e], A = g.verts[E.a], B = g.verts[E.b], a = pj(A), b = pj(B), q = PCOL[col(s.E[e])], k = e + '_' + s.E[e];
-    const ln = (w, c, y) => '<line x1="' + f(a.x) + '" y1="' + f(a.y + y) + '" x2="' + f(b.x) + '" y2="' + f(b.y + y) + '" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round"/>';
-    let an = Math.round(Math.atan2(A.y - B.y, B.x - A.x) * 180 / Math.PI); an = (an + 360) % 180; const o = an === 90 ? 0 : an === 150 ? 1 : 2;
-    out.push({ k: 'ra' + k, y: -94, c: 'road', h: ln(.33, EDGE, 0) + ln(.33, EDGE, .05) }, { k: 'rb' + k, y: -93, c: 'road', h: ln(.265, q.d, .05) },
-      { k: 'rc' + k, y: -92, c: 'road', h: ln(.265, q.k || '#fff6de', 0) }, { k: 'rd' + k, y: -91, c: 'road', h: image('road' + col(s.E[e]) + '_' + o, (a.x + b.x) / 2, (a.y + b.y) / 2, 1.25) });
+    const E = g.edges[e], t = tramo(s, e), a = t.a, b = t.b, z = CAPAS(t.q), k = e + '_' + s.E[e];
+    const ln = ([w, c, y]) => '<line x1="' + f(a.x) + '" y1="' + f(a.y + y) + '" x2="' + f(b.x) + '" y2="' + f(b.y + y) + '" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round"/>';
+    out.push({ k: 'ra' + k, y: -94, c: 'road', h: ln(z[0]) + ln(z[1]) }, { k: 'rb' + k, y: -93, c: 'road', h: ln(z[2]) },
+      { k: 'rc' + k, y: -92, c: 'road', h: ln(z[3]) }, { k: 'rd' + k, y: -91, c: 'road', h: image(t.n, (a.x + b.x) / 2, (a.y + b.y) / 2, 1.25) });
     [E.a, E.b].forEach(v => { const z = v + '_' + s.E[e]; J[z] = (J[z] || 0) + 1; });
   });
   Object.keys(J).forEach(z => { const q = z.split('_'), P = vpos(s, +q[0]); if (!s.B[q[0]]) out.push({ k: 'rj' + z, y: -90, c: 'road', h: '<ellipse cx="' + f(P.x) + '" cy="' + f(P.y) + '" rx=".1" ry=".09" fill="' + PCOL[col(+q[1])].j + '"/>' }); });

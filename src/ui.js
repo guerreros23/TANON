@@ -533,7 +533,7 @@ const slideHTML = x => pic(x[0], x[3]) + '<span><b>' + x[1] + '</b><small>' + x[
 const diapo = () => { // de vez en cuando, cómo va el ranking
   const R = (U.rank || []).filter(f => f.g > 0), C = R.filter(f => f.k), y = l => l.slice(0, -1).join(', ') + (l.length > 1 ? ' y ' : '') + l[l.length - 1], vic = n => n + (n === 1 ? ' victoria' : ' victorias');
   if (C.length && slide % 4 === 3) return ['i_coronaxl', (C.length > 1 ? 'Campeones: ' : 'Campeón: ') + y(C.map(f => esc(f.n))), (C.length > 1 ? 'Llevan ' : 'Lleva ') + vic(C[0].g) + ' en ' + C[0].j + (C[0].j === 1 ? ' partida.' : ' partidas.') + (R.length > C.length ? ' Detrás, ' + y(R.slice(C.length, C.length + 3).map(f => esc(f.n) + ' con ' + f.g)) + '.' : ''), 'ico'];
-  const L = SLIDES.concat(T && T.opt.teams ? [['e_levas', 'Por equipos', 'No podéis atacaros entre compañeros. Podéis pasaros recursos sin dar nada a cambio y construir desde los caminos del otro.']] : []); return L[slide % L.length];
+  const L = SLIDES.concat(T && T.opt.teams ? [['e_levas', 'Por equipos', 'No podéis atacaros entre compañeros. Podéis pasaros recursos sin dar nada a cambio, construir desde los caminos del otro y atacar con las tropas de su base.']] : []); return L[slide % L.length];
 };
 setInterval(() => { slide++; const e = $('sld'); if (e) e.innerHTML = slideHTML(diapo()); }, 7000);
 function lobbyTV() {

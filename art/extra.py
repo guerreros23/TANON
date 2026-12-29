@@ -24,5 +24,5 @@ def ship():
     box(.04,0,.9,.03,.66,.025,D,-.75,.005); flag(.04,0,.9,.22,mat('#c4232f',.7),.9)
     for i in range(3): ball(-.12+i*.14,-.08,.19,.05,mat(['#a9793f','#7a5636','#a9793f'][i],.9),2,.15)
 J={'barco':lambda:(ship(),ortho(1.5,0,.5,0,math.radians(42)),render('a_barco',240,240)),
- 'orc':lambda:(orc(0,0,1),ortho(.72,0,.25,0,IE),render('a_orco',190,190)),'saco':lambda:(sack(),ortho(.95,0,.24,0,IE),render('i_saco',150,150)),'carro':lambda:(wagon(),ortho(2.1,0,.5,0,IE),render('a_carro',340,340)),'espia':lambda:(spy(),ortho(.66,0,.25,0,IE),render('a_espia',180,180))}
+ 'saco':lambda:(sack(),ortho(.95,0,.24,0,IE),render('i_saco',150,150)),'carro':lambda:(wagon(),ortho(2.1,0,.5,0,IE),render('a_carro',340,340)),'espia':lambda:(spy(),ortho(.66,0,.25,0,IE),render('a_espia',180,180))}
 for k in (sys.argv[1:] or J): ready(); J[k]()
