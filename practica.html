@@ -139,7 +139,7 @@ input[type=text]{width:100%;min-height:54px;border:13px solid transparent;border
 .lab{position:absolute;left:0;top:0;font-size:calc(17px*var(--z,1));white-space:nowrap}.lab>b,.lab{font-weight:800}.lab{color:#fff}.lab::before{content:"";position:absolute}.lab{margin:0;padding:.3em .7em .3em .4em;background:#2c1c14 var(--wood);border-radius:1.2em;box-shadow:0 0 0 .12em #d9a03c,0 .3em .6em rgba(0,0,0,.5);transform:translate(-50%,-50%);z-index:6;animation:lb .3s}@keyframes lb{from{transform:translate(-50%,-50%) scale(.5);opacity:0}}.lab b{display:inline-block;background:var(--c);color:#20100a;border-radius:1em;padding:0 .55em;margin-right:.45em}.lab.ch{box-shadow:0 0 0 .14em var(--c),0 .3em .6em rgba(0,0,0,.5);padding:.1em .45em .1em .6em;font-size:calc(21px*var(--z,1));display:flex;align-items:center}.lab.mal{background:#8f1420}.lab.ch img{width:1.35em;height:1.35em;margin-left:.15em}
 #fly{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;overflow:hidden;z-index:11}.flyr{position:absolute;left:0;top:0;filter:drop-shadow(0 4px 5px rgba(0,0,0,.5))}.flyr img{width:100%;height:100%;object-fit:contain}
 #fxc{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:10}.flashw{position:absolute;left:0;top:0;right:0;bottom:0;background:#eaf3ff;pointer-events:none;z-index:3}
-.nodr .drg{opacity:0;transition:none}.nodr .breath{animation:none}.tabla,.fig{position:absolute;pointer-events:none;z-index:1}.fig{left:0;top:0;will-change:transform}.fig.cue{z-index:2}.fig.som{z-index:0}.tabla.del{z-index:3}#suelo{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:0}.noche{position:absolute;left:-100%;top:-100%;width:300%;height:300%;background:#0a1130;opacity:0}
+.velando .drg{transition:opacity .35s}.velo .drg{opacity:.2}.nodr .drg{opacity:0;transition:none}.nodr .breath{animation:none}.tabla,.fig{position:absolute;pointer-events:none;z-index:1}.fig{left:0;top:0;will-change:transform}.fig.cue{z-index:2}.fig.som{z-index:0}.tabla.del{z-index:3}#suelo{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:0}.noche{position:absolute;left:-100%;top:-100%;width:300%;height:300%;background:#0a1130;opacity:0}
 .rib{position:absolute;left:50%;top:44%;z-index:4;display:flex;align-items:center;padding:.1em 1.3em .1em .5em;font:700 34px/1.1 var(--disp);color:#fff;white-space:nowrap;background:linear-gradient(90deg,var(--c),var(--c) 5.2em,#2c1c14 5.3em);background:#2c1c14 var(--wood);box-shadow:0 0 0 3px #d9a03c,inset 0 -5px 0 var(--c),0 10px 24px rgba(0,0,0,.55);border-radius:10px;pointer-events:none}.rib img{width:2.3em;height:2.3em;margin:-.5em .3em 0 0}
 .dz{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);z-index:4;text-align:center;pointer-events:none}.dz .sum{animation:pp .25s both;position:relative}.dz .die{width:78px;height:78px}
 .note{position:absolute;left:50%;top:16%;transform:translateX(-50%);z-index:4;font-weight:800;font-size:19px;padding:7px 20px;border-radius:22px;background:#2c1c14 var(--wood);box-shadow:0 0 0 2px #d9a03c;white-space:nowrap;pointer-events:none}.note.big{font:700 32px/1.1 var(--disp);color:var(--gold)}
@@ -1849,7 +1849,8 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
   var cuerpo = (b2, x, y, c) => [b2.lv === 1 ? ["aldea" + c, x, y + 0.02, 1.2] : ["fort" + c, x, y - 0.03, 1.36]].concat(b2.cap ? [["corona", x + (b2.lv === 2 ? 0.47 : 0.38), y - (b2.lv === 2 ? 0.5 : 0.4), 0.46]] : [], b2.e ? [["e_" + b2.e, x + SPOT.e.x, y + SPOT.e.y - 0.1, b2.e === "canon" ? 0.86 : 0.74]] : []);
   var deQuien = null;
   var deBulto = [];
-  function bultos(s) {
+  var sinEl = [];
+  function bultos(s, velado) {
     if (s !== deQuien) {
       deQuien = s;
       deBulto = [];
@@ -1859,8 +1860,9 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       });
       const D = G(s).hexes[s.dragon], y = (D.y + DRAG.y) * K;
       deBulto.push(["dragon", D.x, y - 0.45 * H * DRAG.s, 2.7 * DRAG.s, y + 0.08]);
+      sinEl = deBulto.slice(0, -1);
     }
-    return deBulto;
+    return velado ? sinEl : deBulto;
   }
   function pieces(s, no, big) {
     const g = G(s), out = [];
@@ -6068,7 +6070,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       if (!v) return null;
       V2 = v;
       return hpos(v, v.dragon);
-    }, bultos: () => bultos(X.mapa()), pon: (e, suelo) => {
+    }, bultos: () => bultos(X.mapa(), velado), pon: (e, suelo) => {
       live.add(e);
       $(suelo ? "suelo" : "actors").appendChild(e);
     }, quita: drop });
@@ -6107,6 +6109,23 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
         e.style.opacity = "";
       });
       tapados.clear();
+    };
+    let velado = false;
+    const vela = (v, p) => {
+      const e = $("pcs"), D = hpos(v, v.dragon);
+      if (e && Math.abs(p.x - D.x) < 0.6 && p.y < D.y - 0.2 && p.y > D.y - 1) {
+        velado = true;
+        e.classList.add("velo", "velando");
+      }
+    }, desvela = () => {
+      const e = $("pcs");
+      if (velado && e) {
+        e.classList.remove("velo");
+        setTimeout(() => {
+          if (!velado) e.classList.remove("velando");
+        }, 400);
+      }
+      velado = false;
     };
     const casa = (p, k) => ({ x: p.x + SPOT.e.x, y: p.y + SPOT.e.y + PIE[k] });
     const junto = (p) => ({ x: p.x + SPOT.s.x, y: p.y + 0.45 * K });
@@ -6265,6 +6284,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
         const Q = vpos(v, f2.from), B = vpos(v, f2.v), c = X.colN(f2.def), h = gunBar(f2), dado = h.querySelector("s"), sd = h.querySelectorAll(".sd"), dice = (t) => {
           h.querySelector("p").textContent = t;
         }, muro = !f2.hit && f2.wall && f2.die >= GUN_HIT, k = f2.hit && f2.broke && F.hay(f2.broke) ? f2.broke : null;
+        vela(v, B);
         X.cam(X.calm ? bajo(Q, B) : [{ x: Q.x + SPOT.e.x, y: Q.y + 0.35 }], X.calm ? 6 : 3.4);
         if (X.isMe(f2.p) || X.isMe(f2.def)) buzz([60, 40, 200]);
         const hueco3 = () => {
@@ -6387,6 +6407,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       async combat(f2, old, v, commit) {
         if (f2.hunt) return SC.hunt(f2, old, v, commit);
         const B = vpos(v, f2.v), Q = vpos(v, f2.from), c = X.colN(v.B[f2.from].o), d = X.colN(f2.def), h = marcador(f2, f2.def, f2.d + f2.dd, f2.win ? "¡Gana el ataque!" : f2.a + f2.da === f2.d + f2.dd ? "Empate: aguanta la defensa" : "¡Aguanta la defensa!");
+        vela(v, B);
         X.cam(bajo(Q, B), X.big ? 7 : 6.5);
         if (X.isMe(f2.p) || X.isMe(f2.def)) buzz([80, 40, 80]);
         let r = null;
@@ -6456,6 +6477,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
           burst("conf", scr(B));
           return l;
         };
+        vela(v, B);
         X.cam([{ x: B.x - (e ? 0.12 : 0), y: B.y + 0.1 }], e ? 3.4 : 3.8, 0.9);
         const listo2 = X.calm ? null : F.lista([].concat(e || [], f2.k === "saquear" ? "=i_saco" : [])), ok = listo2 && await F.lista(["tropa" + c, "tropa" + d]);
         if (ok) {
@@ -6637,6 +6659,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
         } else if (f2.k === "rayo") {
           const p = vpos(v, f2.v), b2 = v.B[f2.v], n = Math.max(1, (old.B[f2.v] ? old.B[f2.v].tr : 1) - b2.tr), c = X.colN(b2.o), dice = () => label({ x: p.x, y: p.y - (X.calm ? 0.95 : 1.15) }, b2.o, (X.isMe(b2.o) ? "pierdes " : "pierde ") + n + (n > 1 ? " tropas" : " tropa"), !X.calm);
           let l = null;
+          vela(v, p);
           X.cam([{ x: p.x + 0.15, y: p.y + 0.1 }], 4, 0.95);
           await wait(400);
           if (!X.calm && await F.lista(["humo", "torre", "tropa" + c])) {
@@ -6657,6 +6680,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
         } else if (f2.k === "incendio") {
           const q = old.E[f2.e], R2 = q === void 0 ? null : camino(old, f2.e), E2 = G(v).edges[f2.e], a = vpos(v, E2.a), b2 = vpos(v, E2.b), m = { x: (a.x + b2.x) / 2, y: (a.y + b2.y) / 2 }, dice = () => q === void 0 ? null : label({ x: m.x, y: m.y - 0.75 }, q, X.isMe(q) ? "pierdes un camino" : "pierde un camino", !X.calm);
           let l = null;
+          vela(v, m);
           X.cam([{ x: m.x, y: m.y + 0.1 }], 4, 0.95);
           await wait(400);
           if (R2 && !X.calm && await F.lista(["humo", "=" + R2.n])) {
@@ -6763,6 +6787,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
           claro(false);
           if (skip) F.corta();
           destapa();
+          desvela();
           Array.from(live).forEach((e) => {
             if (!e.classList.contains("rib") && !e.classList.contains("tabla")) drop(e);
           });
