@@ -185,11 +185,14 @@ export function makeShow(X) { // X: unit, speed, cam, anchor, name, col, pop, ca
       else { await wait(500); h.dado(); await wait(900); h.total(); await wait(900); if (f.win) { snd('win'); await dragonFly(f.hex, v.dragon, commit); } else commit(); await wait(300); } nohud();
     },
     async loot(f, old, v, commit) {
-      const B = vpos(v, f.v), q = scr(B), que = f.k === 'arrasar' && !X.calm && old.B[f.v] && old.B[f.v].e, cae = que && F.hay(que); X.cam([cae ? { x: B.x - .2, y: B.y + .25 } : B], cae ? 3 : 7, cae ? .8 : 1);
-      if (f.k === 'saquear') { snd('coin'); burst('gold', q); await all([0, 1].map(i => fly('i_saco', scr(B), A(f.p), { ms: 1100, delay: i * 180, who: f.p }))); commit(); }
-      if (f.k === 'conquistar') { const m = $('map'), w = mk('flashw', '', m); anim(w, [{ opacity: .7 }, { opacity: 0 }], 500).then(() => drop(w)); commit(); snd('win'); burst('conf', scr(B)); shake(.8); const l = label({ x: B.x, y: B.y - .95 }, f.p, '¡Conquistada!'); await wait(1700); drop(l); }
-      if (f.k === 'arrasar') { const E = { x: B.x + SPOT.e.x, y: B.y + SPOT.e.y }; if (cae && await F.lista([que])) { await wait(600); F.rompe(que, casa(B, que)); commit(); await wait(2500); return; } // los trozos tapan el edificio justo cuando desaparece del mapa
-        emit('fire', () => scr(E), 900, { n: 5 }); snd('fuego'); await wait(700); commit(); snd('thud'); shake(1); burst('smoke', scr(E), { n: 16 }); await wait(800); }
+      const B = vpos(v, f.v), o = old.B[f.v] || {}, c = X.colN(f.p), d = X.colN(f.d), e = f.k !== 'saquear' && o.e && F.hay(o.e) ? o.e : null, P = old.pend || {}, suyas = Object.keys(v.B).map(Number).filter(x => x !== f.v && v.B[x].o === f.p).sort((a, b) => dirOf(B, vpos(v, a)).l - dirOf(B, vpos(v, b)).l), sale = v.B[P.from] ? P.from : suyas[0], mano = s => (s.players[f.d].nHand || 0), n = Math.max(0, Math.min(2, mano(old) - mano(v)));
+      const lleva = l => (l.length ? all(l.map((p, i) => fly('i_saco', scr({ x: B.x + p.x, y: B.y + p.y }), A(f.p), { ms: 1000, delay: i * 160, who: f.p }))) : vacio()).then(commit), vacio = async () => { const d = label({ x: B.x, y: B.y - 1 }, f.p, 'no encuentra nada', !X.calm); await wait(1100); drop(d); }, rotulo = () => { const l = label({ x: B.x, y: B.y - (X.calm ? .95 : 1.2) }, f.p, '¡Conquistada!', !X.calm); snd('win'); burst('conf', scr(B)); return l; };
+      X.cam([{ x: B.x - (e ? .12 : 0), y: B.y + .1 }], e ? 3.4 : 3.8, .9); const listo = X.calm ? null : F.lista([].concat(e || [], f.k === 'saquear' ? '=i_saco' : [])), ok = listo && await F.lista(['tropa' + c, 'tropa' + d]); // el edificio puede llegar mientras los soldados corren
+      if (ok) { let l = null; const r = await F.botin({ k: f.k, de: sale === undefined ? { x: B.x + 2, y: B.y + 1 } : vpos(v, sale), a: B, n: f.k === 'conquistar' ? v.B[f.v].tr : P.n || 2, c, d, nv: o.lv || 1, sacos: n, lleva, listo, rompe: e ? () => F.rompe(e, casa(B, e)) : f.k === 'arrasar' ? () => {} : null, hecho: () => { commit(); if (f.k === 'conquistar') { tapa(f.v, 'sold' + c); wait(200).then(() => { if (!skip) l = rotulo(); }); } } });
+        if (f.k === 'conquistar') { await wait(e ? 2000 : 1250); r.entran(); await wait(420); drop(l); } else await wait(f.k === 'arrasar' ? 700 : 350); return; }
+      if (f.k === 'saquear') { snd('coin'); await lleva(Array.from({ length: n }, () => ({ x: 0, y: 0 }))); }
+      if (f.k === 'conquistar') { await wait(400); commit(); const l = rotulo(); await wait(1700); drop(l); }
+      if (f.k === 'arrasar') { await wait(400); snd('derrumbe'); commit(); await wait(1200); }
     },
     async dragon(f, old, v, commit) {
       const from = f.from === undefined ? old.dragon : f.from, b = hpos(v, f.hex), roba = f.victim !== null && f.victim !== undefined; let saco = null;
@@ -222,7 +225,7 @@ export function makeShow(X) { // X: unit, speed, cam, anchor, name, col, pop, ca
     async win(f) { X.home(); X.pop(X.popHTML(f)); X.victoria(); for (let i = 0; i < 6; i++) { const m = mapMid(rnd(.2, .5)); burst('conf', { x: m.x + rnd(-.3, .3) * window.innerWidth, y: m.y }, { u: 130 }); await wait(520); } X.pop(''); },
   };
   return {
-    has: t => !!SC[t], preload: () => preload(['a_orco', 'a_carro', 'a_espia', 'i_saco', 'i_carta', 'i_dragon'].concat([0, 1, 2, 3, 4, 5, 6, 7].map(i => 'i_sold' + i), ['madera', 'piedra', 'trigo', 'oveja', 'mana'].map(r => 'i_' + r))).then(F.prepara),
+    has: t => !!SC[t], preload: () => preload(['a_orco', 'a_carro', 'a_espia', 'i_saco', 'i_carta', 'i_dragon'].concat([0, 1, 2, 3, 4, 5, 6, 7].map(i => 'i_sold' + i), ['madera', 'piedra', 'trigo', 'oveja', 'mana'].map(r => 'i_' + r))).then(() => { const v = X.mapa(); F.prepara(v && v.players ? v.players.map(p => p.color) : []); }),
     async run(f, old, v, commit) { skip = false; corre = true; V = v; let done = false; const pelea = f.type === 'combat' || f.type === 'shot' || f.type === 'dragon' || (f.type === 'event' && f.k === 'horda'), claro = on => { const m = $('map'); if (m && (pelea || f.type === 'loot' || f.type === 'play' || f.k === 'vuelo')) m.classList.toggle('claro', on); }; if (pelea) X.lucha(1); claro(true); // la niebla se aparta mientras hay acción
       const c = () => { if (!done) { done = true; commit(); } }; try { await SC[f.type](f, old, v, c); } catch (e) { if ($('world')) console.warn('escena', f.type, e); } finally { if (pelea) X.lucha(-1); claro(false); if (skip) F.corta(); destapa(); Array.from(live).forEach(e => { if (!e.classList.contains('rib') && !e.classList.contains('tabla')) drop(e); }); nohud(); X.pop(''); X.dragon(true); skip = corre = false; } return done; }, // el polvo que quede en el aire se va solo
     skip() { skip = true; Array.from(pend).forEach(o => o.r()); P = []; },
