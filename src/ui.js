@@ -73,7 +73,7 @@ const show = makeShow({
   home: () => { vb = null; U.far = false; layout(); }, mapa: () => bv(), anchor: i => (U.role === 'solo' && i === 0 ? $('hand') : $((U.role === 'tv' ? 'pl' : 'rv') + i)), name: i => nm(i), col: i => col(i), colN: i => U.v.players[i].color, isMe: i => U.v.me >= 0 && i === U.v.me,
   pop: h => put('pop', h), popHTML: f => popHTML(f), glow: h => { const g = $('glw'); if (!g) return; const a = document.createElementNS(NS, 'g'); a.innerHTML = hexGlow(U.v, h); g.appendChild(a); later(a, 1800); },
   pulse: i => { if (i === undefined) return; const e = U.role === 'solo' && i === 0 ? $('hand') : $((U.role === 'tv' ? 'pl' : 'rv') + i); if (e && e.animate) e.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.045)' }, { transform: 'scale(1)' }], 240); },
-  cuadro: () => vb || mapBox(U.v), cine: on => { if (app.firstChild) app.firstChild.classList.toggle('repe', on); }, titulo: f => corona(f.p),
+  tele: () => U.role === 'tv', cuadro: () => vb || mapBox(U.v), cine: on => { if (app.firstChild) app.firstChild.classList.toggle('repe', on); }, titulo: f => corona(f.p),
   lucha, victoria: () => { musica('victoria'); if (!snd.mus) play('win'); }, dragon: on => { const e = $('pcs'); if (e) e.classList.toggle('nodr', !on); },
 });
 const camara = n => { if (n) { U.lento = n; camaraLenta(Math.max(1, n)); } }, CAMARA = { combat: { ini: .7, choque: 1, golpe: 2.1, luego: .7 }, hunt: { ini: .7, choque: .9, golpe: 1.5, luego: .55 }, shot: { ini: .75, choque: 1.25, golpe: 1.45 }, loot: { ini: .95, golpe: 1.6 } };

@@ -27,3 +27,8 @@ const final = (k, teams) => ({ ms: 40000, cola: 1200, partida: teams ? n => part
   return { prep, ms: 40000, cola: 1500, haz: base + 'g.phase="main";g.pend=null;g.cur=' + p + ';g.target=1;g.players[' + p + '].hand={madera:9,piedra:9,trigo:9,oveja:9,mana:9};T.act(' + p + ',{t:"build",k:"fortaleza",at:' + w + '});' };
 } });
 ESCENAS.finCombate = final('combate'); ESCENAS.finCaza = final('caza'); ESCENAS.finCanon = final('canon'); ESCENAS.finConquista = final('conquista'); ESCENAS.finDefensa = final('defensa'); ESCENAS.finSolo = final(null); ESCENAS.finEquipos = final('combate', 2); ESCENAS.finParejas = final('canon', 4);
+// Los eventos: se le mete a la partida el que toca y se pasa de ronda
+const evento = k => ({ ms: 16000, monta(g, modo) { const p = g.order[g.order.length - 1]; turno(g, p); g.step = g.order.length - 1; g.event = null; g.target = 60; g.evDeck = [k]; g.players.forEach(q => { E.RES.forEach(r => { q.hand[r] = 1; }); }); return { haz: act(p, { t: 'end' }) }; } });
+['tormenta', 'sequia', 'eclipse', 'corderos', 'luna', 'granero', 'feria', 'tregua', 'caravana', 'humildes', 'horda', 'levas', 'vuelo'].forEach(k => { ESCENAS[k] = evento(k); });
+const carta = (k, o) => ({ ms: 16000, monta(g, modo) { const p = quien(modo); turno(g, p); g.players[p].cards = [{ id: 900, k }]; const q = g.players.map((_, i) => i).filter(i => i !== p); return { haz: act(p, Object.assign({ t: 'card', id: 900 }, o && o(g, p, q))) }; } });
+ESCENAS.espia = carta('espia', (g, p, q) => ({ who: q[1] })); ESCENAS.escudo = carta('escudo'); ESCENAS.cosecha = carta('cosecha', () => ({ res: ['trigo', 'mana'] }));

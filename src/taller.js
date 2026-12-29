@@ -55,6 +55,8 @@ async function carga(k) {
   if (k === 'dragon') { const o = {}; for (const v of VER) { o[v] = await hoja(v, LAM[v]); await hueco(); } o.sombra = velo(copia(await abre('h_sombra')), 9, 20, 34); return o; }
   if (k === 'fuego' || k === 'reposo') { const o = await hoja(k, LAM[k]); await hueco(); if (k === 'fuego') o.sombra = velo(copia(await abre('h_sombra2')), 9, 20, 34); return o; } // el dragón que sopla, da zarpazos y cae; y el que descansa
   if (k === 'orco') return hoja(k, LAM.orco, GORDO);
+  if (k === 'bichos' || k === 'carreta') return hoja(k, LAM[k], k === 'bichos' ? [3, 1.9] : [3.4, 2.1]);
+  if (k.indexOf('ladron') === 0) { const m = tine(copia(await abre('h_espia')), +k.slice(6)); return { m, c: lienzo(m.width, m.height), q: LAM.espia, g: GORDO, hechos: [] }; } // el espía, con el pañuelo del color de quien lo manda
   if (k === 'tela') return copia(await abre('h_sold')); // los soldados sin teñir
   if (k.indexOf('tropa') === 0) { await pide('tela'); await hueco(); const m = tine(L.tela, +k.slice(5)); return { m, c: lienzo(m.width, m.height), q: LAM.sold, g: GORDO, hechos: [] }; }
   const m = copia(await abre('h_' + k)); let R = {}; await hueco();

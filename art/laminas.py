@@ -1,6 +1,6 @@
 # Junta los dibujos animados en laminas ligeras (assets/h_*.webp) y apunta donde esta cada uno (src/laminas.js).
 # El contorno no va dentro: lo pone el juego al cargarlas, y asi pesan un tercio menos.
-# Uso: python laminas.py vuelo suelo fuego reposo posado tropa llama humo torre muralla mercado cuartel templo canon
+# Uso: python laminas.py vuelo suelo fuego reposo posado tropa llama humo torre muralla mercado cuartel templo canon bichos espia carreta caras
 # Solo toca lo que se le pide; lo demas se queda como esta.
 from borde import *
 import re
@@ -103,8 +103,18 @@ def roto(k): # cada trozo, una tira con sus vueltas; delante va su sitio en el e
     return {k:{'pu':pu,'n':n,'g':[round(float(cx*2-x0)/2,2),round(float(cy*2-y0)/2,2)],'t':L}} # las grietas van al doble de puntos por unidad
 def humo(): # bocanadas en fila, en gris: el juego las tine
     a=encoge(lee('_humo'),.5); a[...,:3]=np.clip(a[...,:3].mean(-1,keepdims=True),0,1); guarda(a,'h_humo',55,60); return {'humo':a.shape[1]//a.shape[0]}
+def bichos(): # la oveja que salta (7) y la langosta (4). En 'oveja' y 'langosta', donde cae cada dibujo
+    L=[encoge(lee(f'_o_bo_{i:02d}'),230/400) for i in range(7)]+[encoge(lee(f'_o_bl_{i:02d}'),150/400) for i in range(4)]; C=[(a.shape[0]/2,a.shape[0]/2+.18*H*p) for a,p in zip(L,[230]*7+[150]*4)]; S,q=atlas(L,C,330); guarda(S,'h_bichos',78,80); return {'bichos':q}
+def espia(): # de cara: anda (8), anda con el saco (8), mira a los lados (2) y lo coge (2); de espaldas: anda (8) y con el saco (8)
+    L=[encoge(lee('_o_'+n),PT/400) for n in [f'be_{i:02d}' for i in range(20)]+[f'bd_{i:02d}' for i in range(16)]]; C=[(a.shape[0]/2,a.shape[0]/2+.18*H*PT) for a in L]; S,q=atlas(L,C,640); guarda(S,'h_espia',76,78); return {'espia':q}
+def carreta(): # seis dibujos: las ruedas giran y la mula anda
+    L=[encoge(lee(f'_o_bc_{i:02d}'),110/170) for i in range(6)]; w=L[0].shape[0]; S,R=rejilla(L,(w/2,w/2+.18*H*110),3); guarda(S,'h_carreta',76,80); return {'carreta':R}
+def caras(): # las reacciones, con su contorno, recortadas y centradas
+    for n in ('risa','aplauso','enfado','susto','brindis','llanto'):
+        m=borde('c_'+n,8,5,sombra=False); b=m.getchannel('A').point(lambda v:255 if v>24 else 0).getbbox(); m=m.crop(b); l=round(max(m.size)*1.04); M=Image.new('RGBA',(l,l)); M.paste(m,((l-m.width)//2,(l-m.height)//2)); save(M.resize((160,160),Image.LANCZOS),'r_'+n,84); print('r_'+n,os.path.getsize(D+f'r_{n}.webp'),'bytes')
+    return {}
 if __name__=='__main__':
     R=json.loads(re.search(r'LAM = (.*);',open(JS,encoding='utf8').read()).group(1)) if os.path.exists(JS) else {}
-    for a in sys.argv[1:]: R.update({'vuelo':vuelo,'suelo':suelo,'fuego':fuego,'reposo':reposo,'posado':posado,'tropa':tropa,'llama':llama,'humo':humo}.get(a,lambda:roto(a))())
+    for a in sys.argv[1:]: R.update({'vuelo':vuelo,'suelo':suelo,'fuego':fuego,'reposo':reposo,'posado':posado,'tropa':tropa,'llama':llama,'humo':humo,'bichos':bichos,'espia':espia,'carreta':carreta,'caras':caras}.get(a,lambda:roto(a))())
     t='// Lo escribe art/laminas.py: no se cambia a mano. Dónde está cada dibujo en las láminas h_*.webp\nexport const LAM = '+json.dumps(R,separators=(',',':'))+';\n'
     open(JS,'w',encoding='utf8').write(t); print(len(t),'bytes de datos;',sum(os.path.getsize(f) for f in glob.glob(D+'h_*'))//1024,'KB en láminas')
