@@ -69,6 +69,7 @@ const hexPts = (g, h, k) => h.v.map(v => f(h.x + (g.verts[v].x - h.x) * k) + ','
 const image = (n, x, y, w, extra) => '<image href="' + art(n) + '" x="' + f(x - w / 2) + '" y="' + f(y - w / 2) + '" width="' + f(w) + '" height="' + f(w) + '" ' + (extra || '') + '/>';
 
 export const SPOT = { e: { x: -.31, y: .37 }, s: { x: .33, y: .33 } }; // dónde van el edificio especial y la tropa, respecto a la esquina
+export const PIE = { torre: .052, mercado: -.001, templo: -.009, cuartel: -.024, muralla: -.017, canon: -.012 }; // dónde pisa cada edificio especial, por debajo de SPOT.e: cada dibujo está encuadrado a su altura
 export const DRAG = { s: .66, y: -.42 }; // tamaño del dragón posado y dónde pone los pies, respecto al centro de la casilla
 const EDGE = '#2b160a';
 let vivo = ''; export const ponVivo = h => { vivo = h; }; // el dragón que respira (dragon.js), cuando sus dibujos ya están listos

@@ -1,21 +1,22 @@
 // Lo que se mueve sobre el mapa con dibujos de Blender. Aquí se junta todo: taller.js prepara los dibujos, mesa.js es el lienzo con sus partículas
-// y cada cosa va en su sitio: dragon.js, fuego.js, ruina.js (edificios que se parten), tropa.js (soldados y orcos) y pelea.js (combates y caza).
+// y cada cosa va en su sitio: dragon.js, fuego.js, ruina.js (edificios que se parten), tropa.js (soldados y orcos), pelea.js (combates y caza) y canon.js.
 import { H } from './map.js';
 import { LAM } from './laminas.js';
-import { L, pide, repasa, repasaDragon, conPrisa } from './taller.js';
+import { L, pide, repasa, repasaDragon, conPrisa, silueta } from './taller.js';
 import { hazMesas } from './mesa.js';
 import { hazRuinas } from './ruina.js';
 import { hazFuego } from './fuego.js';
 import { hazDragon } from './dragon.js';
 import { hazTropa } from './tropa.js';
 import { hazPelea } from './pelea.js';
+import { hazCanon } from './canon.js';
 
 export function makeAnima(X, T) { // T: film, wait, pon, quita, at, snd, shake, para()
-  const K = Object.assign({ X, T }, hazMesas(X, T)); K.fuego = hazFuego(K); K.dragon = hazDragon(K); K.ruina = hazRuinas(K); K.tropa = hazTropa(K); K.pelea = hazPelea(K); const { viaje, talla, vuela } = K.dragon;
+  const K = Object.assign({ X, T }, hazMesas(X, T)); K.fuego = hazFuego(K); K.dragon = hazDragon(K); K.ruina = hazRuinas(K); K.tropa = hazTropa(K); K.pelea = hazPelea(K); K.canon = hazCanon(K); const { viaje, talla, vuela } = K.dragon;
   return {
-    prepara: async () => { if (X.calm) return; await pide('humo'); await pide('dragon'); await pide('fuego'); await pide('torre'); if (L.dragon) await repasaDragon(); await K.dragon.descansa(); },
+    prepara: async () => { if (X.calm) return; await pide('humo'); await pide('dragon'); await pide('fuego'); await pide('torre'); if (L.dragon) await repasaDragon(); await K.dragon.descansa(); silueta('aldea0'); silueta('fort0'); },
     lista: async l => { if (l.some(k => !L[k])) { conPrisa(1); await Promise.race([Promise.all(l.concat('humo').map(pide)), T.wait(1500)]); conPrisa(-1); } return l.every(k => !!L[k]); }, // si no llegan a tiempo, la escena va sin ellas
     cajas: (A, B) => { if (X.calm) return null; const ida = viaje(A, B); return [0, .07, .15, .25, .35, .5, .7, 1].map(q => { const p = ida.en(q), e = talla(p.z), y = p.y - p.z * H * e; return [p.x - 1.1 * e, y - 1.25 * e, p.x + 1.1 * e, y + .75 * e]; }); }, // por dónde pasará el dragón, para que la cámara le deje sitio
-    hay: k => K.ruina.sabe(k) && !!LAM[k], mesa: K.mesa, rompe: K.ruina.rompe, vuela, quema: K.fuego.quema, corta: K.corta, caza: K.pelea.caza, asalto: K.pelea.asalto,
+    hay: k => K.ruina.sabe(k) && !!LAM[k], mesa: K.mesa, rompe: K.ruina.rompe, vuela, quema: K.fuego.quema, corta: K.corta, caza: K.pelea.caza, asalto: K.pelea.asalto, canon: K.canon.canon,
   };
 }

@@ -83,9 +83,10 @@ def roto(k): # cada trozo, una tira con sus vueltas; delante va su sitio en el e
     S=np.zeros((y+alto,ancho,4),np.float32)
     for i,(X,Y) in pos.items(): s=T[i][0]; S[Y:Y+s.shape[0],X:X+s.shape[1]]=s
     L=[]
-    for i,(s,hw,hh,t) in enumerate(T): c=t['c']; e=t['s']; L.append([round(c[0]*ESC,3),round(-c[1]*ESC,3),round(c[2]*ESC,3),round(t['r']*ESC,3),TIPO[t['t']],int(pos[i][0]),int(pos[i][1]),int(hw),int(hh),round(((-c[1]*H+c[2]*K) if t.get('l') else (-e[1]*H+e[2]*K))*ESC,3)]+([t['l']] if t.get('l') else [])) # lo decimo dice cual va delante; lo ultimo, de que parte es
+    z=.86/.74 if k=='canon' else 1; E=ESC*z # el cañon del mapa se pinta algo mas grande que los demas edificios
+    for i,(s,hw,hh,t) in enumerate(T): c=t['c']; e=t['s']; L.append([round(c[0]*E,3),round(-c[1]*E,3),round(c[2]*E,3),round(t['r']*E,3),TIPO[t['t']],int(pos[i][0]),int(pos[i][1]),int(hw),int(hh),round(((-c[1]*H+c[2]*K) if t.get('l') else (-e[1]*H+e[2]*K))*E,3)]+([t['l']] if t.get('l') else [])) # lo decimo dice cual va delante; lo ultimo, de que parte es
     n=len(T[0][3]['g']); guarda(S,'h_'+k,76,80)
-    if not any(l[4]==0 for l in L): return {k:{'pu':pu,'n':n,'t':L}} # lo que no es de piedra no se agrieta
+    if not any(l[4]==0 for l in L): return {k:{'pu':round(pu/z,1),'n':n,'t':L}} # lo que no es de piedra no se agrieta
     # grietas: las rayas por donde se va a partir, sacadas de los propios trozos en su sitio; finas, torcidas, de grueso desigual y con ramas
     w=int(1.0*pu); I=np.full((w,w),-1); cx,cy=w/2,w*.82
     for i in sorted(range(len(T)),key=lambda i:L[i][9]):

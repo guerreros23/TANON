@@ -46,6 +46,7 @@ const luces = {}; export function halo(col, aro) { // resplandor redondo, o solo
 export const L = {}; const cola = {}; // láminas listas y las que están en camino
 const VER = ['v-90', 'v-60', 'v-30', 'v0', 'v30', 'v60', 'v90', 'aire', 'suelo'];
 async function carga(k) {
+  if (k[0] === '=') return copia(await abre(k.slice(1))); // un dibujo del juego tal cual, para pintarlo en una mesa
   if (k === 'humo') { const m = copia(await abre('h_humo')); return { polvo: moja(m, '#e2c696', 'multiply'), humo: moja(m, '#7d746c', 'multiply'), hollin: moja(m, '#4a4340', 'multiply'), claro: moja(m, '#fff4df', 'multiply'), tierra: moja(m, '#c39a68', 'multiply'), magia: moja(m, '#c9a0ff', 'multiply'), negro: moja(m, '#1d1512', 'multiply'), f0: moja(m, '#fff3b4', 'multiply'), f1: moja(m, '#ffc23a', 'multiply'), f2: moja(m, '#ff7d18', 'multiply'), f3: moja(m, '#d8380c', 'multiply'), llama: ascua(await abre('h_llama')) }; }
   const hoja = async (n, q, g) => { const m = copia(await abre('h_' + n)); return { m, c: lienzo(m.width, m.height), q, g, hechos: [] }; };
   if (k === 'dragon') { const o = {}; for (const v of VER) { o[v] = await hoja(v, LAM[v]); await hueco(); } o.sombra = velo(copia(await abre('h_sombra')), 9, 20, 34); return o; }
@@ -55,7 +56,7 @@ async function carga(k) {
   if (k.indexOf('tropa') === 0) { await pide('tela'); await hueco(); const m = tine(L.tela, +k.slice(5)); return { m, c: lienzo(m.width, m.height), q: LAM.sold, g: GORDO, hechos: [] }; }
   const m = copia(await abre('h_' + k)); let R = {}; await hueco();
   if (LAM[k].g) { const g = copia(await abre('h_' + k + '_g')), luz = lienzo(g.width, g.height), x = luz.getContext('2d'), n = velo.apply(null, [g].concat(LUZ[k])); x.globalAlpha = .34; for (let i = 0; i < 16; i++) x.drawImage(n, Math.cos(i * .8) * (1 + i % 4), Math.sin(i * .8) * (1 + i % 4)); R = { raja: velo(g, 30, 10, 44), blanca: velo(g, 255, 240, 255), luz }; await hueco(); }
-  return Object.assign(R, { filo: await ensancha(m, CLARO, 5.5, 12), borde: await ensancha(m, OSCURO, 3.5, 8), base: m });
+  return Object.assign(R, { filo: await ensancha(m, CLARO, 5.5, 12), borde: await ensancha(m, OSCURO, 3.5, 8), base: m, tierra: k === 'torre' ? moja(m, '#a8713c', 'multiply') : null });
 }
 const LUZ = { torre: [168, 84, 255], templo: [255, 186, 60], muralla: [255, 120, 30] }; // lo que se ve por las grietas
 const GORDO = [4.1, 2.6]; // el contorno de los soldados del mapa es más grueso que el del dragón

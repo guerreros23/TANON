@@ -19,12 +19,13 @@ export function hazTropa(K_) {
     f.va = (x1, y1, v, o) => { const x0 = f.x, y0 = f.y; f.m = Object.assign({ v: Math.max(.05, v), t: 0, e: llega }, o); if (!f.m.en) f.m.en = q => [mez(x0, x1, q), mez(y0, y1, q)]; if (!f.m.fijo) { f.haz(f.m.p || 'anda', tope(.62 * f.m.v / Math.max(.05, Math.hypot(x1 - x0, y1 - y0)), .24, .6)); f.mira(x1 - x0, y1 - y0); } return f; }; // o.en: por dónde va, si no es en línea recta; o.h: da un salto; o.fijo: sin cambiar de postura; o.fin: al llegar
     f.empuja = (dx, dy) => { f.vx += dx * 9; f.vy += dy * 9; return f; }; // lo que se mueve de un golpe, con frenada
     f.recibe = (dx, dy) => { f.brilla = .09; f.empuja(dx, dy); return f.haz('recibe'); };
-    f.cae = (dx, dy, o) => { // sale despedido, da en el suelo y al rato se desvanece
-      o = o || {}; f.vivo = 0; f.brilla = .1; f.vx = f.vy = 0; f.atras = 0; if (Math.abs(dx) > .03) f.flip = dx > 0 ? 1 : 0; const v = o.v || .46; f.va(f.x + dx, f.y + dy, v, { fijo: 1, h: o.h === undefined ? .24 : o.h, e: sale, fin: () => { E.corona({ x: f.x, y: f.y, n: 6, s: .8, g: .07, v: .6, r: .1, a: .5 }); T.snd('cuerpo'); f.vete(.4, o.queda === undefined ? .75 : o.queda); } }); return f.haz('cae', v * .95);
+    f.cae = (dx, dy, o) => { // sale despedido, da en el suelo y al rato se desvanece. o.gira: dando vueltas por el aire
+      o = o || {}; f.vivo = 0; f.brilla = .1; f.vx = f.vy = 0; f.atras = 0; if (Math.abs(dx) > .03) f.flip = dx > 0 ? 1 : 0; const v = o.v || .46; f.va(f.x + dx, f.y + dy, v, { fijo: 1, h: o.h === undefined ? .24 : o.h, e: sale, fin: () => { f.vg = f.g = 0; E.corona({ x: f.x, y: f.y, n: 6, s: .8, g: .07, v: .6, r: .1, a: .5 }); T.snd('cuerpo'); f.vete(.4, o.queda === undefined ? .75 : o.queda); } }); f.vg = o.gira || 0; return f.haz('cae', v * .95);
     };
     f.vete = (s, en) => { f.v = f.t + (en || 0) + (s || .25); f.fuera = s || .25; return f; };
     f.paso = dt => {
-      f.pt += dt; if (f.brilla > 0) f.brilla -= dt; const q = P[f.p], d = f.vuelta || q[1]; if (!q[2] && f.pt >= d && f.p !== 'cae') f.haz(f.sig || (P.guardia ? 'guardia' : 'anda'));
+      f.pt += dt; if (f.vg) f.g += f.vg * dt; if (f.brilla > 0) f.brilla -= dt / Math.max(.1, E.lento); // el destello dura lo mismo a cámara lenta
+      const q = P[f.p], d = f.vuelta || q[1]; if (!q[2] && f.pt >= d && f.p !== 'cae') f.haz(f.sig || (P.guardia ? 'guardia' : 'anda'));
       if (f.m) { const m = f.m, a = f.x, b = f.y; m.t += dt; const k = Math.min(1, m.t / m.v), p = m.en(m.e(k)); f.x = p[0]; f.y = p[1]; if (m.h) f.z = Math.sin(Math.PI * k) * m.h; if (m.gira) f.mira(f.x - a, f.y - b);
         if (!m.h && f.p === 'anda' && (f.huella -= dt) < 0) { f.huella = .11 / pocas(); E.polvo({ x: f.x, y: f.y - .01, vx: (a - f.x) / dt * .12, vy: (b - f.y) / dt * .12, vz: .12, r0: .03, r1: az(.08, .13), v: az(.35, .55), a: .42, capa: 1 }); }
         if (k >= 1) { f.m = null; f.z = 0; if (f.p === 'anda' && P.guardia) f.haz('guardia'); if (m.fin) m.fin(); } }
@@ -33,7 +34,7 @@ export function hazTropa(K_) {
     f.pinta = E => { // la mesa que lo pinta puede ser otra: la de detrás del dragón
       const n = f.atras && P[f.p + 'E'] ? f.p + 'E' : f.p, q = P[n], l = q[0], u = Math.floor(f.pt / (f.vuelta || q[1]) * l.length), i = l[q[2] ? u % l.length : Math.min(l.length - 1, u)], a = Math.min(1, f.t / .13) * (f.fuera ? tope((f.v - f.t) / f.fuera, 0, 1) : 1), c = E.c, ba = f.p === 'viva' ? .07 * Math.abs(Math.sin(f.pt * 9)) : 0, z = f.z + ba; if (a <= 0) return;
       c.globalAlpha = .3 * a; c.fillStyle = '#0a1420'; E.en(f.x + .04 + SOL.x * z * .6, f.y * K - .02 + SOL.y * z * .6); c.beginPath(); c.ellipse(0, 0, .15 * f.tam, .085 * f.tam, 0, 0, PI2); c.fill();
-      c.globalAlpha = a; E.dibujo(lam, i, f.x, f.y * K - z * H, f.tam / PU, f.flip, f.g, f.brilla > 0 ? 'rgba(255,250,235,.78)' : f.negro > 0 ? 'rgba(24,12,8,' + (f.negro * .8).toFixed(2) + ')' : '');
+      c.globalAlpha = a; E.dibujo(lam, i, f.x - Math.sin(f.g) * .2, f.y * K - z * H - .2 + Math.cos(f.g) * .2, f.tam / PU, f.flip, f.g, f.brilla > 0 ? 'rgba(255,250,235,.78)' : f.negro > 0 ? 'rgba(24,12,8,' + (f.negro * .8).toFixed(2) + ')' : '');
     };
     E.mete(f, 2); return f;
   }
