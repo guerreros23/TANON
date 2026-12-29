@@ -2271,7 +2271,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     function mesa2(O, w, h, o) {
       if (T2.para() || X.calm) return NADA;
       o = o || {};
-      const u = X.unit(), e = Math.min((o.res || 240) * (X.lite() ? 0.7 : 1), u * X.zoom() * Math.min(2, window.devicePixelRatio || 1), Math.sqrt(11e5 / (w * h))), ox = w * (o.x || 0.5), oy = h * (o.y || 0.6);
+      const u = X.unit(), e = (X.lite() ? 0.7 : 1) * Math.min(o.res || 240, u * X.zoom() * Math.min(2, window.devicePixelRatio || 1), Math.sqrt(11e5 / (w * h))), ox = w * (o.x || 0.5), oy = h * (o.y || 0.6);
       const cv = lienzo(w * e, h * e), c = cv.getContext("2d"), a = T2.at(O);
       cv.className = "tabla" + (o.del ? " del" : "");
       cv.style.width = w * u + "px";
@@ -9581,18 +9581,19 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
   }
   var gauge = 0;
   function watch() {
-    const H2 = document.documentElement;
+    const H2 = document.documentElement, mesas = document.getElementsByClassName("tabla"), quieto = { f: [], mal: 0, max: 3 }, escena = { f: [], mal: 0, max: 2 };
     if (gauge || H2.classList.contains("lite")) return;
     gauge = 1;
-    let a = 0, bad = 0, f2 = [];
+    let a = 0;
     const tick = (t) => {
-      if (a && t - a < 1e3) f2.push(t - a);
+      const q = running && mesas.length ? escena : quieto;
+      if (a && t - a < 1e3) q.f.push(t - a);
       a = t;
-      if (f2.length >= 45) {
-        f2.sort((x, y) => x - y);
-        bad = f2[22] > 38 ? bad + 1 : 0;
-        f2 = [];
-        if (bad > 2) {
+      if (q.f.length >= 45) {
+        q.f.sort((x, y) => x - y);
+        q.mal = q.f[22] > 38 ? q.mal + 1 : 0;
+        q.f = [];
+        if (q.mal >= q.max) {
           H2.classList.add("lite");
           ligera();
           return;

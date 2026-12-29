@@ -79,11 +79,16 @@ async function runShow() {
   running = false; U.bv = null; U.far = false; vb = U.role === 'tv' ? null : U.pick ? vb : null; if (U.v) paint();
 }
 
-// Si la tele va justa de potencia, se apagan solos los adornos (niebla, oleaje, sombras y parte de las chispas)
+// Si la tele va justa de potencia, se apagan solos los adornos (niebla, oleaje, sombras y parte de las chispas) y las escenas se pintan con menos puntos.
+// Las escenas se miden aparte del mapa quieto: si solo van lentas ellas, el rato tranquilo entre una y otra no borra la cuenta
 let gauge = 0;
 function watch() {
-  const H = document.documentElement; if (gauge || H.classList.contains('lite')) return; gauge = 1; let a = 0, bad = 0, f = [];
-  const tick = t => { if (a && t - a < 1000) f.push(t - a); a = t; if (f.length >= 45) { f.sort((x, y) => x - y); bad = f[22] > 38 ? bad + 1 : 0; f = []; if (bad > 2) { H.classList.add('lite'); ligera(); return; } } if (U.role === 'tv' && U.scr === 'play') requestAnimationFrame(tick); else gauge = 0; };
+  const H = document.documentElement, mesas = document.getElementsByClassName('tabla'), quieto = { f: [], mal: 0, max: 3 }, escena = { f: [], mal: 0, max: 2 }; if (gauge || H.classList.contains('lite')) return; gauge = 1; let a = 0;
+  const tick = t => {
+    const q = running && mesas.length ? escena : quieto; if (a && t - a < 1000) q.f.push(t - a); a = t;
+    if (q.f.length >= 45) { q.f.sort((x, y) => x - y); q.mal = q.f[22] > 38 ? q.mal + 1 : 0; q.f = []; if (q.mal >= q.max) { H.classList.add('lite'); ligera(); return; } }
+    if (U.role === 'tv' && U.scr === 'play') requestAnimationFrame(tick); else gauge = 0;
+  };
   requestAnimationFrame(tick);
 }
 
