@@ -1,5 +1,5 @@
 // Motor de reglas de TANON. Sin pantalla ni red: solo estado + acciones.
-export const VER = 7; // súbelo si cambian las reglas o los recursos: tele y móviles tienen que llevar la misma
+export const VER = 8; // súbelo si cambian las reglas o los recursos: tele y móviles tienen que llevar la misma
 export const RES = ['madera', 'piedra', 'trigo', 'oveja', 'mana'];
 export const RNAME = { madera: 'Madera', piedra: 'Piedra', trigo: 'Trigo', oveja: 'Ovejas', mana: 'Maná' };
 export const cuanto = (n, r) => (r === 'oveja' ? n + (n === 1 ? ' oveja' : ' ovejas') : n + ' de ' + RNAME[r].toLowerCase());

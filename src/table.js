@@ -3,6 +3,7 @@ import { newGame, act, view, autoSize, migrate, VER, MAX_J, TEAMS, teamOf, teamS
 import { botAct, botAnswer } from './bot.js';
 const BOTS = ['Aldonza', 'Berengario', 'Cunegunda', 'Drogo', 'Elvira', 'Froilán', 'Gonzalo', 'Hildegarda'], COLORES = Array.from({ length: MAX_J }, (_, i) => i);
 const KEY = 'vb-mesa';
+export const REAC = ['risa', 'aplauso', 'enfado', 'susto', 'brindis', 'llanto'], CADA = 4000, TIEMPOS = [0, 60, 90, 120]; // las reacciones que hay, cuánto se espera entre una y otra, y los segundos que puede durar un turno
 // Lo espectacular que es un ataque: las tropas que caen, los edificios que se rompen y lo ajustado que ha estado en los dados. a, d: la partida antes y después; antes: la nota del combate del que sale una conquista
 export function vistoso(f, a, d, antes) {
   const T = s => Object.keys(s.B).reduce((n, v) => n + s.B[v].tr, 0), caen = Math.max(0, T(a) - T(d)), justo = (x, y) => Math.max(0, 5 - 1.7 * Math.abs(x - y)) + (x >= y ? Math.max(0, f.d - f.a) * 1.2 : 0); // ganar siendo menos vale más
@@ -12,8 +13,8 @@ export function vistoso(f, a, d, antes) {
 }
 export function saved(kind) { try { const o = JSON.parse(localStorage.getItem(KEY + kind)); if (!(o && o.g && o.g.phase !== 'over' && Date.now() - o.at < 3 * 864e5)) return null; migrate(o.g); if (o.opt.len === undefined) o.opt = { len: 1, timer: o.opt.timer || 0, size: o.opt.size || 0, teams: 0 }; return o; } catch (e) { return null; } }
 
-export function makeTable(o) { // o: kind, code, change(), busy(), old, fija (código fijo de la mesa)
-  const T = { code: o.code, seats: [], opt: { len: 1, timer: 0, size: 0, teams: 0 }, g: null, kind: o.kind, dl: 0 };
+export function makeTable(o) { // o: kind, code, change(), busy(), old, fija (código fijo de la mesa), reac(i, k) (alguien reacciona), reloj() (el reloj arranca, se para o cambia de turno)
+  const T = { code: o.code, seats: [], opt: { len: 1, timer: 0, size: 0, teams: 0 }, g: null, kind: o.kind };
   if (o.old) { T.code = o.fija || o.old.code; T.seats = o.old.seats; T.opt = o.old.opt; T.g = o.old.g; T.seats.forEach(x => { x.on = false; x.off = Date.now(); }); }
   let lastAct = Date.now(), tradeAt = 0, tradeId = 0, turnKey = '';
   const save = () => { try { localStorage.setItem(KEY + o.kind, JSON.stringify({ code: T.code, seats: T.seats, opt: T.opt, g: T.g, at: Date.now() })); } catch (e) {} };
@@ -61,18 +62,25 @@ export function makeTable(o) { // o: kind, code, change(), busy(), old, fija (c�
     if (ataca) try { const f = T.g.fx.filter(x => x.i > n && ['combat', 'shot', 'loot'].indexOf(x.type) >= 0)[0], v = f && foto(), z = f ? vistoso(f, antes, v, ult) : 0; if (f && f.type === 'combat') ult = z; if (z > 0 && (!T.jug || z >= T.jug.z)) T.jug = { id: T.g.id, z, f: JSON.parse(JSON.stringify(f)), a: antes, v, r: T.g.round }; } catch (e) { console.warn('jugada', e.message); }
     changed();
   };
-  T.again = () => { T.g = null; T.jug = null; T.seats = T.seats.filter(x => x.bot || x.on); try { localStorage.removeItem(KEY + o.kind); } catch (e) {} changed(); };
-  T.view = i => { const v = view(T.g, i); v.left = T.dl ? Math.max(0, Math.round((T.dl - Date.now()) / 1000)) : null; v.players.forEach((p, j) => { p.on = T.seats[j].bot || T.seats[j].on; }); return v; };
+  T.again = () => { T.g = null; T.jug = null; turnKey = ''; queda = null; corre = false; T.seats = T.seats.filter(x => x.bot || x.on); try { localStorage.removeItem(KEY + o.kind); } catch (e) {} changed(); };
+  T.view = i => { const v = view(T.g, i); v.clk = T.clk(); v.players.forEach((p, j) => { p.on = T.seats[j].bot || T.seats[j].on; }); return v; };
   T.lobby = i => ({ ver: VER, code: T.code, me: i, opt: T.opt, per: per(), metas: metas(), size: T.opt.size || autoSize(Math.max(2, T.seats.length)), seats: T.seats.map(x => ({ name: x.name, color: x.color, bot: x.bot, on: x.on })) });
   // El anfitrión puede dejar que un bot termine el turno de alguien que no está
   T.skip = () => { if (T.g) T.force = T.g.cur + ':' + T.g.round + ':' + T.g.step; };
+  // El reloj de turno: solo corre mientras la tele no está enseñando una escena
+  let queda = null, corre = false, visto = 0; T.clk = () => (queda === null ? null : { ms: Math.max(0, Math.round(queda - (corre ? Date.now() - visto : 0))), on: corre ? 1 : 0, de: T.opt.timer });
+  T.prueba = ms => { if (queda !== null) { queda = ms; visto = Date.now(); if (o.reloj) o.reloj(); } }; // para probar el final de la cuenta atrás sin esperar un minuto
+  const cuenta = (g, key, ocupada) => {
+    const n = Date.now(), nuevo = key !== turnKey, a = queda === null, b = corre; if (corre && !nuevo) queda -= n - visto; visto = n; if (nuevo) { turnKey = key; queda = T.opt.timer && g.phase !== 'setup' && g.phase !== 'over' ? T.opt.timer * 1000 : null; }
+    corre = queda !== null && !ocupada && g.phase !== 'over'; if (o.reloj && (nuevo ? !(a && queda === null) : b !== corre)) o.reloj();
+  };
+  // Las reacciones: una de las seis, y cada jugador una cada 4 segundos. No tocan la partida
+  const dichas = {}; T.reac = (i, k) => { if (!T.g || !T.seats[i] || typeof k !== 'string' || REAC.indexOf(k) < 0 || Date.now() - (dichas[i] || 0) < CADA - 150) return false; dichas[i] = Date.now(); if (o.reac) o.reac(i, k); return true; }; // un pelín de margen, por si dos llegan más juntas de lo que salieron
   const auto = i => { const x = T.seats[i]; return x.bot || (!x.on && Date.now() - (x.off || 0) > 25000); };
   const tick = () => {
     if (!T.g) { const n = T.seats.length; T.seats = T.seats.filter(x => x.on || x.bot || Date.now() - (x.off || 0) < 40000); if (T.seats.length !== n) changed(); return; }
-    const g = T.g; if (!g || g.phase === 'over' || o.busy()) return;
-    const key = g.cur + ':' + g.round + ':' + g.step;
-    if (key !== turnKey) { turnKey = key; T.dl = T.opt.timer && g.phase !== 'setup' ? Date.now() + T.opt.timer * 1000 : 0; }
-    const late = T.dl && Date.now() > T.dl, forced = T.force === key || late;
+    const g = T.g, ocupada = !!g && o.busy(), key = g && g.cur + ':' + g.round + ':' + g.step; if (g) cuenta(g, key, ocupada); if (!g || g.phase === 'over' || ocupada) return;
+    const late = queda !== null && queda <= 0, forced = T.force === key || late;
     if (g.trade && g.trade.id !== tradeId) { tradeId = g.trade.id; tradeAt = Date.now(); }
     for (let i = 0; i < g.players.length; i++) {
       const must = auto(i) || (forced && (i === g.cur || g.phase === 'discard'));

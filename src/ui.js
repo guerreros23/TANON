@@ -3,7 +3,7 @@ import { VER, MAX_J, TEAM_N, act, RES, RNAME, TERR, TNAME, COST, EDIF, CARDS, EV
 import { makeShow } from './show.js';
 import { icon, die, pic, art, cssArt, preload, paintTerrain, pieces, marks, hexGlow, rise, vpos, hpos, world, mapBox, portPos, PCOL } from './map.js';
 import { rules, cardHTML, CHAP, SLIDES, TIPS, shotLine } from './rules.js';
-import { makeTable, saved } from './table.js';
+import { makeTable, saved, REAC, CADA, TIEMPOS } from './table.js';
 import { awards } from './premios.js';
 import { openTable, joinTable, newCode } from './net.js';
 import { botAct } from './bot.js';
@@ -141,10 +141,10 @@ function home() {
 const soloEqs = () => [2, 3, 4].filter(e => TEAM_N[e].indexOf(U.nb + 1) >= 0), soloEq = () => (soloEqs().indexOf(U.eq) >= 0 ? U.eq : 0);
 
 /* ---------- arrancar cada modo ---------- */
-function resetPlay() { lastFx = 0; queue = []; pop = null; rises = []; flash = null; if (running) show.clear(); running = false; U.bv = null; U.far = false; U.all = false; cache = {}; prevHand = null; delta = {}; vb = null; boardKey = ''; U.sheet = null; U.pick = null; }
+function resetPlay() { lastFx = 0; queue = []; pop = null; rises = []; flash = null; if (running) show.clear(); running = false; U.bv = null; U.far = false; U.all = false; cache = {}; prevHand = null; delta = {}; vb = null; boardKey = ''; U.sheet = null; U.pick = null; U.reac = false; clk = null; const z = $('reacs'); if (z) z.remove(); }
 function solo(old) {
   resetPlay(); U.role = 'solo'; if (T) T.stop();
-  T = makeTable({ kind: 'solo', old, pace: U.fast ? 350 : 950, busy, change: () => { if (T && T.g) take(copy(T.view(0))); } });
+  T = makeTable({ kind: 'solo', old, pace: U.fast ? 350 : 950, busy, reac, change: () => { if (T && T.g) take(copy(T.view(0))); } });
   if (old) { T.seats[0].on = true; lastFx = T.g.fxn; } else {
     T.opt.len = U.len; T.opt.size = U.size; T.opt.teams = soloEq(); T.join('yo', ls.get('vb-nom') || 'Tú', 0); for (let i = 0; i < U.nb; i++) T.addBot(); T.start();
   }
@@ -155,7 +155,7 @@ function park(k, m, old) { quit(); U.home = 'park'; U.park = { k, r: m && m.r, o
 function table(old, force) {
   resetPlay(); U.role = 'tv'; document.documentElement.classList.add('tv'); window.VB_AWAKE = true; awake(); wake(); U.mudo = false; setTimeout(() => { if (U.role === 'tv' && !sonando()) { U.mudo = true; paint(); } }, 1800);
   if (T) T.stop(); conns = [];
-  T = makeTable({ kind: 'tv', code: (GO && GO.mesa) || newCode(), fija: GO && GO.mesa, old, pace: 1000, busy, change: () => { sync(); } });
+  T = makeTable({ kind: 'tv', code: (GO && GO.mesa) || newCode(), fija: GO && GO.mesa, old, pace: 1000, busy, change: () => { sync(); }, reac, reloj: () => { const k = T.clk(); conns.forEach(c => N && N.send(c, { t: 'clk', k })); pintaReloj(); } });
   if (old) lastFx = T.g.fxn;
   const seatOf = c => T.seats.findIndex(x => x.id === c.uid);
   N = openTable(T.code, {
@@ -170,11 +170,11 @@ function table(old, force) {
         if (i < 0) N.send(c, { t: 'full', started: !!T.g, free: T.g ? T.seats.map((x, j) => ({ i: j, name: x.name, ok: x.bot || !x.on })).filter(x => x.ok) : [] });
         else { if (typeof m.cuenta === 'string') T.cuenta(i, m.cuenta.slice(0, 60)); sync(); } return;
       }
-      const i = seatOf(c); if (i < 0) return; const boss = i === T.seats.findIndex(x => !x.bot);
+      const i = seatOf(c); if (i < 0) return; if (m.t === 'r') { T.reac(i, m.k); return; } const boss = i === T.seats.findIndex(x => !x.bot);
       try {
         if (m.t === 'a' && m.a) T.act(i, m.a);
         if (m.t === 'color') T.color(i, m.c | 0);
-        if (boss) { if (m.t === 'start') T.start(); if (m.t === 'bot') T.addBot(); if (m.t === 'drop' && m.i !== i) { const x = T.seats[m.i]; T.drop(m.i); conns.filter(y => x && y.uid === x.id).forEach(y => N.send(y, { t: 'out' })); } if (m.t === 'opt') { [['len', [0, 1, 2]], ['timer', [0, 60, 90]], ['size', [2, 3, 4]], ['teams', [0, 2, 3, 4]]].forEach(o => { if (o[1].indexOf(m[o[0]]) >= 0) T.set(o[0], m[o[0]]); }); } if (m.t === 'reparte') T.reparte(); if (m.t === 'son') { ponSon((sonN() + 2) % 3); sync(); } if (m.t === 'skip') T.skip(); if (m.t === 'again') { resetPlay(); T.again(); } }
+        if (boss) { if (m.t === 'start') T.start(); if (m.t === 'bot') T.addBot(); if (m.t === 'drop' && m.i !== i) { const x = T.seats[m.i]; T.drop(m.i); conns.filter(y => x && y.uid === x.id).forEach(y => N.send(y, { t: 'out' })); } if (m.t === 'opt') { [['len', [0, 1, 2]], ['timer', TIEMPOS], ['size', [2, 3, 4]], ['teams', [0, 2, 3, 4]]].forEach(o => { if (o[1].indexOf(m[o[0]]) >= 0) T.set(o[0], m[o[0]]); }); } if (m.t === 'reparte') T.reparte(); if (m.t === 'son') { ponSon((sonN() + 2) % 3); sync(); } if (m.t === 'skip') T.skip(); if (m.t === 'again') { resetPlay(); T.again(); } }
       } catch (e) { N.send(c, { t: 'e', m: e.message }); }
     },
   });
@@ -199,7 +199,8 @@ function join(takeSeat, direct) {
       if ((m.t === 'l' || m.t === 's') && (m.l || {}).ver !== VER) { U.v = null; U.lob = null; U.scr = 'wait'; U.viejo = true; return paint(); }
       if (m.t === 'l' || m.t === 's') U.viejo = false;
       if (m.t === 'l') { if (U.v) resetPlay(); U.lob = m.l; U.v = null; U.scr = 'lobby'; paint(); }
-      if (m.t === 's') { U.lob = m.l; U.scr = 'play'; if (m.l.rank) U.rank = m.l.rank; U.full = null; if (first) { lastFx = m.v.fxn; first = false; } take(m.v); }
+      if (m.t === 's') { U.lob = m.l; U.scr = 'play'; if (m.l.rank) U.rank = m.l.rank; U.full = null; if (first) { lastFx = m.v.fxn; first = false; } ponReloj(m.v.clk); take(m.v); }
+      if (m.t === 'clk') ponReloj(m.k);
       if (m.t === 'e') toast(m.m);
       if (m.t === 'full') { U.full = m; U.scr = 'wait'; paint(); }
       if (m.t === 'out') { quit(); U.home = 'join'; U.err = 'Te han sacado de la mesa.'; home(); }
@@ -306,7 +307,7 @@ function paint() {
   if (U.v.phase === 'over' && !busy() && !queue.length) return U.role === 'pad' && miraTele() ? 0 : finish();
   if (!$('pcs')) {
     cache = {}; boardKey = '';
-    app.innerHTML = '<div class="pad ' + (U.role === 'solo' ? 'solo' : '') + '"><div class="top" id="top"></div><div class="riv" id="riv"></div>' + MAP + '<button class="zoom" data-a="fit" aria-label="Ver todo el mapa">' + icon('mapa') + '</button><div id="ask"></div><div id="tip"></div></div><div class="bot"><div class="hand" id="hand"></div><div id="act"></div></div><div id="veil"></div><div id="pop" class="pop"></div><div class="toast" id="toast"></div><div id="nt"></div>' + OVER + '</div>';
+    app.innerHTML = '<div class="pad ' + (U.role === 'solo' ? 'solo' : '') + '"><div class="top" id="top"></div><div class="riv" id="riv"></div>' + MAP + '<button class="zoom" data-a="fit" aria-label="Ver todo el mapa">' + icon('mapa') + '</button><div id="rea"></div><div id="ask"></div><div id="tip"></div></div><div class="bot"><div class="hand" id="hand"></div><div id="act"></div></div><div id="veil"></div><div id="clkp"></div><div id="pop" class="pop"></div><div class="toast" id="toast"></div><div id="nt"></div>' + OVER + '</div>';
     mapGestures($('map'));
   }
   if (U.role === 'solo' && U.v.phase !== 'over') musica('mapa');
@@ -319,6 +320,7 @@ function paint() {
     RES.map(r => '<div class="r-' + r + (p.hand[r] ? '' : ' z') + '" aria-label="' + RNAME[r] + ': ' + p.hand[r] + '">' + (delta[r] ? '<em' + (tarde ? ' class="tarde"' : '') + ' data-n="' + v.fxn + '">+' + delta[r] + '</em>' : '') + icon(r) + '<b>' + p.hand[r] + '</b></div>').join(''));
   put('act', actions());
   const s = autoSheet() || U.sheet; put('tip', s || busy() ? '' : tipHTML()); layout(); put('veil', s ? wrap(sheetHTML(s), s.lock) : '');
+  put('rea', reHTML()); if (U.role === 'pad') $('clkp').style.setProperty('--ym', ($('map').offsetTop + ($('ask').firstChild ? 70 : 8)) + 'px'); pintaReloj();
   put('nt', U.role === 'pad' && U.net !== 'ok' ? '<div class="net">Reconectando con la tele…</div>' : '');
 }
 const MAP = '<div class="map" id="map"><div class="sea" id="sea"><div></div></div><div class="world" id="world"><canvas id="ter"></canvas><div id="suelo"></div><svg class="board" id="board"><g id="pcs"></g><g id="glw"></g><g id="mrk"></g><g id="top3"></g></svg><div id="actors"></div></div><div class="sky" id="sky"></div><div class="mists">' + mist(3) + '</div><div id="hud"></div>';
@@ -331,7 +333,7 @@ function base() {
 }
 let unit = 0, cerca = 1, moving = false, hueco = { k: '', z: 1, y: 0 };
 function cabe(r, a0, B) { // [cuánto se encoge la isla, cuánto baja]
-  const ids = ['cl', 'cr', 'rnd', 'lg', 'eqs'].map($).filter(e => e && e.firstChild), k = [boardKey, r.width, r.height, a0].concat(ids.map(e => (e.id === 'lg' ? 1 : e.offsetHeight))).join(); if (hueco.k === k) return hueco;
+  const ids = ['cl', 'cr', 'rnd', 'lg', 'eqs', 'clk'].map($).filter(e => e && e.firstChild), k = [boardKey, r.width, r.height, a0].concat(ids.map(e => (e.id === 'lg' ? 1 : e.offsetHeight))).join(); if (hueco.k === k) return hueco;
   const v = U.v, g = G(v), R = [], rem = parseFloat(getComputedStyle(document.documentElement).fontSize), H = r.height - a0, s0 = Math.min(r.width / B[2], H / B[3]), cx = B[0] + B[2] / 2, cy = B[1] + B[3] / 2;
   ids.forEach(e => (e.id === 'eqs' ? Array.from(e.children) : [e]).forEach(x => { const q = x.getBoundingClientRect(); if (q.width) R.push([q.left - 5, e.id === 'lg' ? Math.min(q.top, q.bottom - rem * 9.6) : q.top - 5, q.right + 5, q.bottom + 5]); }));
   const P = (v.ports || []).map(q => { const p = portPos(v, q), x = p.x + p.nx * .16, y = p.y + p.ny * .12; return [x - .48, y - .6, x + .48, y + .5]; }).concat(Object.keys(g.verts).map(i => { const p = vpos(v, i); return [p.x - .55, p.y - .6, p.x + .58, p.y + .65]; }));
@@ -342,7 +344,7 @@ function cabe(r, a0, B) { // [cuánto se encoge la isla, cuánto baja]
 const marco = (r, cerca) => { // lo que queda libre entre la barra de arriba y el aviso de abajo: [dónde empieza, cuánto mide]
   const ak = $('ask'), tp = $('tip'), a0 = U.lento ? r.height * (U.role === 'tv' ? .17 : .24) : U.role === 'tv' ? (cerca ? 0 : r.height * (U.v.nteam === 3 ? .1 : .055)) : ak && ak.firstChild ? 58 : 0; return [a0, Math.max(180, r.height - a0 - (tp && tp.firstChild ? tp.firstChild.offsetHeight + 8 : 0))]; };
 function despeja(b, L) { // corre o aleja el encuadre lo justo para que esos recuadros se vean enteros
-  const r = $('map').getBoundingClientRect(), [a0, rh] = marco(r, 1), P = ['cl', 'cr', 'rnd', 'lg', 'who'].map($).filter(e => e && e.firstChild).map(e => e.getBoundingClientRect()).concat({ left: r.left, right: r.right, top: r.top, bottom: r.top + rh + a0, fuera: 1 }); let mejor = b, menos = 1e9;
+  const r = $('map').getBoundingClientRect(), [a0, rh] = marco(r, 1), P = ['cl', 'cr', 'rnd', 'lg', 'who', 'clk'].map($).filter(e => e && e.firstChild).map(e => e.getBoundingClientRect()).concat({ left: r.left, right: r.right, top: r.top, bottom: r.top + rh + a0, fuera: 1 }); let mejor = b, menos = 1e9;
   for (let z = 1; z < 1.62 && (z - 1) * 8 < menos; z += .06) for (let i = -6; i < 7; i++) for (let j = -6; j < 7; j++) {
     const w = b[2] * z, h = b[3] * z, s = Math.min(r.width / w, rh / h), cx = b[0] + b[2] / 2 + i * .3, cy = b[1] + b[3] / 2 + j * .3, X0 = r.left + r.width / 2, Y0 = r.top + a0 + rh / 2; let c = (z - 1) * 8 + Math.hypot(i, j) * .1;
     for (let k = 0; k < L.length && c < menos; k++) { const q = L[k], x0 = X0 + (q[0] - cx) * s, y0 = Y0 + (q[1] - cy) * s, x1 = X0 + (q[2] - cx) * s, y1 = Y0 + (q[3] - cy) * s; P.forEach(p => { const t = Math.max(0, Math.min(x1, p.right) - Math.max(x0, p.left)) * Math.max(0, Math.min(y1, p.bottom) - Math.max(y0, p.top)) / ((x1 - x0) * (y1 - y0)); c += 8 * (p.fuera ? 1 - t : t); }); }
@@ -518,6 +520,31 @@ function sheetHTML(s) {
   }
   return '';
 }
+/* ---------- reacciones ---------- */
+const RN = { risa: 'Risa', aplauso: 'Aplauso', enfado: 'Enfado', susto: 'Susto', brindis: 'Brindis', llanto: 'Llanto' }; let reT = 0; // cuándo se podrá mandar la siguiente
+const reHTML = () => { const f = Date.now() < reT; return '<button class="rb' + (f ? ' esp' : '') + '" data-a="reac" aria-label="Reaccionar" aria-expanded="' + !!U.reac + '">' + pic('r_' + (U.ultR || 'risa')) + '</button>' + (U.reac ? '<div class="rp">' + REAC.map(k => '<button data-a="re:' + k + '" aria-label="' + RN[k] + '"' + (f ? ' disabled' : '') + '>' + pic('r_' + k) + '</button>').join('') + '</div>' : ''); };
+function reac(i, k) { // alguien reacciona: sale junto a su nombre unos segundos. Va por encima de todo y no espera a nadie
+  const v = U.v; if (!v || !v.players[i] || U.scr !== 'play') return; let z = $('reacs'); if (!z) { z = document.createElement('div'); z.id = 'reacs'; document.body.appendChild(z); }
+  const old = z.querySelector('[data-j="' + i + '"]'); if (old) old.remove(); const p = v.players[i], e = U.role === 'tv' ? $('pl' + i) : i === v.me ? $('top') : $('rv' + i), r = e && e.getBoundingClientRect(), d = document.createElement('div'), W = window.innerWidth, H = window.innerHeight;
+  d.dataset.j = i; d.className = 'rea ' + k; d.style.setProperty('--c', PCOL[p.color].c); d.innerHTML = '<div>' + pic('r_' + k) + '</div><b>' + esc(p.name) + '</b>'; z.appendChild(d); if (!(r && r.width)) d.classList.add('sola'); else if (U.role === 'tv') d.style.fontSize = Math.min(H * .032, r.height / 5.7) + 'px'; const w = d.offsetWidth, h = d.offsetHeight; // en la tele, del alto de su placa: así no se pisan unas a otras
+  if (r && r.width && U.role === 'tv') { const izq = r.left < W / 2; d.classList.add(izq ? 'izq' : 'der'); d.style.left = (izq ? r.right + h * .1 : r.left - w - h * .1) + 'px'; d.style.top = Math.max(4, Math.min(H - h - 4, r.top + r.height / 2 - h / 2)) + 'px'; } // en la tele, al lado de su placa
+  else if (r && r.width) { d.classList.add('aba'); d.style.left = Math.max(4, Math.min(W - w - 4, r.left + Math.min(r.width, 120) / 2 - w / 2)) + 'px'; d.style.top = (r.bottom + 6) + 'px'; }
+  else { d.style.left = (W * (.07 + .86 * (i + .5) / v.players.length) - w / 2) + 'px'; d.style.top = (H - h - H * .03) + 'px'; } // en la clasificación final ya no hay placas: abajo, con el nombre
+  play('reac', k); setTimeout(() => d.classList.add('sale'), 2900); later(d, 3250);
+}
+
+/* ---------- reloj de turno ---------- */
+let clk = null, clkS = -1; const ponReloj = k => { clk = k ? { ms: k.ms, on: k.on, de: k.de, at: Date.now() } : null; pintaReloj(); }; // en el móvil sigue solo entre aviso y aviso de la tele
+const reloj = () => { const k = U.role === 'tv' ? (T && T.g ? T.clk() : null) : clk && { ms: Math.max(0, clk.ms - (clk.on ? Date.now() - clk.at : 0)), on: clk.on, de: clk.de }; return k && U.v && U.v.phase !== 'over' && U.v.phase !== 'setup' && !(U.bv && U.bv.cur !== U.v.cur) && (U.role === 'tv' || (U.role === 'pad' && myTurn())) ? k : null; };
+function pintaReloj() {
+  const tv = U.role === 'tv', c = $(tv ? 'clk' : 'clkp'); if (!c) { clkS = -1; return; } const k = reloj(), s = k ? Math.ceil(k.ms / 1000) : -1; if (!k) { if (c.firstChild) { c.innerHTML = ''; c.className = ''; if (tv && !vb) layout(); } clkS = -1; return; }
+  if (!c.firstChild) { c.innerHTML = '<canvas width="168" height="168"></canvas><b></b>'; if (tv && !vb) layout(); } const mal = s <= 10, n = 'rl' + (mal ? ' mal' : '') + (k.on ? '' : ' quieto') + (!tv && $('veil') && $('veil').firstChild ? ' alto' : '') + (tv && U.v.team ? ' equ' : ''); if (c.className !== n) c.className = n;
+  const x = c.firstChild.getContext('2d'), q = Math.max(0, Math.min(1, k.ms / (k.de * 1000))); x.clearRect(0, 0, 168, 168); x.fillStyle = '#1c100a'; x.beginPath(); x.arc(84, 84, 82, 0, 7); x.fill(); x.lineWidth = 15; x.strokeStyle = '#4a2f1c'; x.beginPath(); x.arc(84, 84, 71, 0, 7); x.stroke(); x.strokeStyle = !k.on ? '#a58c66' : mal ? '#ff4b3e' : q < .5 ? '#ffb23a' : '#8fdd5a'; x.lineCap = 'round'; if (q > .005) { x.beginPath(); x.arc(84, 84, 71, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * q); x.stroke(); }
+  if (s === clkS) return; const antes = clkS; clkS = s; c.lastChild.textContent = s; if (!mal || !k.on || antes < 0 || antes < s) return; // los últimos diez segundos, un golpe por segundo
+  const b = c.lastChild; if (b.animate) b.animate([{ transform: 'scale(1.45)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' }); if (s > 0) play('tic', s <= 3); else play('fuera'); if (!tv && s <= 5) buzz(s ? 45 : [90, 60, 90]);
+}
+setInterval(pintaReloj, 200);
+
 /* ---------- otras pantallas ---------- */
 function waiting() {
   const f = U.full; let h = scene() + '<div class="lob"><h1>Mesa <span class="cd">' + esc(U.code) + '</span></h1>';
@@ -542,7 +569,7 @@ function lobbyPad() {
     : '<h3>Tu color</h3><div class="cols">' + PCOL.map((c, i) => chip(i)).join('') + '</div><h3>Jugadores</h3><ul>' + S.map(li).join('') + '</ul>';
   const falta = eq && !l.per ? (TEAM_N[eq].indexOf(n) >= 0 ? 'Los equipos no están igualados. Cambiad de color o repartid al azar.' : (k => 'Sois ' + n + '. Para ' + (eq === 2 ? '2 equipos iguales' : eq + ' parejas') + (k ? ' hacen falta ' + k + ': añade bots.' : ' tenéis que ser ' + TEAM_N[eq][0] + '.'))(TEAM_N[eq].filter(x => x > n)[0])) : '';
   page(scene() + '<div class="lob"><h1>Mesa <span class="cd">' + esc(l.code) + '</span></h1><p>' + (boss ? 'Tú mandas: empieza cuando estéis todos.' : 'Esperando a que empiece ' + esc((S.filter(x => !x.bot)[0] || {}).name || '') + '.') + '</p>' + gente +
-    (boss ? '<button class="btn wide" data-a="bot" ' + (n >= MAX_J ? 'disabled' : '') + '>Añadir bot</button><h3>Equipos</h3>' + seg('oe', eq, [[0, 'Sin equipos'], [2, '2 equipos'], [3, '3 parejas'], [4, '4 parejas']]) + '<h3>Puntos para ganar' + (eq ? ', por equipo' : '') + '</h3>' + seg('ot', l.opt.len, LENS(l.metas)) + '<h3>Casillas de la isla</h3>' + seg('os', l.size || 3, [[2, '19, pequeña'], [3, '37, mediana'], [4, '61, grande']]) + '<h3>Tiempo por turno</h3>' + seg('oc', l.opt.timer, [[0, 'Sin límite'], [60, '60 s'], [90, '90 s']]) + (falta ? '<p class="falta">' + falta + '</p>' : '') + '<button class="btn go wide" data-a="start" ' + (n < 2 || falta ? 'disabled' : '') + '>Empezar</button>' : (falta ? '<p class="falta">' + falta + '</p>' : '')) + '<button class="btn wide" data-a="help">' + icon('rollo') + 'Cómo se juega</button><div style="text-align:center">' + (boss ? '<button class="lnk" data-a="tson">Tele: ' + SON[l.son === undefined ? 2 : l.son].toLowerCase() + '</button>' : '') + '<button class="lnk" data-a="quit">Salir</button></div></div><div id="veil">' + (U.sheet ? wrap(sheetHTML(U.sheet)) : '') + '</div>'); cache = {};
+    (boss ? '<button class="btn wide" data-a="bot" ' + (n >= MAX_J ? 'disabled' : '') + '>Añadir bot</button><h3>Equipos</h3>' + seg('oe', eq, [[0, 'Sin equipos'], [2, '2 equipos'], [3, '3 parejas'], [4, '4 parejas']]) + '<h3>Puntos para ganar' + (eq ? ', por equipo' : '') + '</h3>' + seg('ot', l.opt.len, LENS(l.metas)) + '<h3>Casillas de la isla</h3>' + seg('os', l.size || 3, [[2, '19, pequeña'], [3, '37, mediana'], [4, '61, grande']]) + '<h3>Tiempo por turno</h3>' + seg('oc', l.opt.timer, TIEMPOS.map(n => [n, n ? n + ' s' : 'Sin límite'])) + (falta ? '<p class="falta">' + falta + '</p>' : '') + '<button class="btn go wide" data-a="start" ' + (n < 2 || falta ? 'disabled' : '') + '>Empezar</button>' : (falta ? '<p class="falta">' + falta + '</p>' : '')) + '<button class="btn wide" data-a="help">' + icon('rollo') + 'Cómo se juega</button><div style="text-align:center">' + (boss ? '<button class="lnk" data-a="tson">Tele: ' + SON[l.son === undefined ? 2 : l.son].toLowerCase() + '</button>' : '') + '<button class="lnk" data-a="quit">Salir</button></div></div><div id="veil">' + (U.sheet ? wrap(sheetHTML(U.sheet)) : '') + '</div>'); cache = {};
 }
 // Dirección para el QR. Si esta pantalla abre el juego como «localhost», un móvil no podría usarla: hace falta &web= o no se enseña
 const WEB = window.VB_URL || (GO && /^https?:\/\//.test(GO.web || '') ? GO.web.split('#')[0] : /^(localhost|127\.|\[::1\])/.test(location.hostname) ? '' : location.href.split('#')[0]);
@@ -565,12 +592,13 @@ function lobbyTV() {
 let lapiz = null; const ancho = n => { if (!lapiz) { lapiz = document.createElement('canvas').getContext('2d'); lapiz.font = '800 100px "Alegreya Sans","Trebuchet MS",sans-serif'; } return Math.max(1, lapiz.measureText(n).width / 100); };
 function paintTV() {
   const R = U.v; if (R.phase === 'over' && !busy() && !queue.length) return finish(); if (R.phase !== 'over') musica('mapa');
-  if (!$('pcs')) { watch(); cache = {}; boardKey = ''; app.innerHTML = '<div class="tvg">' + MAP + '<div class="col l" id="cl"></div><div class="col r" id="cr"></div><div class="who" id="who"></div><div class="eqs" id="eqs"></div><div class="rnd" id="rnd"></div><div class="lg" id="lg"></div><div class="ft" id="ft"></div><div id="ofr"></div></div></div><div id="pop" class="pop"></div>' + OVER + '</div>'; }
+  if (!$('pcs')) { watch(); cache = {}; boardKey = ''; app.innerHTML = '<div class="tvg">' + MAP + '<div class="col l" id="cl"></div><div class="col r" id="cr"></div><div class="who" id="who"></div><div id="clk"></div><div class="eqs" id="eqs"></div><div class="rnd" id="rnd"></div><div class="lg" id="lg"></div><div class="ft" id="ft"></div><div id="ofr"></div></div></div><div id="pop" class="pop"></div>' + OVER + '</div>'; }
   board(); const v = bv(), c = v.players[v.cur], half = Math.ceil(v.order.length / 2);
-  put('who', '<i style="background:' + PCOL[c.color].c + '"></i>' + (v.phase === 'setup' ? esc(c.name) + ' elige sitio' : 'Turno de ' + esc(c.name)) + '<span id="clk"></span>');
+  put('who', '<i style="background:' + PCOL[c.color].c + '"></i>' + (v.phase === 'setup' ? esc(c.name) + ' elige sitio' : 'Turno de ' + esc(c.name)));
   put('rnd', v.phase === 'setup' ? pic('e_levas', 'ban') + '<div><h2>Fundación</h2><p>Dos aldeas por casa, y las dos dan materiales. La primera es la capital.</p></div>' : v.event ? pic('e_' + v.event, 'ban') + '<div><h2>' + EVENTS[v.event].n + '</h2><p>' + EVENTS[v.event].d + '</p></div>' : pic('e_humildes', 'ban') + '<div><h2>Primera ronda</h2><p>Los ataques empiezan en la ronda ' + (TRUCE_ROUNDS + 1) + '.</p></div>');
   put('eqs', v.team ? v.order.slice(0, v.nteam).map(i => v.team[i]).map(t => '<span class="' + (v.team[v.cur] === t && v.phase !== 'over' ? 'on' : '') + '" style="--e:' + ECOL[t] + '">' + icon(EIC[t]) + '<em>' + TEAM_NAME[t] + '</em><b>' + teamPoints(v, t, false) + '</b></span>').join('') : '');
   if (v.team) { const e = $('eqs'), w = $('who').offsetWidth; e.className = 'eqs t' + v.nteam + (v.players.some(p => ancho(p.name) > 4.7) ? ' corto' : ''); e.style.setProperty('--w', (w / 2) + 'px'); }
+  if (!v.team) $('clk').style.left = ($('who').getBoundingClientRect().right + parseFloat(getComputedStyle(document.documentElement).fontSize) * 1.1) + 'px'; // el reloj, a la derecha del turno; por equipos ahí están sus puntos, y va abajo, junto al evento
   const plate = i => { const p = v.players[i], n = R.players[i], st = (k, x, on, ojo) => '<span class="' + (on ? 'on' : ojo ? 'ojo' : '') + '">' + icon(k) + '<b>' + x + '</b></span>'; return '<div id="pl' + i + '" class="pl ' + (v.cur === i && v.phase !== 'over' ? 'cur ' : '') + (n.on ? '' : 'off') + (v.team ? ' eq' : '') + '" style="--c:' + PCOL[p.color].c + (v.team ? ';--e:' + ECOL[v.team[i]] : '') + '"><div class="em">' + pic('i_sold' + p.color) + '</div>' + (campeon(T.seats[i]) ? pic('i_coronaxl', 'cpn') : '') + '<div class="nm" style="font-size:' + Math.max(1.2, Math.min(1.95, 8.1 / ancho(p.name))).toFixed(2) + 'rem">' + esc(p.name) + '</div><div class="vp">' + icon('punto') + '<b>' + p.pts + '</b></div><div class="st5">' + st('madera', p.nHand, 0, p.nHand > HAND_LIMIT) + st('carta', p.nCards) + st('tropa', p.troops) + st('camino', p.road, v.titles.calzada === i) + st('espadas', p.wins, v.titles.guerra === i) + '</div></div>'; };
   // Con dos equipos, cada uno a un lado; por parejas, cada una en su fila
   const izq = v.nteam === 2 ? v.order.filter(i => v.team[i] === v.team[v.order[0]]) : v.order.slice(0, half); put('cl', izq.map(plate).join('')); put('cr', v.order.filter(i => izq.indexOf(i) < 0).map(plate).join('')); $('cl').className = 'col l' + (half > 3 ? ' n4' : ''); $('cr').className = 'col r' + (half > 3 ? ' n4' : '');
@@ -583,7 +611,7 @@ const show2 = o => RES.filter(r => o[r]).map(r => '<strong>' + o[r] + '</strong>
 // El móvil no se adelanta: mientras la tele repite la jugada y corona a quien gana, espera. Si la tele no contesta, a los 25 segundos lo enseña igual
 function miraTele() {
   if (U.lob && U.lob.fin) return false; if (U.finV !== U.v.id) { U.finV = U.v.id; U.finH = Date.now(); setTimeout(() => { if (U.role === 'pad' && U.v) paint(); }, 25200); } if (Date.now() - U.finH > 25000) return false;
-  page(scene() + '<div class="fin mira">' + pic('i_coronaxl', 'cro') + '<h1>Fin de la partida</h1><p>Mirad la tele: ahora sale quién se lleva la corona.</p></div>'); cache = {}; boardKey = ''; return true;
+  page(scene() + '<div class="fin mira">' + pic('i_coronaxl', 'cro') + '<h1>Fin de la partida</h1><p>Mirad la tele: ahora sale quién se lleva la corona.</p><div id="reaf"></div></div>'); put('reaf', reHTML()); cache = {}; boardKey = ''; return true;
 }
 function finish() {
   if (staged()) musica('victoria');
@@ -593,8 +621,8 @@ function finish() {
   const tabla = eq ? TEAMS[v.nteam].map((_, t) => t).sort((a, b) => (b === eq[v.winner]) - (a === eq[v.winner]) || teamPoints(v, b, true) - teamPoints(v, a, true)).map(t => '<tr class="et" style="--e:' + ECOL[t] + '"><td>' + icon(EIC[t]) + 'Equipo ' + TEAM_NAME[t] + '</td><td>' + teamPoints(v, t, true) + '</td></tr>' + orden(todos.filter(i => eq[i] === t)).map(fila).join('')).join('') : orden(todos).map(fila).join('');
   const titulo = eq ? (v.me >= 0 && won(v, v.me) ? 'Tu equipo gana la corona' : 'El equipo ' + TEAM_NAME[eq[v.winner]] + ' gana la corona') : v.winner === v.me ? 'Has ganado la corona' : esc(v.players[v.winner].name) + ' gana la corona';
   const A = awards(v), pr = '<h2>Premios</h2><div class="prs">' + A.map((x, k) => '<div class="pr' + (x.p === v.me ? ' mio' : '') + '" style="--c:' + PCOL[v.players[x.p].color].c + ';animation-delay:' + (tv ? 1.2 + k * 1.25 : .3 + k * .15).toFixed(2) + 's">' + pic(x.ic) + '<span><b>' + x.n + '</b><em>' + esc(v.players[x.p].name) + '</em><small>' + x.d + '</small></span></div>').join('') + '</div>';
-  page(scene() + '<div class="fin' + (tv ? ' dos' : '') + (v.players.length > 6 ? ' ocho' : '') + '" id="fin">' + pic('i_coronaxl', 'cro') + '<h1>' + titulo + '</h1><div class="fa"><table class="tab">' + tabla + '</table></div><div class="fb"><div class="prem">' + pr + '</div><div class="rank" id="rank"></div></div>' +
-    (boss ? '<button class="btn go" data-a="again">Otra partida</button>' : '') + (U.role !== 'tv' || APP ? '<button class="lnk" data-a="quit">Salir</button>' : '') + '</div>'); const rk = $('rank'), rh = rankHTML(); if (rk.dataset.h !== rh) { rk.dataset.h = rh; rk.innerHTML = rh; } cache = {}; boardKey = '';
+  page(scene() + '<div class="fin' + (tv ? ' dos' : '') + (v.players.length > 6 ? ' ocho' : '') + '" id="fin">' + pic('i_coronaxl', 'cro') + '<h1>' + titulo + '</h1><div class="fa"><table class="tab">' + tabla + '</table></div><div class="fb"><div class="prem">' + pr + '</div><div class="rank" id="rank"></div></div>' + (U.role === 'pad' ? '<div id="reaf"></div>' : '') +
+    (boss ? '<button class="btn go" data-a="again">Otra partida</button>' : '') + (U.role !== 'tv' || APP ? '<button class="lnk" data-a="quit">Salir</button>' : '') + '</div>'); if ($('reaf')) put('reaf', reHTML()); const rk = $('rank'), rh = rankHTML(); if (rk.dataset.h !== rh) { rk.dataset.h = rh; rk.innerHTML = rh; } cache = {}; boardKey = '';
   if (tv && U.finD !== v.id) { // en la tele salen de uno en uno, y luego se alternan con el ranking
     U.finD = v.id; setTimeout(sync); A.forEach((x, k) => setTimeout(() => { if ($('fin')) play('premio', k); }, 1200 + k * 1250)); clearInterval(U.finT);
     U.finT = setInterval(() => { const f = $('fin'); if (!f) return clearInterval(U.finT); f.classList.toggle('rk', !!(U.rank && U.rank.length) && !f.classList.contains('rk')); }, 13000);
@@ -617,6 +645,7 @@ const CMD = {
   rival: i => { U.sheet = { k: 'rival', i: +i, keep: 1 }; },
   nb: n => { U.nb = +n; home(); return 1; }, eq: n => { U.eq = +n; home(); return 1; }, len: n => { U.len = +n; home(); return 1; }, sz: n => { U.size = +n; home(); return 1; }, os: n => { N.send({ t: 'opt', size: +n }); }, solonew: () => { solo(); return 1; }, soloold: () => { solo(saved('solo')); return 1; }, tvnew: () => { table(); return 1; }, tvold: () => { table(saved('tv')); return 1; },
   quit: () => { quit(); if (APP) leave(); return 1; }, leave: () => { leave(); return 1; }, bye: () => { if (Date.now() - (U.bye || 0) < 5000) { U.bye = 0; return CMD.quit(); } U.bye = Date.now(); setTimeout(paint, 5100); }, enter: () => { if (GO && GO.nombre) join(undefined, true); else { U.home = 'join'; home(); } return 1; }, tvforce: () => { table(U.park.old ? saved('tv') : null, true); return 1; }, seat: i => { join(+i); return 1; },
+  reac: () => { U.reac = !U.reac; }, re: k => { if (Date.now() < reT) return; U.reac = false; U.ultR = k; reT = Date.now() + CADA; setTimeout(() => { if (U.scr === 'play') { if ($('rea')) put('rea', reHTML()); if ($('reaf')) put('reaf', reHTML()); } }, CADA + 30); if (U.role === 'solo') T.reac(0, k); else { play('reac', k); if (!N || !N.send({ t: 'r', k })) toast('Sin conexión con la tele. Reconectando…'); } },
   roll: () => { send({ t: 'roll' }); }, end: () => { U.sheet = null; send({ t: 'end' }); },
   fit: () => { if (U.pick) { if (vb) vb = null; else fit(U.pick); return; } U.all = vb ? U.all : !U.all; vb = null; }, nopick: () => { U.pick = null; vb = null; }, okpick: () => { const p = U.pick; if (!p || !p.sel) return; const k = p.sel; U.pick = null; vb = null; p.on(k); },
   b: k => { if (k === 'carta') { U.sheet = { k: 'cards' }; send({ t: 'build', k }); return; } const sp = spots(k), e = k === 'camino'; const o = { b: k, no: casi(k), nada: !sp.length, ask: !sp.length ? 'No hay sitio. Toca una cruz y verás por qué' : k === 'camino' ? 'Elige un tramo' : k === 'tropa' ? '¿Dónde reclutas?' : 'Elige el sitio', ok: k === 'tropa' ? 'Reclutar aquí' : 'Construir aquí', on: x => send({ t: 'build', k, at: +x.slice(1) }) }; o[e ? 'edges' : 'verts'] = sp; if (sp.length === 1) o.pre = (e ? 'e' : 'v') + sp[0]; choose(o); if (o.pre) { U.pick.sel = o.pre; } },
@@ -660,7 +689,8 @@ function apunta(x, y) {
 app.addEventListener('click', e => {
   wake(); if (window.VB_AWAKE) awake();
   if (U.role === 'pad' && pop && pop.type === 'dice') { const p = pop; setTimeout(() => { if (pop === p) nextPop(); }); } // un toque quita los dados
-  if (U.role === 'solo' && running) { show.skip(); if (!e.target.closest('#act,#top,.sheet')) return; }
+  if (U.reac && !e.target.closest('#rea,#reaf')) { U.reac = false; if ($('rea')) put('rea', reHTML()); if ($('reaf')) put('reaf', reHTML()); }
+  if (U.role === 'solo' && running && !e.target.closest('#rea')) { show.skip(); if (!e.target.closest('#act,#top,.sheet')) return; }
   if (U.pick && U.v && !(staged() && busy()) && e.target.closest('#map') && !e.target.closest('button,.ask,.tip')) { if (!moved) apunta(e.clientX, e.clientY); return; }
   const st = e.target.closest('[data-s]'); if (st && U.v && U.v.me >= 0) { if (moved || U.pick) return; U.sheet = { k: 'set', v: +st.getAttribute('data-s') }; paint(); return; }
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.getAttribute('data-a'); if (!a) return; const x = a.split(':'), fn = CMD[x[0]]; if (!fn) return;
@@ -687,8 +717,7 @@ function mapGestures(el) {
   window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
   let wt = 0; el.addEventListener('wheel', e => { e.preventDefault(); const b = box(), w = lim(b[2] * (e.deltaY > 0 ? 1.12 : .89)), h = w * b[3] / b[2], r = el.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height; vb = [b[0] + (b[2] - w) * fx, b[1] + (b[3] - h) * fy, w, h]; clamp(); moving = true; draw(); clearTimeout(wt); wt = setTimeout(() => { moving = false; layout(); }, 180); }, { passive: false });
 }
-setInterval(() => { const c = $('clk'); if (c && T && T.dl && U.v && U.v.phase !== 'over') c.textContent = '  ' + Math.max(0, Math.ceil((T.dl - Date.now()) / 1000)) + ' s'; else if (c) c.textContent = ''; }, 500);
-window.VB = { U, son: mesa, act, table: () => T, queue: () => queue.length + (pop || running ? 1 : 0), show, send, hint: i => botAct(T.g, i) };
+window.VB = { U, get red() { return N; }, son: mesa, act, table: () => T, queue: () => queue.length + (pop || running ? 1 : 0), show, send, hint: i => botAct(T.g, i) };
 cssArt(); (document.fonts && document.fonts.load ? Promise.all([document.fonts.load('800 33px "Alegreya Sans"', '8'), document.fonts.load('700 40px "Grenze Gotisch"', 'V')]) : Promise.resolve()).catch(() => {}).then(() => { if (U.v && $('ter')) paintTerrain($('ter'), U.v, U.role === 'tv'); });
 (function open() {
   if (!GO || GO.go === 'menu') return home();
