@@ -2,7 +2,7 @@
 // y cada cosa va en su sitio: dragon.js, fuego.js, ruina.js (edificios que se parten), tropa.js (soldados y orcos), pelea.js (combates y caza), canon.js, botin.js (conquistar, saquear y arrasar) y cartas.js (rayo, incendio, horda y tropas que marchan).
 import { H, PIE } from './map.js';
 import { LAM } from './laminas.js';
-import { L, pide, repasa, repasaDragon, conPrisa, silueta, mascara } from './taller.js';
+import { L, pide, cabe, repasa, repasaDragon, conPrisa, silueta, mascara } from './taller.js';
 import { hazMesas } from './mesa.js';
 import { hazRuinas } from './ruina.js';
 import { hazFuego } from './fuego.js';
@@ -16,7 +16,7 @@ import { hazCartas } from './cartas.js';
 export function makeAnima(X, T) { // T: film, wait, pon, quita, at, snd, shake, para(), posado(), bultos()
   const K = Object.assign({ X, T }, hazMesas(X, T)); K.fuego = hazFuego(K); K.dragon = hazDragon(K); K.ruina = hazRuinas(K); K.tropa = hazTropa(K); K.pelea = hazPelea(K); K.canon = hazCanon(K); K.botin = hazBotin(K); K.cartas = hazCartas(K); const { viaje, talla, vuela } = K.dragon;
   return {
-    prepara: async cols => { if (X.calm) return; await pide('humo'); await pide('dragon'); await pide('fuego'); await pide('torre'); if (L.dragon) await repasaDragon(); await K.dragon.descansa(); silueta('aldea0'); silueta('fort0'); ['aldea0', 'fort0', 'corona', 'dragon'].concat(Object.keys(PIE).map(k => 'e_' + k)).forEach(mascara); for (const c of cols) await pide('tropa' + c); }, // cols: los colores que juegan
+    prepara: async (cols, edifs) => { if (X.calm) return; await pide('humo'); await pide('dragon'); await pide('fuego'); await pide('torre'); if (L.dragon) await repasaDragon(); await K.dragon.descansa(); silueta('aldea0'); silueta('fort0'); ['aldea0', 'fort0', 'corona', 'dragon'].concat(Object.keys(PIE).map(k => 'e_' + k)).forEach(mascara); for (const c of cols) await pide('tropa' + c); for (const e of edifs) if (LAM[e] && cabe(e, X.lite())) await pide(e); }, // cols: los colores que juegan; edifs: los edificios que hay en el mapa, que alguno se romperá
     lista: async l => { if (l.some(k => !L[k])) { conPrisa(1); await Promise.race([Promise.all(l.concat('humo').map(pide)), T.wait(1500)]); conPrisa(-1); } return l.every(k => !!L[k]); }, // si no llegan a tiempo, la escena va sin ellas
     cajas: (A, B) => { if (X.calm) return null; const ida = viaje(A, B); return [0, .07, .15, .25, .35, .5, .7, 1].map(q => { const p = ida.en(q), e = talla(p.z), y = p.y - p.z * H * e; return [p.x - 1.1 * e, y - 1.25 * e, p.x + 1.1 * e, y + .75 * e]; }); }, // por dónde pasará el dragón, para que la cámara le deje sitio
     hay: k => K.ruina.sabe(k) && !!LAM[k], mesa: K.mesa, rompe: K.ruina.rompe, vuela, quema: K.fuego.quema, corta: K.corta, caza: K.pelea.caza, asalto: K.pelea.asalto, canon: K.canon.canon, botin: K.botin.botin, fulmina: K.cartas.fulmina, tormenta: K.cartas.tormenta, incendio: K.cartas.incendio, horda: K.cartas.horda, marcha: K.cartas.marcha, dibujo: k => L[k],

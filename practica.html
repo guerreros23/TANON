@@ -2187,6 +2187,11 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     if (L.fuego) await repasa(L.fuego);
   };
   var vez = [];
+  var caben = 5;
+  var cabe = (k, justa) => {
+    if (justa) caben = 3;
+    return vez.indexOf(k) < 0 && vez.length < caben;
+  };
   var pide = (k) => {
     if (!cola[k]) cola[k] = carga(k).then((o) => {
       L[k] = o;
@@ -2198,7 +2203,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     if (i >= 0) vez.splice(i, 1);
     vez.push(k);
     const p = cola[k];
-    if (vez.length > 3) {
+    if (vez.length > caben) {
       const v = vez.shift();
       if (L[v]) {
         delete L[v];
@@ -4449,8 +4454,10 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
         E3.c.drawImage(L[CN], -W / 2, -W * PISA, W, W);
       } };
       return {
-        usa: [CN, BL, "torre"].concat(o.tipo === "muro" ? "=e_muralla" : o.tipo === "roto" ? o.k : [], o.caen || o.tipo === "aldea" ? "tropa" + o.c : []),
+        usa: [CN, BL, "torre"].concat(o.tipo === "muro" ? "=e_muralla" : [], o.caen || o.tipo === "aldea" ? "tropa" + o.c : []),
+        luego: o.tipo === "roto" ? [o.k] : [],
         ms,
+        // los trozos del edificio pueden llegar mientras arde la mecha
         async mecha() {
           E2 = mesa2.apply(null, [g].concat(caja(-2.1, -1.9, 2.1, 1.25)));
           E2.mete(C, 2);
@@ -5202,7 +5209,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
     K2.cartas = hazCartas(K2);
     const { viaje, talla, vuela } = K2.dragon;
     return {
-      prepara: async (cols) => {
+      prepara: async (cols, edifs) => {
         if (X.calm) return;
         await pide("humo");
         await pide("dragon");
@@ -5214,8 +5221,9 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
         silueta("fort0");
         ["aldea0", "fort0", "corona", "dragon"].concat(Object.keys(PIE).map((k) => "e_" + k)).forEach(mascara);
         for (const c of cols) await pide("tropa" + c);
+        for (const e of edifs) if (LAM[e] && cabe(e, X.lite())) await pide(e);
       },
-      // cols: los colores que juegan
+      // cols: los colores que juegan; edifs: los edificios que hay en el mapa, que alguno se romperá
       lista: async (l) => {
         if (l.some((k) => !L[k])) {
           conPrisa(1);
@@ -6264,7 +6272,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
           const nota2 = (p) => Math.min(0.9, Math.min.apply(null, Object.keys(v.B).map((q) => Math.hypot(g.verts[q].x - o.x - p.x, g.verts[q].y - o.y - p.y)))) + 0.12 * p.y;
           return l.sort((a, b2) => nota2(b2) - nota2(a))[0];
         };
-        const C = X.calm ? null : F.canon({ de: { x: Q.x + SPOT.e.x, y: Q.y + SPOT.e.y + 0.1 }, B, tipo: k ? "roto" : f2.hit ? f2.kill ? "tropa" : "aldea" : muro ? "muro" : "falla", k, caen: f2.kill, c, nv: v.B[f2.v].lv, hueco: hueco3(), lleno: f2.full }), ok = C && await F.lista(C.usa);
+        const C = X.calm ? null : F.canon({ de: { x: Q.x + SPOT.e.x, y: Q.y + SPOT.e.y + 0.1 }, B, tipo: k ? "roto" : f2.hit ? f2.kill ? "tropa" : "aldea" : muro ? "muro" : "falla", k, caen: f2.kill, c, nv: v.B[f2.v].lv, hueco: hueco3(), lleno: f2.full }), ok = C && await F.lista(C.usa), trozos = ok && F.lista(C.luego);
         let rueda3 = 0;
         const tira = () => {
           dado.innerHTML = die(1 + Math.floor(Math.random() * 6));
@@ -6276,6 +6284,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
           await wait(420);
           tapa(f2.from, "e_canon");
           await C.mecha();
+          await trozos;
           wait(60).then(() => {
             if (!skip) X.cam(bajo(Q, B), 6, 0.8);
           });
@@ -6722,7 +6731,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       has: (t) => !!SC[t],
       preload: () => preload(["a_carro", "a_espia", "i_saco", "i_carta", "i_dragon"].concat([0, 1, 2, 3, 4, 5, 6, 7].map((i) => "i_sold" + i), ["madera", "piedra", "trigo", "oveja", "mana"].map((r) => "i_" + r))).then(() => {
         const v = X.mapa();
-        F.prepara(v && v.players ? v.players.map((p) => p.color) : []);
+        F.prepara(v && v.players ? v.players.map((p) => p.color) : [], v && v.B ? Object.keys(v.B).map((k) => v.B[k].e).filter((e, i, l) => e && l.indexOf(e) === i) : []);
       }),
       async run(f2, old, v, commit) {
         skip = false;
@@ -10131,7 +10140,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
   var cerca = 1;
   var moving = false;
   var hueco2 = { k: "", z: 1, y: 0 };
-  function cabe(r, a0, B) {
+  function cabe2(r, a0, B) {
     const ids = ["cl", "cr", "rnd", "lg", "eqs"].map($2).filter((e) => e && e.firstChild), k = [boardKey, r.width, r.height, a0].concat(ids.map((e) => e.id === "lg" ? 1 : e.offsetHeight)).join();
     if (hueco2.k === k) return hueco2;
     const v = U.v, g = G(v), R2 = [], rem = parseFloat(getComputedStyle(document.documentElement).fontSize), H2 = r.height - a0, s0 = Math.min(r.width / B[2], H2 / B[3]), cx = B[0] + B[2] / 2, cy = B[1] + B[3] / 2;
@@ -10204,7 +10213,7 @@ html.tv{font-size:2.15vh}html.tv body{font-size:1rem}
       w.style.height = W4[1] * u + "px";
       $2("board").setAttribute("viewBox", [-W4[0] / 2, -W4[1] / 2, W4[0], W4[1]].map((n) => n.toFixed(3)).join(" "));
     }
-    const q = U.role === "tv" && !vb ? cabe(r, a0, B) : { z: 1, y: 0 }, b2 = vb || base(), s = Math.min(r.width / b2[2], rh / b2[3]) / u * q.z, cx = b2[0] + b2[2] / 2, cy = b2[1] + b2[3] / 2;
+    const q = U.role === "tv" && !vb ? cabe2(r, a0, B) : { z: 1, y: 0 }, b2 = vb || base(), s = Math.min(r.width / b2[2], rh / b2[3]) / u * q.z, cx = b2[0] + b2[2] / 2, cy = b2[1] + b2[3] / 2;
     cerca = s;
     w.classList.toggle("mv", moving);
     w.style.transform = "translate(" + (r.width / 2 - (cx + W4[0] / 2) * u * s).toFixed(1) + "px," + (a0 + q.y + rh / 2 - (cy + W4[1] / 2) * u * s).toFixed(1) + "px) scale(" + s.toFixed(4) + ")";

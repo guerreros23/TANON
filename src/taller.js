@@ -65,7 +65,9 @@ const LUZ = { torre: [168, 84, 255], templo: [255, 186, 60], muralla: [255, 120,
 const GORDO = [4.1, 2.6]; // el contorno de los soldados del mapa es más grueso que el del dragón
 export async function repasa(o) { for (let i = 0; o.m && i < (o.q[0].length ? o.q.length : o.q[5]); i++) if (!o.hechos[i]) { await hueco(); contornea(o, i); } o.m = null; } // va poniendo contornos sin prisa y suelta el original, que ya no hace falta
 export const repasaDragon = async () => { for (const v of VER) if (L.dragon) await repasa(L.dragon[v]); if (L.fuego) await repasa(L.fuego); };
-const vez = []; export const pide = k => { // trae una lámina y la prepara. De los edificios solo se guardan los últimos: ocupan mucha memoria
+const vez = []; let caben = 5; // los edificios que hay guardados: caben todos, salvo en una tele justita, que solo se queda con los últimos
+export const cabe = (k, justa) => { if (justa) caben = 3; return vez.indexOf(k) < 0 && vez.length < caben; }; // si se puede ir preparando sin echar a otro
+export const pide = k => { // trae una lámina y la prepara
   if (!cola[k]) cola[k] = carga(k).then(o => { L[k] = o; }, () => { cola[k] = null; }); if (k === 'torre' || !(LAM[k] && LAM[k].pu)) return cola[k]; // las piedras de la torre valen para más cosas
-  const i = vez.indexOf(k); if (i >= 0) vez.splice(i, 1); vez.push(k); const p = cola[k]; if (vez.length > 3) { const v = vez.shift(); if (L[v]) { delete L[v]; delete cola[v]; } else vez.unshift(v); } return p;
+  const i = vez.indexOf(k); if (i >= 0) vez.splice(i, 1); vez.push(k); const p = cola[k]; if (vez.length > caben) { const v = vez.shift(); if (L[v]) { delete L[v]; delete cola[v]; } else vez.unshift(v); } return p;
 };

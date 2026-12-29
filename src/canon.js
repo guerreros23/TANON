@@ -15,7 +15,7 @@ export function hazCanon(K_) {
     const P1 = { x: D.x + A.x, y: D.y + A.y, z: A.z || 0 }, arco = Math.min(2.3, .5 + lejos * .2), en = q => ({ x: mez(P0.x, P1.x, q), y: mez(P0.y, P1.y, q), z: mez(P0.z, P1.z, q) + 4 * arco * q * (1 - q) }), ms = Math.min(1150, 480 + lejos * 105); let E = null, muro = null;
     const C = { y: 0, x0: 0, y0: 0, z: 0, g: 0, k: .4, a: 1, pinta(E) { E.c.globalAlpha = this.a; E.en(this.x0, this.y0 * K - this.z * H, this.g, this.k); if (s < 0) E.c.scale(-1, 1); E.c.drawImage(L[CN], -W / 2, -W * PISA, W, W); } };
     return {
-      usa: [CN, BL, 'torre'].concat(o.tipo === 'muro' ? '=e_muralla' : o.tipo === 'roto' ? o.k : [], o.caen || o.tipo === 'aldea' ? 'tropa' + o.c : []), ms,
+      usa: [CN, BL, 'torre'].concat(o.tipo === 'muro' ? '=e_muralla' : [], o.caen || o.tipo === 'aldea' ? 'tropa' + o.c : []), luego: o.tipo === 'roto' ? [o.k] : [], ms, // los trozos del edificio pueden llegar mientras arde la mecha
       async mecha() { // aparece, chisporrotea y se encoge un poco antes de soltar el tiro
         E = mesa.apply(null, [g].concat(caja(-2.1, -1.9, 2.1, 1.25))); E.mete(C, 2); T.snd('fuse'); const m = { x: OIDO[n][0] * s, y: 0, z: -OIDO[n][1] / H }; let u = 0;
         await T.film(650, t => { const q = t / 650, b = q * q * .016, a = suave((t - 540) / 100); C.k = t < 200 ? mez(.4, 1.1, suave(t / 200)) : mez(1.1, 1, suave((t - 200) / 120)) - .05 * a; C.x0 = az(-b, b) + ux * .06 * a; C.y0 = az(-b, b) + uy * .06 * a; while (u < Math.min(t, 600)) { u += 32; E.chispas(Object.assign({ n: 3, s: 1.5, w: .018, c: u % 64 ? '#ffd36a' : '#fff6d8' }, m)); if (u % 96 === 0) E.polvo(Object.assign({ vx: az(-.1, .1), vz: .6, r0: .03, r1: .13, v: .6, a: .5, m: 'humo' }, m)); } });
