@@ -1,7 +1,7 @@
 # Lo comun a pack.py y laminas.py: carpetas, sombra, contorno de maqueta y guardado
 from PIL import Image, ImageFilter
 import numpy as np, glob, os, sys, json, io, base64, cv2
-AQUI=os.path.dirname(os.path.abspath(__file__)); O=os.path.join(AQUI,'out',''); D=os.path.join(AQUI,'..','assets',''); os.makedirs(D,exist_ok=True)
+AQUI=os.path.dirname(os.path.abspath(__file__)); O=os.path.join(os.environ.get('TANON_OUT') or os.path.join(AQUI,'out'),''); D=os.path.join(AQUI,'..','assets',''); os.makedirs(D,exist_ok=True)
 def clean(m): # quita el velo del plano de sombras
     a=np.asarray(m.convert('RGBA')).astype(float).copy(); al=a[...,3]; a[...,3]=np.clip((al-14)*255/241,0,255); return Image.fromarray(a.astype('uint8'),'RGBA')
 def borde(n,oscuro,claro,px=None,sombra=True): # contorno oscuro y filo claro, para que las piezas destaquen sobre cualquier casilla

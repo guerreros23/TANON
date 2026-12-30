@@ -1,5 +1,5 @@
 // Motor de reglas de TANON. Sin pantalla ni red: solo estado + acciones.
-export const VER = 8; // súbelo si cambian las reglas o los recursos: tele y móviles tienen que llevar la misma
+export const VER = 9; // súbelo si cambian las reglas o los recursos: tele y móviles tienen que llevar la misma
 export const RES = ['madera', 'piedra', 'trigo', 'oveja', 'mana'];
 export const RNAME = { madera: 'Madera', piedra: 'Piedra', trigo: 'Trigo', oveja: 'Ovejas', mana: 'Maná' };
 export const cuanto = (n, r) => (r === 'oveja' ? n + (n === 1 ? ' oveja' : ' ovejas') : n + ' de ' + RNAME[r].toLowerCase());
@@ -36,7 +36,9 @@ export const CARDS = {
   escudo: { n: 'Escudo arcano', d: 'Nadie puede atacarte hasta tu próximo turno.', w: 2, need: null },
   ingenieros: { n: 'Ingenieros', d: 'Construye 2 caminos gratis.', w: 3, need: null },
   reliquia: { n: 'Reliquia', d: 'Vale 1 punto en secreto. No se juega, se guarda.', w: 3, need: 'none' },
+  gigante: { n: 'Gigante Palomo', d: 'Destruye una fortaleza rival que no sea capital, por lejos que esté.', w: 0, need: 'fort', rara: true }, // no va en el montón: sale una de cada GIGANTE_CADA
 };
+export const GIGANTE_CADA = 50;    // de cada cuántas cartas robadas sale, de media, un Gigante Palomo
 export const EVENTS = {
   tormenta: { n: 'Tormenta', d: 'Los bosques no producen esta ronda.', no: 'madera' },
   sequia: { n: 'Plaga en los campos', d: 'Los campos no producen esta ronda.', no: 'trigo' },
@@ -287,6 +289,12 @@ export function burnable(s, p) {
     return free(g.edges[e].a) || free(g.edges[e].b);
   });
 }
+// Gigante Palomo: qué fortalezas puede destruir y de qué asentamiento del equipo sale, que es el que tenga más cerca
+export const aplastables = (s, p) => Object.keys(s.B).map(Number).filter(v => s.B[v].lv === 2 && !s.B[v].cap && !ally(s, s.B[v].o, p));
+export function cuna(s, p, at) {
+  const g = G(s), A = g.verts[at], d = v => Math.hypot(g.verts[v].x - A.x, g.verts[v].y - A.y), l = Object.keys(s.B).map(Number).filter(v => v !== at && ally(s, s.B[v].o, p));
+  return l.sort((a, b) => d(a) - d(b) || a - b)[0];
+}
 export function power(s, from, n) { return n + (s.B[from].e === 'cuartel' ? 1 : 0); }
 export function defence(s, v) { const b = s.B[v]; return b.tr + (b.e === 'muralla' ? 2 : 0) + (b.lv === 2 ? 1 : 0); }
 export function winChance(a, d) { let w = 0; for (let i = 1; i <= 6; i++) for (let j = 1; j <= 6; j++) if (a + i > d + j) w++; return w / 36; }
@@ -522,7 +530,7 @@ export function act(s, p, a) {
       } else {
         if (!canPay(P.hand, c)) err('Te faltan recursos.');
         const bag = []; Object.keys(CARDS).forEach(x => { for (let i = 0; i < CARDS[x].w; i++) bag.push(x); });
-        P.cards.push({ id: s.cid++, k: bag[ri(s, bag.length)], new: true }); fx(s, 'card', { p }); say(s, P.name + ' roba una carta.', p);
+        P.cards.push({ id: s.cid++, k: ri(s, GIGANTE_CADA) === 0 ? 'gigante' : bag[ri(s, bag.length)], new: true }); fx(s, 'card', { p }); say(s, P.name + ' roba una carta.', p);
       }
       if (!free) pay(P, c);
       if (k !== 'carta' && k !== 'tropa') st(s, p, 'obra');
@@ -584,9 +592,13 @@ export function act(s, p, a) {
       const i = P.cards.findIndex(c => c.id === a.id), c = P.cards[i]; if (!c) err('No tienes esa carta.');
       if (c.k === 'reliquia') err('La reliquia no se juega: ya cuenta.');
       if (c.new) err('Esta carta podrás jugarla en tu próximo turno.'); if (s.played) err('Solo una carta por turno.');
-      const B = s.B[a.at];
+      const B = s.B[a.at]; let gig = null;
       if (c.k === 'mercenarios') { if (legalTroop(s, p).indexOf(a.at) < 0) err('Elige un asentamiento tuyo con sitio.'); B.tr = Math.min(cap(B), B.tr + 2); }
       if (c.k === 'rayo') { if (!B || ally(s, B.o, p) || !B.tr) err('Elige un rival con tropas.'); st(s, p, 'baja', Math.min(2, B.tr)); B.tr = Math.max(0, B.tr - 2); }
+      if (c.k === 'gigante') { // la fortaleza desaparece entera, con sus tropas y su edificio especial, y el sitio queda libre
+        if (aplastables(s, p).indexOf(a.at) < 0) err(B && B.lv === 2 && B.cap ? 'Las capitales no se pueden destruir.' : 'Elige una fortaleza rival.');
+        gig = { v: a.at, who: B.o, from: cuna(s, p, a.at), m: B.tr, broke: B.e }; if (B.tr) st(s, p, 'baja', B.tr); delete s.B[a.at];
+      }
       if (c.k === 'incendio') { if (burnable(s, p).indexOf(a.at) < 0) err('Ese camino no se puede quemar.'); delete s.E[a.at]; }
       if (c.k === 'espia') { const V = s.players[a.who]; if (!V || ally(s, a.who, p) || !total(V.hand)) err('Elige un rival con recursos.'); const got = takeRandom(s, V, 2); give(P, got); robo(s, p, a.who, got); }
       if (c.k === 'cosecha') { if (!Array.isArray(a.res) || a.res.length !== 2 || a.res.some(r => RES.indexOf(r) < 0)) err('Elige 2 recursos.'); a.res.forEach(r => P.hand[r]++); }
@@ -594,6 +606,7 @@ export function act(s, p, a) {
       if (c.k === 'escudo') P.shield = true;
       if (c.k === 'ingenieros') { const n = Math.min(2, left(s, p, 'camino')); if (n < 1 || !legalRoads(s, p).length) err('No tienes dónde poner caminos.'); s.freeRoads = n; }
       P.cards.splice(i, 1); P.played++; s.played = true;
+      if (gig) { say(s, P.name + ' suelta al Gigante Palomo, que destruye una fortaleza de ' + name(s, gig.who) + '.', p); fx(s, 'play', Object.assign({ p, k: c.k }, gig)); return done(s); }
       say(s, P.name + ' juega ' + CARDS[c.k].n + (a.who !== undefined ? ' contra ' + name(s, a.who) : B && B.o !== p ? ' contra ' + name(s, B.o) : '') + '.', p);
       fx(s, 'play', { p, k: c.k, v: c.k === 'mercenarios' || c.k === 'rayo' ? a.at : null, e: c.k === 'incendio' ? a.at : null, who: c.k === 'espia' ? a.who : null });
       if (c.k === 'silbato') { const q = s.fx.length, x = s.fx[q - 1], y = s.fx[q - 2], t = x.i; x.i = y.i; y.i = t; s.fx[q - 1] = y; s.fx[q - 2] = x; }

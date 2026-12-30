@@ -1,5 +1,5 @@
 import { VER, MAX_J, TEAM_N, act, RES, RNAME, TERR, TNAME, COST, EDIF, CARDS, EVENTS, MISSIONS, MISSION_PTS, TRUCE_ROUNDS, REACH, HAND_LIMIT, DRAGON_HP, G, total, canPay, mine, troops, cap, rate, longest,
-  legalVillages, legalRoads, legalForts, legalEdif, legalTroop, targets, canHunt, attackers, burnable, power, defence, winChance, points, dragonVictims, peace, autoSize, myPorts, portsLeft, PORT_MAX, targetsFor, TEAMS, TEAM_NAME, teamOf, teamPoints, ally, mates, legalMove, whyNot, left, guns, shootable, gunNeed, GUN_REACH, GUN_HIT, GUN_FULL } from './engine.js';
+  legalVillages, legalRoads, legalForts, legalEdif, legalTroop, targets, canHunt, attackers, burnable, power, defence, winChance, points, dragonVictims, peace, autoSize, myPorts, portsLeft, PORT_MAX, targetsFor, TEAMS, TEAM_NAME, teamOf, teamPoints, ally, mates, legalMove, whyNot, left, guns, shootable, gunNeed, GUN_REACH, GUN_HIT, GUN_FULL, aplastables } from './engine.js';
 import { makeShow } from './show.js';
 import { icon, die, pic, art, cssArt, preload, paintTerrain, pieces, marks, hexGlow, rise, vpos, hpos, world, mapBox, portPos, PCOL } from './map.js';
 import { rules, cardHTML, CHAP, SLIDES, TIPS, shotLine } from './rules.js';
@@ -74,11 +74,11 @@ const show = makeShow({
   pop: h => put('pop', h), popHTML: f => popHTML(f), glow: h => { const g = $('glw'); if (!g) return; const a = document.createElementNS(NS, 'g'); a.innerHTML = hexGlow(U.v, h); g.appendChild(a); later(a, 1800); },
   pulse: i => { if (i === undefined) return; const e = U.role === 'solo' && i === 0 ? $('hand') : $((U.role === 'tv' ? 'pl' : 'rv') + i); if (e && e.animate) e.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.045)' }, { transform: 'scale(1)' }], 240); },
   tele: () => U.role === 'tv', cuadro: () => vb || mapBox(U.v), cine: on => { if (app.firstChild) app.firstChild.classList.toggle('repe', on); }, titulo: f => corona(f.p),
-  lucha, victoria: () => { musica('victoria'); if (!snd.mus) play('win'); }, dragon: on => { const e = $('pcs'); if (e) e.classList.toggle('nodr', !on); },
+  repite: () => !!U.lento, lucha, victoria: () => { musica('victoria'); if (!snd.mus) play('win'); }, dragon: on => { const e = $('pcs'); if (e) e.classList.toggle('nodr', !on); },
 });
-const camara = n => { if (n) { U.lento = n; camaraLenta(Math.max(1, n)); } }, CAMARA = { combat: { ini: .7, choque: 1, golpe: 2.1, luego: .7 }, hunt: { ini: .7, choque: .9, golpe: 1.5, luego: .55 }, shot: { ini: .75, choque: 1.25, golpe: 1.45 }, loot: { ini: .95, golpe: 1.6 } };
+const camara = n => { if (n) { U.lento = n; camaraLenta(Math.max(1, n)); } }, CAMARA = { combat: { ini: .7, choque: 1, golpe: 2.1, luego: .7 }, hunt: { ini: .7, choque: .9, golpe: 1.5, luego: .55 }, shot: { ini: .75, choque: 1.25, golpe: 1.45 }, loot: { ini: .95, golpe: 1.6 }, play: { ini: .85, golpe: 1.5, luego: .7 } };
 // La jugada de la partida: al acabar, el ataque más vistoso otra vez y a cámara lenta. Solo se pinta: la partida, los puntos y el ranking no se tocan
-const JUGADA = f => { const n = i => esc(U.v.players[i].name); return f.type === 'shot' ? [f.p, (f.full ? 'Cañonazo de lleno a ' : f.hit ? 'Cañonazo a ' : 'Cañonazo fallido a ') + n(f.def)] : f.type === 'loot' ? [f.p, 'Conquista de la aldea de ' + n(f.d)] : f.hunt ? [f.p, f.win ? 'Caza del dragón' : 'Derrota ante el dragón'] : f.win ? [f.p, 'Asalto a ' + n(f.def)] : [f.def, 'Defensa contra ' + n(f.p)]; };
+const JUGADA = f => { const n = i => esc(U.v.players[i].name); return f.type === 'play' ? [f.p, 'El Gigante Palomo contra ' + n(f.who)] : f.type === 'shot' ? [f.p, (f.full ? 'Cañonazo de lleno a ' : f.hit ? 'Cañonazo a ' : 'Cañonazo fallido a ') + n(f.def)] : f.type === 'loot' ? [f.p, 'Conquista de la aldea de ' + n(f.d)] : f.hunt ? [f.p, f.win ? 'Caza del dragón' : 'Derrota ante el dragón'] : f.win ? [f.p, 'Asalto a ' + n(f.def)] : [f.def, 'Defensa contra ' + n(f.p)]; };
 async function repite() {
   const J = T && T.jug; if (!J || !U.v || J.id !== U.v.id || !show.has(J.f.type)) return; const v0 = U.bv, q = JUGADA(J.f), p = U.v.players[q[0]], marco = $('map'), d = document.createElement('div'); let fuera = 0; if (!marco) return;
   const t0 = performance.now(), tope = setTimeout(() => { fuera = 1; show.skip(); }, 7300), raiz = app.firstChild; d.className = 'jug'; d.style.setProperty('--c', PCOL[p.color].c); d.innerHTML = '<i></i><i></i><div><small>Fin de la partida</small><b>La jugada de la partida</b><span>' + pic('i_sold' + p.color) + '<strong>' + esc(p.name) + '</strong><em>' + q[1] + ', ronda ' + J.r + '</em></span></div>'; marco.appendChild(d); raiz.classList.add('repe'); play('jugada');
@@ -223,6 +223,7 @@ function take(v) {
     if (v.phase === 'discard' && v.need[v.me] && !(old && old.phase === 'discard')) { buzz(150); U.dis = {}; }
     if (v.trade && v.trade.p !== v.me && v.trade.ans[v.me] === undefined && (!old || !old.trade || old.trade.id !== v.trade.id)) buzz(40);
   }
+  const gigante = f => f.type === 'play' && f.k === 'gigante' && f.who === v.me && v.me >= 0; if (v.fx.some(f => f.i > lastFx && gigante(f))) buzz([200, 120, 200, 120, 400]); // sus pasos se notan en el móvil de la víctima
   const D = { dice: 3000, event: 4200, combat: 3300, shot: 5600, mission: 2600, title: 2400, dragon: 1700, play: 2100, loot: 1700, win: 2600, deal: 1200, gift: 2600 };
   if (staged()) {
     if (!U.bv && old && old.players.length === v.players.length && old.phase !== 'over') U.bv = old;
@@ -238,7 +239,7 @@ function take(v) {
     if (f.type === 'deal') play('coin');
     if (f.type === 'start' && f.p === v.me) G(v).verts[f.v].h.forEach(h => { if (TERR[v.hexes[h].t]) rises.push({ h, r: TERR[v.hexes[h].t] }); });
     let show = D[f.type] && f.type !== 'deal';
-    if (U.role === 'pad') show = ((f.type === 'combat' || f.type === 'shot') && (f.p === v.me || f.def === v.me)) || (f.type === 'mission' && ally(v, f.p, v.me)) || (f.type === 'gift' && f.q === v.me) || f.type === 'event' || f.type === 'dice';
+    if (U.role === 'pad') show = ((f.type === 'combat' || f.type === 'shot') && (f.p === v.me || f.def === v.me)) || (f.type === 'mission' && ally(v, f.p, v.me)) || (f.type === 'gift' && f.q === v.me) || f.type === 'event' || f.type === 'dice' || gigante(f);
     if (f.type === 'dice' && U.role === 'solo' && U.fast && f.p !== v.me) show = false;
     if (show) queue.push(Object.assign({ ms: D[f.type] * (U.role === 'solo' && U.fast ? .55 : 1) }, f));
   });
@@ -270,7 +271,7 @@ function popHTML(p) {
   if (p.type === 'mission') { c = 'par'; h = icon('rollo', 'big med') + '<h2>' + MISSIONS[p.k].n + '</h2><p>' + who(p.p) + ' cumple' + (p.p === v.me ? 's' : '') + ' una misión secreta: +' + MISSION_PTS + ' puntos</p>'; }
   if (p.type === 'title') { c = 'par'; h = icon(p.k === 'Gran calzada' ? 'camino' : 'espadas', 'big') + '<h2>' + p.k + '</h2><p>' + who(p.p) + ': +2 puntos</p>'; }
   if (p.type === 'dragon') { c = 'par'; h = pic('dragon', 'big') + '<p>' + who(p.p) + (p.victim !== null && p.victim !== undefined ? (p.p === v.me ? ' robas a ' : ' roba a ') + who(p.victim) : (p.p === v.me ? ' mueves el dragón' : ' mueve el dragón')) + '</p>'; }
-  if (p.type === 'play') { c = 'crd'; h = '<p class="tag">' + who(p.p) + ' juega' + (p.p === v.me ? 's' : '') + '</p>' + cardHTML(p.k); }
+  if (p.type === 'play') { c = 'crd'; h = '<p class="tag">' + who(p.p) + ' juega' + (p.p === v.me ? 's' : '') + '</p>' + cardHTML(p.k) + (p.k === 'gigante' && p.who === v.me && v.me >= 0 ? '<p class="tag">¡Va a por tu fortaleza!</p>' : ''); }
   if (p.type === 'loot') { c = 'par'; h = icon({ conquistar: 'aldea', saquear: 'trato', arrasar: 'muralla' }[p.k], 'big') + '<h2>' + { conquistar: '¡Aldea conquistada!', saquear: 'Saqueo', arrasar: 'Edificio arrasado' }[p.k] + '</h2><p>' + who(p.p) + ' contra ' + who(p.d) + '</p>'; }
   if (p.type === 'gift') { c = 'par'; h = icon('trato', 'big') + '<h2>' + nm(p.p) + (p.p === v.me ? ' pasas ' : p.q === v.me ? ' te pasa ' : ' pasa ') + '</h2><p style="font-size:26px">' + shw(p.res) + '</p>'; }
   if (p.type === 'win') { c = 'par'; h = pic('i_coronaxl', 'big') + '<h2>' + corona(p.p) + '</h2>'; }
@@ -662,6 +663,7 @@ const CMD = {
     if (c.k === 'mercenarios') choose({ ask: '¿Dónde llegan los mercenarios?', verts: legalTroop(v, m), ok: 'Aquí', on: k => go({ at: +k.slice(1) }) });
     else if (c.k === 'rayo') { const l = Object.keys(v.B).map(Number).filter(x => !ally(v, v.B[x].o, m) && v.B[x].tr); if (l.length) choose({ ask: '¿Dónde cae el rayo?', verts: l, ok: 'Lanzar rayo', on: k => go({ at: +k.slice(1) }) }); else toast('Ningún rival tiene tropas.'); }
     else if (c.k === 'incendio') { const l = burnable(v, m); if (l.length) choose({ ask: '¿Qué camino quemas?', edges: l, ok: 'Quemar', on: k => go({ at: +k.slice(1) }) }); else toast('No hay caminos que quemar.'); }
+    else if (c.k === 'gigante') { const l = aplastables(v, m); if (l.length) choose({ ask: '¿Qué fortaleza destruye el gigante?', verts: l, ok: 'Destruirla', on: k => go({ at: +k.slice(1) }) }); else toast('Ningún rival tiene una fortaleza que no sea su capital.'); }
     else if (c.k === 'espia') { const l = v.players.map((_, i) => i).filter(i => !ally(v, i, m) && v.players[i].nHand); if (l.length) U.sheet = { k: 'who', t: '¿A quién espías?', list: l, go: i => go({ who: i }) }; else toast('Nadie tiene recursos.'); }
     else if (c.k === 'cosecha') U.sheet = { k: 'res2', res: [], go };
     else if (c.k === 'silbato') { U.sheet = null; vb = null; U.pick = dragonPick((hex, victim) => go({ hex, victim })); }

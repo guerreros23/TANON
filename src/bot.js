@@ -1,6 +1,6 @@
 // Rival automático: decide la siguiente acción, o null si le toca esperar.
 import { RES, TERR, COST, CARDS, EDIF, G, act, attackers, mine, total, canPay, rate, legalVillages, legalRoads, legalForts, legalEdif, legalTroop,
-  targets, canHunt, burnable, power, defence, winChance, points, dragonVictims, cap, troops, DRAGON_HP, reach, shootable, guns, gunNeed, handSize, GUN_REACH, GUN_FULL, GUN_HIT, ally, mates } from './engine.js';
+  targets, canHunt, burnable, power, defence, winChance, points, dragonVictims, cap, troops, DRAGON_HP, reach, shootable, guns, gunNeed, handSize, GUN_REACH, GUN_FULL, GUN_HIT, ally, mates, aplastables } from './engine.js';
 const REGALO = 2, PRESTA = .12; // lo que un bot le pasa a su compañero cuando le sobra, y lo clara que tiene que ver la victoria para usar las tropas de otro
 const pips = n => n ? 6 - Math.abs(7 - n) : 0;
 const R = Math.random;
@@ -74,6 +74,7 @@ export function botAct(s, p) {
     if (c.new || c.k === 'reliquia') continue;
     if (c.k === 'mercenarios' && legalTroop(s, p).length) return { t: 'card', id: c.id, at: best(legalTroop(s, p), v => (s.B[v].cap ? 0 : 1) + targets(s, v).length + (cap(s.B[v]) - s.B[v].tr >= 2 ? 2 : 0)) };
     if (c.k === 'rayo') { const t = Object.keys(s.B).map(Number).filter(v => !ally(s, s.B[v].o, p) && s.B[v].tr > 1); if (t.length) return { t: 'card', id: c.id, at: best(t, v => s.B[v].tr + points(s, s.B[v].o).total / 3) }; }
+    if (c.k === 'gigante') { const t = aplastables(s, p); if (t.length) return { t: 'card', id: c.id, at: best(t, v => points(s, s.B[v].o).total * 2 + (s.B[v].e ? 1.5 : 0) + s.B[v].tr * .5) }; }
     if (c.k === 'incendio') { const t = burnable(s, p); if (t.length) return { t: 'card', id: c.id, at: best(t, e => points(s, s.E[e]).total) }; }
     if (c.k === 'espia') { const t = s.players.map((_, i) => i).filter(i => !ally(s, i, p) && total(s.players[i].hand) > 2); if (t.length) return { t: 'card', id: c.id, who: best(t, i => total(s.players[i].hand)) }; }
     if (c.k === 'cosecha') { const m = missing(h, legalForts(s, p).length ? COST.fortaleza : COST.aldea), r = []; Object.keys(m).forEach(x => { for (let i = 0; i < m[x]; i++) r.push(x); }); while (r.length < 2) r.push('trigo'); return { t: 'card', id: c.id, res: r.slice(0, 2) }; }

@@ -22,7 +22,7 @@ async function ensancha(m, col, r, n) { // la silueta de m crecida r puntos
 }
 export const celda = (q, i) => (q[0].length ? q[i] : [i % q[4] * q[0], Math.floor(i / q[4]) * q[1], q[0], q[1], q[2], q[3]]); // dónde está un dibujo en su lámina: x, y, ancho, alto y el punto que pisa el suelo. Hay láminas en cuadrícula y otras con cada dibujo a su medida
 let banco = null; export function contornea(o, i) { // el contorno de un solo dibujo; se guarda para las siguientes veces
-  if (o.hechos[i]) return; o.hechos[i] = 1; const q = celda(o.q, i), X = q[0], Y = q[1], w = q[2], h = q[3], d = o.c.getContext('2d'), t = banco || (banco = lienzo(360, 340)), x = t.getContext('2d'), g = o.g || [2.95, 1.85];
+  if (o.hechos[i]) return; o.hechos[i] = 1; const q = celda(o.q, i), X = q[0], Y = q[1], w = q[2], h = q[3], d = o.c.getContext('2d'), t = banco && banco.width >= w && banco.height >= h ? banco : (banco = lienzo(Math.max(360, w), Math.max(340, h))), x = t.getContext('2d'), g = o.g || [2.95, 1.85];
   [[CLARO, g[0]], [OSCURO, g[1]]].forEach(z => { x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, t.width, t.height); rueda(8, (a, b) => x.drawImage(o.m, X, Y, w, h, a * z[1], b * z[1], w, h)); x.globalCompositeOperation = 'source-in'; x.fillStyle = z[0]; x.fillRect(0, 0, w, h); d.drawImage(t, 0, 0, w, h, X, Y, w, h); }); d.drawImage(o.m, X, Y, w, h, X, Y, w, h);
 }
 export function velo(m, r, g, b) { // de dibujo en gris a mancha transparente de un color
@@ -57,6 +57,7 @@ async function carga(k) {
   if (k === 'orco') return hoja(k, LAM.orco, GORDO);
   if (k === 'bichos' || k === 'carreta') return hoja(k, LAM[k], k === 'bichos' ? [3, 1.9] : [3.4, 2.1]);
   if (k.indexOf('ladron') === 0) { const m = tine(copia(await abre('h_espia')), +k.slice(6)); return { m, c: lienzo(m.width, m.height), q: LAM.espia, g: GORDO, hechos: [] }; } // el espía, con el pañuelo del color de quien lo manda
+  if (k.indexOf('gigante') === 0) { const m = tine(copia(await abre('h_gigante')), +k.slice(7)); return { m, c: lienzo(m.width, m.height), q: LAM.gigante, g: [4.4, 2.8], hechos: [] }; } // con la faja del color de quien lo suelta
   if (k === 'tela') return copia(await abre('h_sold')); // los soldados sin teñir
   if (k.indexOf('tropa') === 0) { await pide('tela'); await hueco(); const m = tine(L.tela, +k.slice(5)); return { m, c: lienzo(m.width, m.height), q: LAM.sold, g: GORDO, hechos: [] }; }
   const m = copia(await abre('h_' + k)); let R = {}; await hueco();
@@ -66,6 +67,7 @@ async function carga(k) {
 const LUZ = { torre: [168, 84, 255], templo: [255, 186, 60], muralla: [255, 120, 30] }; // lo que se ve por las grietas
 const GORDO = [4.1, 2.6]; // el contorno de los soldados del mapa es más grueso que el del dragón
 export async function repasa(o) { for (let i = 0; o.m && i < (o.q[0].length ? o.q.length : o.q[5]); i++) if (!o.hechos[i]) { await hueco(); contornea(o, i); } o.m = null; } // va poniendo contornos sin prisa y suelta el original, que ya no hace falta
+export const suelta = k => { delete L[k]; delete cola[k]; }; // lo que casi nunca sale no se queda ocupando memoria
 export const repasaDragon = async () => { for (const v of VER) if (L.dragon) await repasa(L.dragon[v]); if (L.fuego) await repasa(L.fuego); };
 const vez = []; let caben = 5; // los edificios que hay guardados: caben todos, salvo en una tele justita, que solo se queda con los últimos
 export const cabe = (k, justa) => { if (justa) caben = 3; return vez.indexOf(k) < 0 && vez.length < caben; }; // si se puede ir preparando sin echar a otro

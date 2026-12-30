@@ -1,6 +1,6 @@
 # Junta los dibujos animados en laminas ligeras (assets/h_*.webp) y apunta donde esta cada uno (src/laminas.js).
 # El contorno no va dentro: lo pone el juego al cargarlas, y asi pesan un tercio menos.
-# Uso: python laminas.py vuelo suelo fuego reposo posado tropa llama humo torre muralla mercado cuartel templo canon bichos espia carreta caras
+# Uso: python laminas.py gigante vuelo suelo fuego reposo posado tropa llama humo torre muralla mercado cuartel templo canon bichos espia carreta caras
 # Solo toca lo que se le pide; lo demas se queda como esta.
 from borde import *
 import re
@@ -109,12 +109,14 @@ def espia(): # de cara: anda (8), anda con el saco (8), mira a los lados (2) y l
     L=[encoge(lee('_o_'+n),PT/400) for n in [f'be_{i:02d}' for i in range(20)]+[f'bd_{i:02d}' for i in range(16)]]; C=[(a.shape[0]/2,a.shape[0]/2+.18*H*PT) for a in L]; S,q=atlas(L,C,640); guarda(S,'h_espia',76,78); return {'espia':q}
 def carreta(): # seis dibujos: las ruedas giran y la mula anda
     L=[encoge(lee(f'_o_bc_{i:02d}'),110/170) for i in range(6)]; w=L[0].shape[0]; S,R=rejilla(L,(w/2,w/2+.18*H*110),3); guarda(S,'h_carreta',76,80); return {'carreta':R}
+def gigante(): # anda de cara (8) y de espaldas (8), quieto (1), coge impulso (2), baja la maza (1), golpea (2), ruge (2) y lo celebra (2); y el dibujo de su carta
+    P=250; L=[encoge(lee(f'_o_gp_{i:02d}'),P/400) for i in range(26)]; C=[(a.shape[0]/2,a.shape[0]/2+.52*H*P) for a in L]; S,q=atlas(L,C,1300); guarda(S,'h_gigante',70,76); m=Image.open(O+'c_gigante.png').convert('RGB').resize((400,300),Image.LANCZOS); save(m,'c_gigante',84); return {'gigante':q}
 def caras(): # las reacciones, con su contorno, recortadas y centradas
     for n in ('risa','aplauso','enfado','susto','brindis','llanto'):
         m=borde('c_'+n,8,5,sombra=False); b=m.getchannel('A').point(lambda v:255 if v>24 else 0).getbbox(); m=m.crop(b); l=round(max(m.size)*1.04); M=Image.new('RGBA',(l,l)); M.paste(m,((l-m.width)//2,(l-m.height)//2)); save(M.resize((160,160),Image.LANCZOS),'r_'+n,84); print('r_'+n,os.path.getsize(D+f'r_{n}.webp'),'bytes')
     return {}
 if __name__=='__main__':
     R=json.loads(re.search(r'LAM = (.*);',open(JS,encoding='utf8').read()).group(1)) if os.path.exists(JS) else {}
-    for a in sys.argv[1:]: R.update({'vuelo':vuelo,'suelo':suelo,'fuego':fuego,'reposo':reposo,'posado':posado,'tropa':tropa,'llama':llama,'humo':humo,'bichos':bichos,'espia':espia,'carreta':carreta,'caras':caras}.get(a,lambda:roto(a))())
+    for a in sys.argv[1:]: R.update({'vuelo':vuelo,'suelo':suelo,'fuego':fuego,'reposo':reposo,'posado':posado,'tropa':tropa,'llama':llama,'humo':humo,'bichos':bichos,'espia':espia,'carreta':carreta,'caras':caras,'gigante':gigante}.get(a,lambda:roto(a))())
     t='// Lo escribe art/laminas.py: no se cambia a mano. Dónde está cada dibujo en las láminas h_*.webp\nexport const LAM = '+json.dumps(R,separators=(',',':'))+';\n'
     open(JS,'w',encoding='utf8').write(t); print(len(t),'bytes de datos;',sum(os.path.getsize(f) for f in glob.glob(D+'h_*'))//1024,'KB en láminas')

@@ -8,6 +8,7 @@ export const REAC = ['risa', 'aplauso', 'enfado', 'susto', 'brindis', 'llanto'],
 export function vistoso(f, a, d, antes) {
   const T = s => Object.keys(s.B).reduce((n, v) => n + s.B[v].tr, 0), caen = Math.max(0, T(a) - T(d)), justo = (x, y) => Math.max(0, 5 - 1.7 * Math.abs(x - y)) + (x >= y ? Math.max(0, f.d - f.a) * 1.2 : 0); // ganar siendo menos vale más
   if (f.type === 'shot') return .5 + (f.hit ? 2 : 0) + caen * 2 + (f.broke ? 6 : 0) + (f.full ? 2 : 0) + (f.wall && f.hit ? 2 : 0);
+  if (f.type === 'play') return f.k === 'gigante' ? 40 : 0; // nada gana a un gigante
   if (f.type === 'loot') return f.k !== 'conquistar' ? 0 : 6 + (antes || 0) * .5 + (a.B[f.v] && a.B[f.v].e ? 3 : 0);
   if (f.type !== 'combat') return 0; if (f.hunt) return (f.win ? 9 : 2) + caen * 1.5 + justo(f.a + f.da, f.d); return 2 + caen * 2 + justo(f.a + f.da, f.d + f.dd);
 }
@@ -58,8 +59,8 @@ export function makeTable(o) { // o: kind, code, change(), busy(), old, fija (c�
   T.start = () => { if (T.g || T.seats.length < 2) return; if (T.opt.teams && !per()) throw new Error('Los equipos tienen que ser iguales.'); T.g = newGame(T.seats.map(x => ({ id: x.id, name: x.name, color: x.color, bot: x.bot })), { size: T.opt.size, timer: T.opt.timer, teams: T.opt.teams, target: metas()[T.opt.len] }); changed(); };
   T.jug = null; let ult = 0; // la jugada de la partida: el ataque más vistoso, con cómo estaba todo antes y después. Solo vive en esta pantalla: si se recarga, se pierde y no se repite
   T.act = (i, a) => {
-    if (!T.g) throw new Error('La partida no ha empezado.'); const foto = () => JSON.parse(JSON.stringify(view(T.g, -1))), ataca = ['attack', 'hunt', 'shoot', 'loot'].indexOf(a.t) >= 0, antes = ataca ? foto() : null, n = T.g.fxn; act(T.g, i, a); lastAct = Date.now();
-    if (ataca) try { const f = T.g.fx.filter(x => x.i > n && ['combat', 'shot', 'loot'].indexOf(x.type) >= 0)[0], v = f && foto(), z = f ? vistoso(f, antes, v, ult) : 0; if (f && f.type === 'combat') ult = z; if (z > 0 && (!T.jug || z >= T.jug.z)) T.jug = { id: T.g.id, z, f: JSON.parse(JSON.stringify(f)), a: antes, v, r: T.g.round }; } catch (e) { console.warn('jugada', e.message); }
+    if (!T.g) throw new Error('La partida no ha empezado.'); const foto = () => JSON.parse(JSON.stringify(view(T.g, -1))), ataca = ['attack', 'hunt', 'shoot', 'loot', 'card'].indexOf(a.t) >= 0, antes = ataca ? foto() : null, n = T.g.fxn; act(T.g, i, a); lastAct = Date.now();
+    if (ataca) try { const f = T.g.fx.filter(x => x.i > n && ['combat', 'shot', 'loot', 'play'].indexOf(x.type) >= 0)[0], v = f && foto(), z = f ? vistoso(f, antes, v, ult) : 0; if (f && f.type === 'combat') ult = z; if (z > 0 && (!T.jug || z >= T.jug.z)) T.jug = { id: T.g.id, z, f: JSON.parse(JSON.stringify(f)), a: antes, v, r: T.g.round }; } catch (e) { console.warn('jugada', e.message); }
     changed();
   };
   T.again = () => { T.g = null; T.jug = null; turnKey = ''; queda = null; corre = false; T.seats = T.seats.filter(x => x.bot || x.on); try { localStorage.removeItem(KEY + o.kind); } catch (e) {} changed(); };

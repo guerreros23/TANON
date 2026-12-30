@@ -244,6 +244,7 @@ export function makeShow(X) { // X: unit, speed, cam, anchor, name, col, pop, ca
       await regala(); commit(); if (f.k === 'feria' || f.k === 'tregua') await wait(700);
     },
     async play(f, old, v, commit) {
+      if (f.k === 'gigante') return SC.gigante(f, old, v, commit);
       X.pop(X.popHTML(f)); snd('papel'); await wait(1900); X.pop('');
       if (f.k === 'mercenarios') { const p = vpos(v, f.v), n = Math.max(1, v.B[f.v].tr - (old.B[f.v] ? old.B[f.v].tr : 0)), c = X.colN(v.B[f.v].o), q = lado(v, p), j = junto(p); X.cam([p], 5); await wait(350); await marchan(Array.from({ length: Math.min(2, n) }, (_, i) => ({ de: { x: q.x + i * .42, y: q.y - i * .16 }, a: { x: j.x + (n > 1 ? .26 * i - .13 : 0), y: j.y + .05 * i }, c, en: i * .12 })), commit, .5); burst('gold', scr(p)); snd('build', 'tropa'); const l = label({ x: p.x, y: p.y - .95 }, f.p, n > 1 ? '+2 tropas' : '+1 tropa', !X.calm); await wait(1000); drop(l); }
       else if (f.k === 'rayo') { const p = vpos(v, f.v), b = v.B[f.v], n = Math.max(1, (old.B[f.v] ? old.B[f.v].tr : 1) - b.tr), c = X.colN(b.o), dice = () => label({ x: p.x, y: p.y - (X.calm ? .95 : 1.15) }, b.o, (X.isMe(b.o) ? 'pierdes ' : 'pierde ') + n + (n > 1 ? ' tropas' : ' tropa'), !X.calm); let l = null; vela(v, p); X.cam([{ x: p.x + .15, y: p.y + .1 }], 4, .95); await wait(400);
@@ -263,6 +264,17 @@ export function makeShow(X) { // X: unit, speed, cam, anchor, name, col, pop, ca
         [0, 1].forEach(i => { const r = res[i], h = (r ? v.hexes.map((h, k) => k).filter(k => TERR[v.hexes[k].t] === r).sort((a, b) => pega(a) - pega(b)) : cerca).filter(h => l.indexOf(h) < 0)[0]; if (h !== undefined) l.push(h); }); const im = l.map((_, i) => (res[i] ? 'i_' + res[i] : 'i_saco')), P = l.map(h => hpos(v, h));
         if (P.length === 2 && !X.calm && await F.lista(['humo', 'torre'].concat(im.map(x => '=' + x)))) { X.cam(P, 5.5, .8, P.map(p => [p.x - .9, p.y - 1.3, p.x + .9, p.y + .9])); await wait(520); l.forEach(h => X.glow(h)); await F.ev.cosecha({ v: visto(), l: P, im, tam: 1.15, lleva: (i, q) => fly(im[i], scr(q), A(f.p), { ms: 850, who: f.p }) }); } else await all([0, 1].map(i => fly('i_saco', mapMid(.5), A(f.p), { delay: i * 160, who: f.p }))); commit(); }
       else commit();
+    },
+    async gigante(f, old, v, commit) { // sale junto al asentamiento del equipo más cercano, cruza el mapa y revienta la fortaleza. En la repetición solo se ve el final
+      const corto = X.repite(), c = X.colN(f.p), d = X.colN(f.who), k = 'gigante' + c, e = f.broke && F.hay(f.broke) ? f.broke : null, todo = X.calm ? false : F.lista([k, '=fort' + d, 'torre', 'muralla', 'tropa' + d].concat(e || []), 6000); if (!corto) { X.pop(X.popHTML(f)); snd('papel'); if (todo) todo.then(() => F.contorno(k)); await wait(2300); X.pop(''); }
+      const B = vpos(v, f.v), Q = f.from === undefined ? { x: B.x - 3, y: B.y } : vpos(v, f.from), libre = estorba(old, { x: 0, y: 0 }), nota = (x, y) => libre(x, y / K); let l = null, hecho = 0; const pierde = () => label({ x: B.x, y: B.y - (X.calm ? .95 : 1.25) }, f.who, X.isMe(f.who) ? 'pierdes una fortaleza' : 'pierde una fortaleza', !X.calm), cae = () => { if (hecho) return; hecho = 1; if (X.fase) X.fase('golpe'); commit(); if (!skip) l = pierde(); };
+      if (X.isMe(f.p) || X.isMe(f.who)) buzz([80, 60, 80, 60, 300]);
+      if (X.calm || !(await todo) || skip) { X.cam([B], 5); await wait(500); snd('derrumbe'); shake(2); cae(); burst('dust', scr(B)); await wait(1700); drop(l); F.suelta(k); return; }
+      const s = B.x >= Q.x ? 1 : -1, sale = [[.98, .3], [.7, .95], [0, 1.15], [-.98, .3], [-.7, .95]].map((q, i) => ({ x: Q.x + s * q[0], y: Q.y + q[1] * K, n: i * .22 })).sort((a, b) => nota(a.x, a.y) + a.n - nota(b.x, b.y) - b.n)[0], golpea = [-s, s].map((q, i) => [.22, .42, .05].map((y, j) => ({ x: B.x + q * F.BRAZO, y: B.y + y * K, n: i * .7 + j * .1 }))).reduce((a, b) => a.concat(b)).sort((a, b) => nota(a.x, a.y) + a.n - nota(b.x, b.y) - b.n)[0], caja = p => [p.x - 1.1, p.y - 2.35, p.x + 1.1, p.y + .5], m = { x: (golpea.x + B.x) / 2, y: B.y - .35 };
+      vela(old, B); if (corto) X.cam([m], 4.6, .9); else { X.cam([{ x: sale.x, y: sale.y - .7 }], 4.6, .9); await wait(450); }
+      await F.gigante({ de: Q, a: B, P0: { x: sale.x, y: sale.y }, P1: { x: golpea.x, y: golpea.y }, c, d, m: f.m || 0, coste: nota, corto, anda: P => { if (!corto && !skip) X.cam([P[0], P[P.length - 1]], 6, .9, [caja(P[0]), caja(P[P.length - 1])]); }, llega: () => { if (!skip) X.cam([m], 4.9, .95, [caja(golpea), [B.x - 1, B.y - 1.2, B.x + 1, B.y + 1]]); },
+        tapa: () => { tapa(f.v, 'fort' + d); if (f.m) tapaTropa(f.v, d); }, golpe: n => { fogonazo(n === 1 ? .2 : .42, n === 1 ? 180 : 380); if (n === 2) { cae(); if (e) F.rompe(e, casa(B, e), {}); } } });
+      cae(); await wait(corto ? 100 : 350); drop(l); F.suelta(k);
     },
     async mission(f) { X.pop(X.popHTML(f)); snd('premio', 5); burst('conf', mapMid(.35), { u: 120 }); await wait(2300); X.pop(''); },
     async title(f) { X.pop(X.popHTML(f)); snd('premio', 4); burst('conf', mapMid(.35), { u: 120 }); await wait(2100); X.pop(''); },
