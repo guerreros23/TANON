@@ -47,12 +47,12 @@ export const BQ = { s: .85, y: .338 }; // tamaño del barco y lo que sube su dib
 const AM = {}; export function amarre(s, v) {
   const g = G(s), junto = Object.keys(s.B).filter(w => +w < +v && s.B[w].sh && Math.hypot(g.verts[w].x - g.verts[v].x, g.verts[w].y - g.verts[v].y) < 3).map(w => amarre(s, +w)), k = [s.R, (s.ports || []).map(q => q.e), v].concat(junto.map(p => p.x.toFixed(2) + p.y.toFixed(2))).join(':'); if (AM[k]) return AM[k]; // junto: los barcos que ya hay al lado
   const V = g.verts[v], C = V.h.map(h => g.hexes[h]), ox = V.x - C.reduce((a, h) => a + h.x, 0) / C.length, oy = V.y - C.reduce((a, h) => a + h.y, 0) / C.length, a0 = Math.atan2(oy, ox), PT = (s.ports || []).map(q => { const p = portPos(s, q); return { x: p.x + p.nx * .16, y: p.y + p.ny * .12 }; }), D = (x, y) => Math.min.apply(null, g.hexes.map(h => Math.hypot(h.x - x, h.y - y))); let m = null;
-  for (let i = -9; i <= 9; i++) for (let j = 0; j < 11; j++) {
-    const a = a0 + i * .16, d = .72 + j * .1, x = V.x + Math.cos(a) * d, y = V.y + Math.sin(a) * d, Y = y * K; let n = Math.abs(i) * .12 + d * .45 + 6 * (Math.max(0, Math.abs(x) + .62 - SIZE[s.R][0] / 2) + Math.max(0, Math.abs(Y - .25) + .55 - SIZE[s.R][1] / 2));
+  for (let i = -9; i <= 9; i++) for (let j = 0; j < 14; j++) {
+    const a = a0 + i * .16, d = .72 + j * .1, x = V.x + Math.cos(a) * d, y = V.y + Math.sin(a) * d, Y = y * K; let n = Math.abs(i) * .08 + d * .3 + 6 * (Math.max(0, Math.abs(x) + .62 - SIZE[s.R][0] / 2) + Math.max(0, Math.abs(Y - .25) + .55 - SIZE[s.R][1] / 2));
     [[-.42, -.05], [0, -.12], [.42, -.05], [0, .1], [-.3, .08], [.3, .08]].forEach(q => { const t = D(x + q[0], y + q[1] / K); if (t < 1.06) n += (1.06 - t) * 6; }); // el casco, siempre en el agua
-    n += 5 * Math.max(0, .8 - Math.abs(V.x + .06 - x)) * Math.max(0, Math.min(V.y * K + .58, Y + .15) - Math.max(V.y * K - .55, Y - .78)); // ni tapa a la aldea ni la aldea a él
-    junto.forEach(p => { n += 14 * Math.max(0, .95 - Math.abs(p.x - x)) * Math.max(0, .62 - Math.abs(p.y - Y)); });
-    PT.forEach(p => { const dx = Math.max(0, .98 - Math.abs(p.x - x)), dy = Math.max(0, .84 - Math.abs(p.y - Y)); n += dx * dy * 9; });
+    n += 12 * Math.max(0, .8 - Math.abs(V.x + .06 - x)) * Math.max(0, Math.min(V.y * K + .58, Y + .15) - Math.max(V.y * K - .55, Y - .78)); // ni tapa a la aldea ni la aldea a él
+    junto.forEach(p => { n += 22 * Math.max(0, .95 - Math.abs(p.x - x)) * Math.max(0, .62 - Math.abs(p.y - Y)); });
+    PT.forEach(p => { n += 9 * Math.max(0, 1.02 - Math.abs(p.x - x)) * Math.max(0, Math.min(p.y + .5, Y + .15) - Math.max(p.y - .66, Y - .78)); }); // ni los barcos de los puertos ni sus carteles
     g.verts.forEach((w, z) => { if (z === +v || !w.mar) return; const dx = Math.max(0, .82 - Math.abs(w.x - x)), dy = Math.max(0, .62 - Math.abs(w.y * K - Y + .12)); n += dx * dy * 2.4; });
     if (!m || n < m.n) m = { n, x, y: Y };
   }
