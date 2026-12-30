@@ -1,5 +1,5 @@
 // Motor de reglas de TANON. Sin pantalla ni red: solo estado + acciones.
-export const VER = 9; // súbelo si cambian las reglas o los recursos: tele y móviles tienen que llevar la misma
+export const VER = 10; // súbelo si cambian las reglas o los recursos: tele y móviles tienen que llevar la misma
 export const RES = ['madera', 'piedra', 'trigo', 'oveja', 'mana'];
 export const RNAME = { madera: 'Madera', piedra: 'Piedra', trigo: 'Trigo', oveja: 'Ovejas', mana: 'Maná' };
 export const cuanto = (n, r) => (r === 'oveja' ? n + (n === 1 ? ' oveja' : ' ovejas') : n + ' de ' + RNAME[r].toLowerCase());
@@ -11,6 +11,7 @@ export const COST = {
   fortaleza: { trigo: 1, piedra: 2, oveja: 2 },
   tropa: { trigo: 1, oveja: 1 },
   carta: { madera: 1, trigo: 1, mana: 1 },
+  barco: { madera: 2, oveja: 1 },
   muralla: { madera: 1, piedra: 2 },
   mercado: { madera: 2, trigo: 1 },
   torre: { piedra: 1, mana: 2 },
@@ -35,6 +36,7 @@ export const CARDS = {
   silbato: { n: 'Silbato de hueso', d: 'Mueve el dragón y roba 1 recurso a quien moleste.', w: 3, need: 'dragon' },
   escudo: { n: 'Escudo arcano', d: 'Nadie puede atacarte hasta tu próximo turno.', w: 2, need: null },
   ingenieros: { n: 'Ingenieros', d: 'Construye 2 caminos gratis.', w: 3, need: null },
+  traicion: { n: 'Traición', d: 'Una tropa rival se pasa a tu bando y va al asentamiento tuyo más cercano donde quepa.', w: 3, need: 'traidor' },
   reliquia: { n: 'Reliquia', d: 'Vale 1 punto en secreto. No se juega, se guarda.', w: 3, need: 'none' },
   gigante: { n: 'Gigante Palomo', d: 'Destruye una fortaleza rival que no sea capital, por lejos que esté.', w: 0, need: 'fort', rara: true }, // no va en el montón: sale una de cada GIGANTE_CADA
 };
@@ -53,6 +55,7 @@ export const EVENTS = {
   caravana: { n: 'Caravana perdida', d: 'Todos reciben 1 recurso al azar.' },
   vuelo: { n: 'El dragón alza el vuelo', d: 'El dragón cambia de sitio por su cuenta.' },
   humildes: { n: 'Favor de los humildes', d: 'Quien va último en puntos recibe 2 recursos.' },
+  piratas: { n: 'Piratas a la vista', d: 'Cada barco tira un dado: con 1 o 2, se hunde. Con un cañón en su puerto, se salva.' },
 };
 export const MISSIONS = {
   arquitecto: { n: 'Arquitecto', d: 'Ten 3 edificios especiales distintos.' },
@@ -77,6 +80,10 @@ export const HAND_LIMIT = 8;       // con más, al salir un 7 se descarta la mit
 export const PORT_MAX = 2;         // cambios en puertos por turno
 export const TARGETS = [10, 15, 20]; // puntos para ganar: corta, normal y larga
 export const DRAGON_HP = 7;
+export const TESORO_MAX = 10;      // recursos que caben en el tesoro del dragón: gana 1 por ronda y lo que se descarta con un 7
+export const BODEGA = 3;           // tropas que lleva un barco cuando se ataca por mar
+export const PIRATA = 2;           // con este número o menos, los piratas hunden un barco
+export const APU_GANA = 2, APU_SORPRESA = 3, APU_RARO = .35; // lo que devuelve la banca por el recurso apostado, y lo que devuelve si gana quien tenía menos de esa probabilidad
 export const MAX_J = 8;           // jugadores como mucho, y colores que hay
 // Equipos: el color decide con quién vas. Colores cálidos contra fríos; por parejas, el rosa va con el marfil y el verde con el violeta
 export const TEAMS = { 2: [[0, 3, 5, 7], [1, 4, 2, 6]], 3: [[0, 3], [1, 4], [5, 2]], 4: [[0, 3], [1, 4], [5, 2], [6, 7]] };
@@ -87,7 +94,7 @@ export const TEAM_TARGETS = { 2: [18, 26, 34], 3: [24, 36, 48], 4: [30, 46, 62] 
 // ¿Salen equipos iguales con estos colores? Devuelve cuántos hay en cada uno, o null si no cuadra
 export function teamSize(colors, n) { if (!TEAMS[n]) return null; const c = TEAMS[n].map((_, t) => colors.filter(x => teamOf(x, n) === t).length); return c[0] > 0 && c.every(x => x === c[0]) && c[0] * n === colors.length && colors.length > n ? c[0] : null; }
 export const targetsFor = (n, per) => (n ? TEAM_TARGETS[per] || TEAM_TARGETS[2] : TARGETS);
-export const LIMITS = { camino: 26, aldea: 8, fortaleza: 6 };
+export const LIMITS = { camino: 26, aldea: 8, fortaleza: 6, barco: 3 };
 // Radio de la isla según jugadores: 2 = 19 casillas, 3 = 37, 4 = 61
 export const autoSize = n => (n > 4 ? 4 : n > 2 ? 3 : 2);
 const S3 = Math.sqrt(3);
@@ -119,6 +126,7 @@ export function geo(R) {
     }
   });
   edges.forEach(e => { if (e.h.length === 2) { hexes[e.h[0]].n.push(e.h[1]); hexes[e.h[1]].n.push(e.h[0]); } });
+  verts.forEach(v => { v.mar = v.e.some(e => edges[e].h.length === 1); }); // da a la costa
   return (GEO[R] = { R, hexes, verts, edges });
 }
 export const G = s => geo(s.R);
@@ -140,7 +148,7 @@ export function newGame(players, opt) {
     rng: (opt.seed === undefined ? Math.floor(Math.random() * 2 ** 31) : opt.seed) | 0,
     R: [2, 3, 4].indexOf(opt.size) >= 0 ? opt.size : autoSize(players.length), target: opt.target || TARGETS[1], timer: opt.timer || 0,
     phase: 'setup', round: 0, turn: 0, step: 0, order: [], event: null, dice: null,
-    hexes: [], dragon: 0, B: {}, E: {}, log: [], fx: [], fxn: 0, trade: null, pend: null, need: {},
+    hexes: [], dragon: 0, B: {}, E: {}, log: [], fx: [], fxn: 0, trade: null, pend: null, need: {}, bet: null, tes: { madera: 0, piedra: 0, trigo: 0, oveja: 0, mana: 0 },
     id: Math.random().toString(36).slice(2, 10) + Date.now().toString(36), team: null, hist: [], attacked: false, played: false, freeRoads: 0, titles: { guerra: null, calzada: null }, winner: null, cid: 1, evDeck: [],
   };
   s.players = players.map((p, i) => ({
@@ -239,7 +247,9 @@ export function legalRoads(s, p) {
 export const legalForts = (s, p) => mine(s, p).filter(v => s.B[v].lv === 1);
 export const legalEdif = (s, p, k) => (k === 'templo' && mine(s, p).some(v => s.B[v].e === 'templo')) ? [] : mine(s, p).filter(v => !s.B[v].e);
 export const legalTroop = (s, p) => mine(s, p).filter(v => s.B[v].tr < cap(s.B[v]));
-export const left = (s, p, k) => (k === 'camino' ? LIMITS.camino - Object.keys(s.E).filter(e => s.E[e] === p).length : LIMITS[k] ? LIMITS[k] - mine(s, p).filter(v => s.B[v].lv === (k === 'aldea' ? 1 : 2)).length : 99); // piezas que te quedan
+export const barcos = (s, p) => mine(s, p).filter(v => s.B[v].sh);
+export const legalBarco = (s, p) => mine(s, p).filter(v => G(s).verts[v].mar && !s.B[v].sh);
+export const left = (s, p, k) => (k === 'barco' ? LIMITS.barco - barcos(s, p).length : k === 'camino' ? LIMITS.camino - Object.keys(s.E).filter(e => s.E[e] === p).length : LIMITS[k] ? LIMITS[k] - mine(s, p).filter(v => s.B[v].lv === (k === 'aldea' ? 1 : 2)).length : 99); // piezas que te quedan
 // Por qué no se puede poner algo en un sitio ('' si se puede). El motor y el móvil dicen lo mismo
 export function whyNot(s, p, k, at) {
   const g = G(s), b = s.B[at], mio = b && b.o === p, eq = s.team ? ' de tu equipo' : ' tuyo';
@@ -253,6 +263,7 @@ export function whyNot(s, p, k, at) {
   }
   if (k === 'fortaleza') return legalForts(s, p).indexOf(at) >= 0 ? '' : mio ? 'Ya es una fortaleza.' : 'Elige una aldea tuya.';
   if (k === 'tropa') return legalTroop(s, p).indexOf(at) >= 0 ? '' : mio ? 'Ahí no caben más tropas.' : 'Elige un asentamiento tuyo.';
+  if (k === 'barco') return legalBarco(s, p).indexOf(at) >= 0 ? '' : !mio ? 'Elige un asentamiento tuyo.' : b.sh ? 'Ahí ya tienes un barco.' : 'Ese asentamiento no da al mar.';
   return legalEdif(s, p, k).indexOf(at) >= 0 ? '' : k === 'templo' && mine(s, p).some(v => s.B[v].e === k) ? 'Solo puedes tener un gran templo.' : mio ? 'Ahí ya hay un edificio especial.' : 'Elige un asentamiento tuyo.';
 }
 // Las tropas también pueden ir a reforzar a un compañero
@@ -269,8 +280,13 @@ export function peace(s, p) {
 }
 export function targets(s, from) {
   const b = s.B[from]; if (!b || b.tr < 1 || peace(s)) return [];
-  return Object.keys(reach(s, from)).map(Number).filter(v => s.B[v] && !ally(s, s.B[v].o, b.o) && !s.players[s.B[v].o].shield);
+  const d = reach(s, from), mar = b.sh && G(s).verts; // con un barco se llega a cualquier asentamiento de la costa
+  return Object.keys(s.B).map(Number).filter(v => (d[v] !== undefined || (mar && mar[v].mar)) && !ally(s, s.B[v].o, b.o) && !s.players[s.B[v].o].shield);
 }
+export const porMar = (s, from, to) => to !== null && to !== undefined && reach(s, from)[to] === undefined; // ese ataque solo puede ir en barco
+export const caben = (s, from, to) => (porMar(s, from, to) ? Math.min(BODEGA, s.B[from].tr) : s.B[from].tr); // tropas que pueden ir a ese ataque
+export const abordables = (s, p) => (peace(s) ? [] : Object.keys(s.B).map(Number).filter(v => s.B[v].sh && !ally(s, s.B[v].o, p) && !s.players[s.B[v].o].shield)); // barcos rivales
+export const naval = (s, v) => (s.B[v].e === 'canon' ? 1 : 0); // lo que suma un cañón en el puerto cuando dos barcos pelean
 // Cañón: a quién llega y qué puede pasar
 export function shootable(s, from) {
   const b = s.B[from]; if (!b || b.e !== 'canon' || peace(s)) return [];
@@ -295,9 +311,22 @@ export function cuna(s, p, at) {
   const g = G(s), A = g.verts[at], d = v => Math.hypot(g.verts[v].x - A.x, g.verts[v].y - A.y), l = Object.keys(s.B).map(Number).filter(v => v !== at && ally(s, s.B[v].o, p));
   return l.sort((a, b) => d(a) - d(b) || a - b)[0];
 }
+// Traición: de dónde se puede sacar una tropa, y a dónde va, que es el asentamiento tuyo con sitio que esté más cerca
+export function refugio(s, p, at) {
+  const g = G(s), A = g.verts[at], d = v => Math.hypot(g.verts[v].x - A.x, g.verts[v].y - A.y);
+  return legalTroop(s, p).sort((a, b) => d(a) - d(b) || a - b)[0];
+}
+export const traidores = (s, p) => (legalTroop(s, p).length ? Object.keys(s.B).map(Number).filter(v => s.B[v].tr > 0 && !ally(s, s.B[v].o, p)) : []);
 export function power(s, from, n) { return n + (s.B[from].e === 'cuartel' ? 1 : 0); }
 export function defence(s, v) { const b = s.B[v]; return b.tr + (b.e === 'muralla' ? 2 : 0) + (b.lv === 2 ? 1 : 0); }
 export function winChance(a, d) { let w = 0; for (let i = 1; i <= 6; i++) for (let j = 1; j <= 6; j++) if (a + i > d + j) w++; return w / 36; }
+
+export const cazaChance = a => Math.max(0, Math.min(1, (7 - (DRAGON_HP - a)) / 6));
+// Apuestas: solo en las peleas gordas, que son las de una fortaleza, una capital o el dragón. Apuesta quien no pelea ni va con quien pelea y tenga algo que poner
+export const gorda = (s, a) => a.t === 'hunt' || (!!s.B[a.to] && (s.B[a.to].lv === 2 || s.B[a.to].cap));
+export const apostantes = (s, p, def) => s.players.map((_, i) => i).filter(i => !ally(s, i, p) && (def === null || !ally(s, i, def)) && total(s.players[i].hand) > 0);
+export const faltan = s => (s.phase === 'bet' && s.bet ? s.bet.can.filter(i => s.bet.on[i] === undefined) : []); // quién no ha dicho nada todavía
+export const premio = (T, k) => ((k === 'a' ? T.w : 1 - T.w) < APU_RARO ? APU_SORPRESA : APU_GANA);
 
 export function longest(s, p) {
   const g = G(s), es = Object.keys(s.E).map(Number).filter(e => s.E[e] === p);
@@ -378,28 +407,37 @@ function cierra(s, q) { // el trato que hay en la mesa se hace con q
 
 /* ---------- rondas y turnos ---------- */
 function startTurn(s) {
-  s.phase = 'roll'; s.dice = null; s.attacked = false; s.played = false; s.freeRoads = 0; s.trade = null; s.offers = 0; s.ported = 0; s.fired = false; s.gifted = 0;
+  s.phase = 'roll'; s.dice = null; s.attacked = false; s.played = false; s.freeRoads = 0; s.trade = null; s.offers = 0; s.ported = 0; s.fired = false; s.zarpa = false; s.gifted = 0;
   const P = s.players[s.cur]; P.shield = false;
   const t = mine(s, s.cur).filter(v => s.B[v].e === 'torre').length;
   if (t) P.hand.mana += t;
+  // Los barcos vuelven con 1 recurso cada uno. Si salen de un puerto con mercancía, traen esa; si no, al azar
+  const flota = barcos(s, s.cur).map(v => { const q = (s.ports || []).filter(x => x.r && [G(s).edges[x.e].a, G(s).edges[x.e].b].indexOf(v) >= 0)[0]; return { v, r: q ? q.r : RES[ri(s, 5)] }; });
   fx(s, 'turn', { p: s.cur });
+  if (flota.length) { flota.forEach(q => { P.hand[q.r]++; }); st(s, s.cur, 'mar', flota.length); fx(s, 'flota', { p: s.cur, l: flota }); }
 }
 function newRound(s) {
   s.round++; s.event = null; if (s.hist) s.hist.push(s.players.map((_, i) => points(s, i).total));
   if (s.round < 2) return;
   if (!s.evDeck.length) s.evDeck = shuffle(s, Object.keys(EVENTS));
   let k = s.evDeck.pop();
-  if (k === 'tregua' && s.round <= TRUCE_ROUNDS) { s.evDeck.unshift(k); k = s.evDeck.pop(); }
+  const flota = Object.keys(s.B).map(Number).filter(v => s.B[v].sh), nada = x => (x === 'tregua' && s.round <= TRUCE_ROUNDS) || (x === 'piratas' && !flota.length);
+  for (let i = 0; nada(k) && i < 3; i++) { if (!s.evDeck.length) s.evDeck = shuffle(s, Object.keys(EVENTS).filter(x => x !== k)); s.evDeck.unshift(k); k = s.evDeck.pop(); } // un evento que ahora no haría nada se deja para más tarde
+  engorda(s, { [RES[ri(s, 5)]]: 1 });
   s.event = k; say(s, 'Ronda ' + s.round + '. ' + EVENTS[k].n + ': ' + EVENTS[k].d);
-  const gains = {};
+  const gains = {}, asalto = [];
+  if (k === 'piratas') flota.forEach(v => { const d = 1 + ri(s, 6), sal = s.B[v].e === 'canon', h = !sal && d <= PIRATA; asalto.push({ v, o: s.B[v].o, d, h, sal }); if (h) delete s.B[v].sh; });
   const rand = (i, n) => { const g = {}; for (let j = 0; j < n; j++) { const r = RES[ri(s, 5)]; g[r] = (g[r] || 0) + 1; } give(s.players[i], g); gains[i] = g; };
   if (k === 'horda') s.players.forEach((P, i) => { if (troops(s, i) < 2) takeRandom(s, P, 2); else rand(i, 1); });
   if (k === 'levas') s.players.forEach((P, i) => { const c = mine(s, i).filter(v => s.B[v].cap)[0]; if (c !== undefined && s.B[c].tr < cap(s.B[c])) s.B[c].tr++; });
   if (k === 'caravana') s.players.forEach((P, i) => rand(i, 1));
   if (k === 'humildes') { const t = s.players.map((_, i) => points(s, i).total), mn = Math.min.apply(null, t); t.forEach((v, i) => { if (v === mn) rand(i, 2); }); }
   if (k === 'vuelo') { s.was = s.dragon; let h; do { h = ri(s, s.hexes.length); } while (h === s.dragon || s.hexes[h].t === 'guarida'); s.dragon = h; }
-  fx(s, 'event', { k, gains, from: s.was, hex: s.dragon });
+  const f = { k, gains, from: s.was, hex: s.dragon }; if (asalto.length) { f.asalto = asalto; const n = asalto.filter(x => x.h).length; say(s, n ? 'Los piratas hunden ' + n + (n === 1 ? ' barco.' : ' barcos.') : 'Los piratas no consiguen hundir ningún barco.'); }
+  fx(s, 'event', f);
 }
+// El tesoro del dragón: crece con el tiempo y con lo que se descarta. Lo que no cabe se pierde
+function engorda(s, res) { const T = s.tes; RES.forEach(r => { for (let i = 0; i < (res[r] || 0) && total(T) < TESORO_MAX; i++) T[r]++; }); }
 function nextTurn(s) {
   s.step = (s.step + 1) % s.players.length;
   if (s.step === 0) newRound(s);
@@ -440,6 +478,41 @@ export function dragonVictims(s, p, hex) {
 }
 export const handSize = (s, p) => s.players[p].hand ? total(s.players[p].hand) : s.players[p].nHand;
 
+// La pelea de verdad: se tiran los dados. Si ha habido apuestas, llega aquí cuando ya han elegido todos
+function pelea(s, p, a) {
+  const P = s.players[p], A = s.B[a.from], n = a.n, hunt = a.t === 'hunt', suyas = A.o === p ? '' : 'las tropas de ' + name(s, A.o), con = suyas && ' con ' + suyas, ya = suyas && ' y a ' + suyas; s.phase = 'main';
+  const d1 = 1 + ri(s, 6), A1 = power(s, a.from, n);
+  if (hunt) {
+    const win = A1 + d1 >= DRAGON_HP, from = s.dragon, bot = {};
+    if (win) { P.scales++; RES.forEach(r => { if (s.tes[r]) bot[r] = s.tes[r]; s.tes[r] = 0; }); bot.mana = (bot.mana || 0) + 2; give(P, bot); st(s, p, 'botin', total(bot)); A.tr -= 1; s.dragon = s.hexes.findIndex(h => h.t === 'guarida'); say(s, P.name + ' vence al dragón' + con + ': +1 punto y un tesoro de ' + total(bot) + ' recursos.', p); }
+    else { const l = Math.ceil(n / 2); A.tr -= l; say(s, 'El dragón rechaza a ' + P.name + ya + (suyas ? ' (caen ' : ' (pierde ') + l + ').', p); }
+    fx(s, 'combat', { p, n, hunt: true, hex: from, a: A1, da: d1, d: DRAGON_HP, dd: 0, win, from: a.from, bot: win ? bot : null });
+    return apuestas(s, win);
+  }
+  const B = s.B[a.to], D = s.players[B.o], def = B.o, mar = porMar(s, a.from, a.to), d2 = 1 + ri(s, 6), D1 = defence(s, a.to), win = A1 + d1 > D1 + d2, had = B.tr;
+  // Quien pierde la batalla entrega siempre 1 recurso al azar, si le queda alguno
+  st(s, p, 'atq'); st(s, def, 'def'); st(s, p, 'dn'); st(s, p, 'ds', d1); st(s, def, 'dn'); st(s, def, 'ds', d2); st(s, win ? p : def, win ? 'atqG' : 'defG');
+  const prize = takeRandom(s, win ? D : P, 1), rob = total(prize), tail = rob ? ' y le quita 1 recurso' : ''; give(win ? P : D, prize); robo(s, win ? p : def, win ? def : p, prize);
+  fx(s, 'combat', { p, def, n, mar: mar ? 1 : 0, m: had, a: A1, da: d1, d: D1, dd: d2, win, rob, from: a.from, v: a.to });
+  if (win) {
+    P.wins++; B.tr = 0; let left = n; if (had) { A.tr--; left--; st(s, p, 'baja', had); st(s, def, 'baja'); }
+    say(s, P.name + ' vence a ' + D.name + con + ' (' + (A1 + d1) + ' contra ' + (D1 + d2) + ')' + tail + '.', p);
+    const opts = ['saquear'];
+    if (B.lv === 1 && !B.cap && left >= 1 && A1 + d1 - D1 - d2 >= 3) opts.unshift('conquistar');
+    if (B.e) opts.push('arrasar');
+    s.pend = { from: a.from, to: a.to, n: left, opts }; s.phase = 'loot';
+  } else {
+    D.wins++; const l = Math.ceil(n / 2); A.tr -= l; st(s, def, 'baja', l); if (B.tr > 1) { B.tr--; st(s, p, 'baja'); }
+    say(s, D.name + ' rechaza a ' + P.name + ya + ' (' + (D1 + d2) + ' contra ' + (A1 + d1) + ')' + tail + '.', def);
+  }
+  apuestas(s, win);
+}
+function apuestas(s, win) { // paga a quien ha acertado
+  const T = s.bet, l = []; s.bet = null; if (!T) return;
+  Object.keys(T.on).forEach(i => { const q = T.on[i]; if (!q) return; const ok = (q.k === 'a') === win, n = ok ? premio(T, q.k) : 0; s.players[i].hand[q.r] += n; st(s, i, ok ? 'apuG' : 'apuP'); l.push({ i: +i, k: q.k, r: q.r, ok, n }); });
+  if (!l.length) return; const g = l.filter(x => x.ok).map(x => name(s, x.i)); say(s, g.length ? lista(g) + (g.length > 1 ? ' aciertan' : ' acierta') + ' la apuesta.' : 'Nadie acierta la apuesta.'); fx(s, 'cobro', { l, win, p: T.p, def: T.def });
+}
+
 /* ---------- acciones ---------- */
 export function act(s, p, a) {
   const P = s.players[p]; if (!P) err('Jugador desconocido.');
@@ -449,7 +522,7 @@ export function act(s, p, a) {
   if (a.t === 'discard') {
     const n = s.need[p]; if (s.phase !== 'discard' || !n) err('No tienes que descartar.');
     if (RES.some(r => (a.res[r] || 0) < 0 || (a.res[r] || 0) % 1) || total(a.res) !== n || !canPay(P.hand, a.res)) err('Descarta exactamente ' + n + '.');
-    pay(P, a.res); delete s.need[p]; st(s, p, 'quema', n); fx(s, 'burn', { p, n }); say(s, P.name + ' pierde ' + n + ' recursos por el fuego.', p);
+    pay(P, a.res); engorda(s, a.res); delete s.need[p]; st(s, p, 'quema', n); fx(s, 'burn', { p, n }); say(s, P.name + ' pierde ' + n + ' recursos por el fuego.', p);
     if (!Object.keys(s.need).length) s.phase = 'dragon';
     return done(s);
   }
@@ -462,6 +535,11 @@ export function act(s, p, a) {
     const Q = s.players[a.to], n = cuenta(a.res); if (!Q || a.to === p || !ally(s, a.to, p)) err('Solo puedes pasar recursos a tu equipo.');
     if (!ally(s, s.cur, p)) err('Espera al turno de tu equipo.'); if (s.phase !== 'main') err(s.phase === 'roll' ? 'Antes hay que tirar los dados.' : 'Ahora no.');
     if (n < 1) err('Elige qué le pasas.'); if (!canPay(P.hand, a.res)) err('No tienes tanto.'); if (cur) s.gifted = (s.gifted || 0) + n; pasa(s, p, a.to, a.res); return done(s);
+  }
+  if (a.t === 'bet') { // apostar por uno de los dos, o pasar: { k: 'a' o 'd', r: recurso } o { no: 1 }
+    const T = s.bet; if (s.phase !== 'bet' || !T || T.can.indexOf(p) < 0) err('Ahora no puedes apostar.'); if (T.on[p] !== undefined) err('Ya has elegido.');
+    if (a.no) T.on[p] = null; else { if ((a.k !== 'a' && a.k !== 'd') || RES.indexOf(a.r) < 0) err('Elige por quién apuestas.'); if (P.hand[a.r] < 1) err('No tienes ese recurso.'); P.hand[a.r]--; T.on[p] = { k: a.k, r: a.r }; }
+    if (!faltan(s).length) pelea(s, T.p, T.a); return done(s);
   }
   if (!cur) err('No es tu turno.');
   switch (a.t) {
@@ -496,7 +574,7 @@ export function act(s, p, a) {
       if (L.opts.indexOf(a.k) < 0) err('Esa opción no vale aquí.');
       const b = s.B[L.to], D = s.players[b.o], home = s.B[L.from], old = b.o;
       if (a.k === 'conquistar') {
-        const k = Math.min(L.n, cap(b)); b.o = p; b.e = null; b.tr = k; home.tr -= k; P.conq++;
+        const k = Math.min(L.n, cap(b)); if (b.sh && left(s, p, 'barco') < 1) delete b.sh; b.o = p; b.e = null; b.tr = k; home.tr -= k; P.conq++;
         say(s, P.name + ' conquista una aldea de ' + D.name + '.', p);
       } else if (a.k === 'arrasar') { say(s, P.name + ' arrasa ' + EDIF[b.e].n.toLowerCase() + ' de ' + D.name + '.', p); b.e = null; }
       else { const got = takeRandom(s, D, b.lv); give(P, got); robo(s, p, old, got); say(s, P.name + ' saquea ' + total(got) + (total(got) === 1 ? ' recurso más a ' : ' recursos más a ') + D.name + '.', p); }
@@ -524,6 +602,9 @@ export function act(s, p, a) {
       } else if (k === 'tropa') {
         no();
         s.B[a.at].tr++; fx(s, 'build', { p, k, v: a.at }); say(s, P.name + ' recluta una tropa.', p);
+      } else if (k === 'barco') {
+        if (left(s, p, k) < 1) err('No te quedan barcos.'); no();
+        s.B[a.at].sh = 1; fx(s, 'build', { p, k, v: a.at }); say(s, P.name + ' bota un barco.', p);
       } else if (EDIF[k]) {
         no();
         s.B[a.at].e = k; fx(s, 'build', { p, k, v: a.at }); say(s, P.name + ' construye: ' + EDIF[k].n.toLowerCase() + '.', p);
@@ -545,35 +626,22 @@ export function act(s, p, a) {
     case 'attack': case 'hunt': {
       if (s.attacked) err('Solo un ataque por turno.');
       const A = s.B[a.from], n = a.n | 0; if (!A || !ally(s, A.o, p)) err('Solo puedes atacar desde un asentamiento ' + (s.team ? 'de tu equipo.' : 'tuyo.')); if (n < 1 || n > A.tr) err('Elige cuántas tropas mandas.');
-      const hunt = a.t === 'hunt', suyas = A.o === p ? '' : 'las tropas de ' + name(s, A.o), con = suyas && ' con ' + suyas, ya = suyas && ' y a ' + suyas;
+      const hunt = a.t === 'hunt';
       if (hunt) { if (!canHunt(s, a.from)) err('El dragón no está a tu alcance.'); }
       else if (targets(s, a.from).indexOf(a.to) < 0) err(peace(s) || 'Ese objetivo no está a tu alcance.');
-      s.attacked = true;
-      const d1 = 1 + ri(s, 6), A1 = power(s, a.from, n);
-      if (hunt) {
-        const win = A1 + d1 >= DRAGON_HP; const from = s.dragon;
-        if (win) { P.scales++; P.hand.mana += 2; A.tr -= 1; s.dragon = s.hexes.findIndex(h => h.t === 'guarida'); say(s, P.name + ' vence al dragón' + con + ': +1 punto y 2 de maná.', p); }
-        else { const l = Math.ceil(n / 2); A.tr -= l; say(s, 'El dragón rechaza a ' + P.name + ya + (suyas ? ' (caen ' : ' (pierde ') + l + ').', p); }
-        fx(s, 'combat', { p, n, hunt: true, hex: from, a: A1, da: d1, d: DRAGON_HP, dd: 0, win, from: a.from });
-        return done(s);
-      }
-      const B = s.B[a.to], D = s.players[B.o], def = B.o, d2 = 1 + ri(s, 6), D1 = defence(s, a.to), win = A1 + d1 > D1 + d2, had = B.tr;
-      // Quien pierde la batalla entrega siempre 1 recurso al azar, si le queda alguno
-      st(s, p, 'atq'); st(s, def, 'def'); st(s, p, 'dn'); st(s, p, 'ds', d1); st(s, def, 'dn'); st(s, def, 'ds', d2); st(s, win ? p : def, win ? 'atqG' : 'defG');
-      const prize = takeRandom(s, win ? D : P, 1), rob = total(prize), tail = rob ? ' y le quita 1 recurso' : ''; give(win ? P : D, prize); robo(s, win ? p : def, win ? def : p, prize);
-      fx(s, 'combat', { p, def, n, m: had, a: A1, da: d1, d: D1, dd: d2, win, rob, from: a.from, v: a.to });
-      if (win) {
-        P.wins++; B.tr = 0; let left = n; if (had) { A.tr--; left--; st(s, p, 'baja', had); st(s, def, 'baja'); }
-        say(s, P.name + ' vence a ' + D.name + con + ' (' + (A1 + d1) + ' contra ' + (D1 + d2) + ')' + tail + '.', p);
-        const opts = ['saquear'];
-        if (B.lv === 1 && !B.cap && left >= 1 && A1 + d1 - D1 - d2 >= 3) opts.unshift('conquistar');
-        if (B.e) opts.push('arrasar');
-        s.pend = { from: a.from, to: a.to, n: left, opts }; s.phase = 'loot';
-      } else {
-        D.wins++; const l = Math.ceil(n / 2); A.tr -= l; st(s, def, 'baja', l); if (B.tr > 1) { B.tr--; st(s, p, 'baja'); }
-        say(s, D.name + ' rechaza a ' + P.name + ya + ' (' + (D1 + d2) + ' contra ' + (A1 + d1) + ')' + tail + '.', def);
-      }
-      return done(s);
+      if (!hunt && n > caben(s, a.from, a.to)) err('En el barco caben ' + BODEGA + ' tropas.');
+      s.attacked = true; const b = { t: a.t, from: a.from, n }; if (!hunt) b.to = a.to;
+      const def = hunt ? null : s.B[a.to].o, can = gorda(s, b) ? apostantes(s, p, def) : []; if (!can.length) { pelea(s, p, b); return done(s); }
+      s.trade = null; s.phase = 'bet'; s.bet = { id: s.cid++, p, def, a: b, can, on: {}, w: hunt ? cazaChance(power(s, a.from, n)) : winChance(power(s, a.from, n), defence(s, a.to)) };
+      say(s, P.name + (hunt ? ' sale a cazar al dragón' : ' va a por ' + (s.B[a.to].cap ? 'la capital' : 'una fortaleza') + ' de ' + name(s, def)) + '. Se abren las apuestas.', p); fx(s, 'bet', { p, def, from: a.from, v: hunt ? null : a.to, hex: s.dragon }); return done(s);
+    }
+    case 'abordar': { // un barco contra otro: un dado cada uno, y el que saca menos se hunde
+      if (s.zarpa) err('Tu flota ya ha peleado este turno.'); const A = s.B[a.from], B = s.B[a.to]; if (!A || A.o !== p || !A.sh) err('Ahí no tienes un barco.');
+      if (abordables(s, p).indexOf(a.to) < 0) err(peace(s) || 'Ahí no hay un barco rival.'); s.zarpa = true;
+      const def = B.o, D = s.players[def], d1 = 1 + ri(s, 6), d2 = 1 + ri(s, 6), x = d1 + naval(s, a.from) - d2 - naval(s, a.to), got = x > 0 ? takeRandom(s, D, 1) : {}, rob = total(got);
+      st(s, p, 'dn'); st(s, p, 'ds', d1); st(s, def, 'dn'); st(s, def, 'ds', d2); if (x > 0) { delete B.sh; give(P, got); robo(s, p, def, got); st(s, p, 'hunde'); } if (x < 0) { delete A.sh; st(s, def, 'hunde'); }
+      say(s, x > 0 ? P.name + ' hunde un barco de ' + D.name + (rob ? ' y le quita 1 recurso' : '') + '.' : x < 0 ? P.name + ' ataca un barco de ' + D.name + ' y pierde el suyo.' : 'Los barcos de ' + P.name + ' y ' + D.name + ' se cañonean y ninguno se hunde.', x < 0 ? def : p);
+      fx(s, 'naval', { p, def, from: a.from, v: a.to, da: d1, dd: d2, ma: naval(s, a.from), md: naval(s, a.to), r: x > 0 ? 1 : x < 0 ? -1 : 0, rob }); return done(s);
     }
     case 'shoot': { // el cañón: de lejos, sin tropas de por medio y sin conquistar
       if (s.fired) err('Solo un cañonazo por turno.');
@@ -592,13 +660,14 @@ export function act(s, p, a) {
       const i = P.cards.findIndex(c => c.id === a.id), c = P.cards[i]; if (!c) err('No tienes esa carta.');
       if (c.k === 'reliquia') err('La reliquia no se juega: ya cuenta.');
       if (c.new) err('Esta carta podrás jugarla en tu próximo turno.'); if (s.played) err('Solo una carta por turno.');
-      const B = s.B[a.at]; let gig = null;
+      const B = s.B[a.at]; let gig = null, tra = null;
       if (c.k === 'mercenarios') { if (legalTroop(s, p).indexOf(a.at) < 0) err('Elige un asentamiento tuyo con sitio.'); B.tr = Math.min(cap(B), B.tr + 2); }
       if (c.k === 'rayo') { if (!B || ally(s, B.o, p) || !B.tr) err('Elige un rival con tropas.'); st(s, p, 'baja', Math.min(2, B.tr)); B.tr = Math.max(0, B.tr - 2); }
       if (c.k === 'gigante') { // la fortaleza desaparece entera, con sus tropas y su edificio especial, y el sitio queda libre
         if (aplastables(s, p).indexOf(a.at) < 0) err(B && B.lv === 2 && B.cap ? 'Las capitales no se pueden destruir.' : 'Elige una fortaleza rival.');
         gig = { v: a.at, who: B.o, from: cuna(s, p, a.at), m: B.tr, broke: B.e }; if (B.tr) st(s, p, 'baja', B.tr); delete s.B[a.at];
       }
+      if (c.k === 'traicion') { if (traidores(s, p).indexOf(a.at) < 0) err(legalTroop(s, p).length ? 'Elige un rival con tropas.' : 'No tienes sitio para otra tropa.'); tra = { v: a.at, who: B.o, to: refugio(s, p, a.at) }; B.tr--; s.B[tra.to].tr++; st(s, p, 'trai'); }
       if (c.k === 'incendio') { if (burnable(s, p).indexOf(a.at) < 0) err('Ese camino no se puede quemar.'); delete s.E[a.at]; }
       if (c.k === 'espia') { const V = s.players[a.who]; if (!V || ally(s, a.who, p) || !total(V.hand)) err('Elige un rival con recursos.'); const got = takeRandom(s, V, 2); give(P, got); robo(s, p, a.who, got); }
       if (c.k === 'cosecha') { if (!Array.isArray(a.res) || a.res.length !== 2 || a.res.some(r => RES.indexOf(r) < 0)) err('Elige 2 recursos.'); a.res.forEach(r => P.hand[r]++); }
@@ -607,6 +676,7 @@ export function act(s, p, a) {
       if (c.k === 'ingenieros') { const n = Math.min(2, left(s, p, 'camino')); if (n < 1 || !legalRoads(s, p).length) err('No tienes dónde poner caminos.'); s.freeRoads = n; }
       P.cards.splice(i, 1); P.played++; s.played = true;
       if (gig) { say(s, P.name + ' suelta al Gigante Palomo, que destruye una fortaleza de ' + name(s, gig.who) + '.', p); fx(s, 'play', Object.assign({ p, k: c.k }, gig)); return done(s); }
+      if (tra) { say(s, 'Una tropa de ' + name(s, tra.who) + ' se pasa al bando de ' + P.name + '.', p); fx(s, 'play', Object.assign({ p, k: c.k }, tra)); return done(s); }
       say(s, P.name + ' juega ' + CARDS[c.k].n + (a.who !== undefined ? ' contra ' + name(s, a.who) : B && B.o !== p ? ' contra ' + name(s, B.o) : '') + '.', p);
       fx(s, 'play', { p, k: c.k, v: c.k === 'mercenarios' || c.k === 'rayo' ? a.at : null, e: c.k === 'incendio' ? a.at : null, who: c.k === 'espia' ? a.who : null });
       if (c.k === 'silbato') { const q = s.fx.length, x = s.fx[q - 1], y = s.fx[q - 2], t = x.i; x.i = y.i; y.i = t; s.fx[q - 1] = y; s.fx[q - 2] = x; }
@@ -648,8 +718,9 @@ export function view(s, me) {
 
 /* ---------- partidas guardadas de antes de las ovejas ---------- */
 export function migrate(s) {
+  if (!s.tes) s.tes = { madera: 0, piedra: 0, trigo: 0, oveja: 0, mana: 0 }; if (s.bet === undefined) s.bet = null;
   const f = o => { if (o && o.hierro !== undefined) { o.oveja = (o.oveja || 0) + o.hierro; delete o.hierro; } };
-  s.players.forEach(p => f(p.hand)); if (s.trade) { f(s.trade.give); f(s.trade.want); }
+  s.players.forEach(p => f(p.hand)); f(s.tes); if (s.trade) { f(s.trade.give); f(s.trade.want); }
   s.hexes.forEach(h => { if (h.t === 'mina') h.t = 'prado'; }); (s.ports || []).forEach(q => { if (q.r === 'hierro') q.r = 'oveja'; });
   if (s.event === 'fiebre') s.event = 'corderos'; s.evDeck = (s.evDeck || []).map(k => (k === 'fiebre' ? 'corderos' : k)); s.fx = (s.fx || []).filter(x => JSON.stringify(x).indexOf('hierro') < 0 && x.k !== 'fiebre'); return s;
 }

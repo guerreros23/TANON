@@ -1,6 +1,6 @@
 // Rival automático: decide la siguiente acción, o null si le toca esperar.
 import { RES, TERR, COST, CARDS, EDIF, G, act, attackers, mine, total, canPay, rate, legalVillages, legalRoads, legalForts, legalEdif, legalTroop,
-  targets, canHunt, burnable, power, defence, winChance, points, dragonVictims, cap, troops, DRAGON_HP, reach, shootable, guns, gunNeed, handSize, GUN_REACH, GUN_FULL, GUN_HIT, ally, mates, aplastables } from './engine.js';
+  targets, canHunt, burnable, power, defence, winChance, points, dragonVictims, cap, troops, reach, shootable, guns, gunNeed, handSize, GUN_REACH, GUN_FULL, GUN_HIT, ally, mates, aplastables, traidores, caben, cazaChance, barcos, legalBarco, left, abordables, naval, faltan, premio, TESORO_MAX } from './engine.js';
 const REGALO = 2, PRESTA = .12; // lo que un bot le pasa a su compañero cuando le sobra, y lo clara que tiene que ver la victoria para usar las tropas de otro
 const pips = n => n ? 6 - Math.abs(7 - n) : 0;
 const R = Math.random;
@@ -37,12 +37,20 @@ export function botAnswer(s, p) {
     RES.every(r => !T.want[r] || P.hand[r] - T.want[r] >= 1) && RES.some(r => T.give[r] && P.hand[r] <= 1);
   return { t: 'answer', yes: good };
 }
+// Un bot apuesta por quien ve ganar si lo ve claro; con lo ajustado se arriesga alguna vez, y si va corto de recursos se guarda lo suyo
+export function botBet(s, p) {
+  const T = s.bet, h = s.players[p].hand; if (faltan(s).indexOf(p) < 0) return null;
+  const v = k => (k === 'a' ? T.w : 1 - T.w) * premio(T, k) + (R() - .5) * .35, k = v('a') > v('d') ? 'a' : 'd'; if (v(k) < 1.02 || total(h) < 3) return { t: 'bet', no: 1 };
+  return { t: 'bet', k, r: best(RES.filter(r => h[r]), r => h[r]) };
+}
+const botin = s => (s.tes ? total(s.tes) / TESORO_MAX * .3 : 0); // lo que tienta el tesoro del dragón
 export function botAct(s, p) {
   const P = s.players[p], h = P.hand;
   if (s.phase === 'over') return null;
   if (s.phase === 'discard' && s.need[p]) {
     const res = {}, c = Object.assign({}, h); for (let i = 0; i < s.need[p]; i++) { const r = best(RES, x => c[x]); c[r]--; res[r] = (res[r] || 0) + 1; } return { t: 'discard', res };
   }
+  if (s.phase === 'bet') return botBet(s, p);
   if (s.trade && s.trade.p !== p) return botAnswer(s, p);
   if (s.cur !== p) return null;
   const inc = income(s, p);
@@ -74,6 +82,7 @@ export function botAct(s, p) {
     if (c.new || c.k === 'reliquia') continue;
     if (c.k === 'mercenarios' && legalTroop(s, p).length) return { t: 'card', id: c.id, at: best(legalTroop(s, p), v => (s.B[v].cap ? 0 : 1) + targets(s, v).length + (cap(s.B[v]) - s.B[v].tr >= 2 ? 2 : 0)) };
     if (c.k === 'rayo') { const t = Object.keys(s.B).map(Number).filter(v => !ally(s, s.B[v].o, p) && s.B[v].tr > 1); if (t.length) return { t: 'card', id: c.id, at: best(t, v => s.B[v].tr + points(s, s.B[v].o).total / 3) }; }
+    if (c.k === 'traicion') { const t = traidores(s, p); if (t.length) return { t: 'card', id: c.id, at: best(t, v => (s.B[v].tr === 1 ? 2 : 0) + (s.B[v].lv === 2 ? 1 : 0) + points(s, s.B[v].o).total / 3) }; }
     if (c.k === 'gigante') { const t = aplastables(s, p); if (t.length) return { t: 'card', id: c.id, at: best(t, v => points(s, s.B[v].o).total * 2 + (s.B[v].e ? 1.5 : 0) + s.B[v].tr * .5) }; }
     if (c.k === 'incendio') { const t = burnable(s, p); if (t.length) return { t: 'card', id: c.id, at: best(t, e => points(s, s.E[e]).total) }; }
     if (c.k === 'espia') { const t = s.players.map((_, i) => i).filter(i => !ally(s, i, p) && total(s.players[i].hand) > 2); if (t.length) return { t: 'card', id: c.id, who: best(t, i => total(s.players[i].hand)) }; }
@@ -88,16 +97,24 @@ export function botAct(s, p) {
   if (!s.attacked) {
     let b = null, bv = .58;
     attackers(s, p).forEach(f => {
-      const n = s.B[f].tr, o = s.B[f].o, k = o === p ? 0 : PRESTA; if (k && !s.players[o].bot) return; // las tropas de una persona no se tocan
-      targets(s, f).forEach(v => { const w = winChance(power(s, f, n), defence(s, v)) + (points(s, s.B[v].o).total >= s.target - 3 ? .15 : 0) + (s.B[v].lv === 1 && !s.B[v].cap ? .06 : 0) - k; if (w > bv) { bv = w; b = { t: 'attack', from: f, to: v, n }; } });
-      if (canHunt(s, f)) { const w = Math.min(1, Math.max(0, (6 - (DRAGON_HP - power(s, f, n)) + 1) / 6)) - k; if (w > bv - .05) { bv = w + .1; b = { t: 'hunt', from: f, n }; } }
+      const todas = s.B[f].tr, o = s.B[f].o, k = o === p ? 0 : PRESTA; if (k && !s.players[o].bot) return; // las tropas de una persona no se tocan
+      targets(s, f).forEach(v => { const n = caben(s, f, v), w = winChance(power(s, f, n), defence(s, v)) + (points(s, s.B[v].o).total >= s.target - 3 ? .15 : 0) + (s.B[v].lv === 1 && !s.B[v].cap ? .06 : 0) - k; if (w > bv) { bv = w; b = { t: 'attack', from: f, to: v, n }; } });
+      if (canHunt(s, f)) { const x = cazaChance(power(s, f, todas)), w = x + (x ? botin(s) : 0) - k; if (w > bv - .05) { bv = w + .1; b = { t: 'hunt', from: f, n: todas }; } }
     });
     if (b) return b;
   }
+  // un abordaje: con un cañón en el puerto se va con ventaja; sin él, solo a veces y a por quien va ganando
+  if (!s.zarpa) {
+    const f = barcos(s, p).sort((a, b) => naval(s, b) - naval(s, a))[0], L = leader(s, p), l = f === undefined ? [] : abordables(s, p).filter(v => (naval(s, f) > naval(s, v) ? 1 : naval(s, f) === naval(s, v) && s.B[v].o === L && R() < .06));
+    if (l.length) return { t: 'abordar', from: f, to: best(l, v => points(s, s.B[v].o).total) };
+  }
   // objetivos de construcción por prioridad
   const goals = [], vs = legalVillages(s, p), nV = mine(s, p).filter(v => s.B[v].lv === 1).length, nF = mine(s, p).filter(v => s.B[v].lv === 2).length;
+  const lb = legalBarco(s, p), nB = barcos(s, p).length, proa = v => s.B[v].tr + (s.B[v].e === 'canon' ? 1.5 : 0) + (s.ports.some(q => q.r && [G(s).edges[q.e].a, G(s).edges[q.e].b].indexOf(v) >= 0) ? 1 : 0), zarpa = lb.length && left(s, p, 'barco') > 0 && nB < 1 + (nV + nF > 3) + (p % 2);
+  if (zarpa && !nB && s.round > 1) goals.push(['barco', best(lb, proa)]); // el primer barco, pronto: vuelve con algo cada turno
   if (vs.length && nV < 6) goals.push(['aldea', best(vs, v => vval(s, p, v, inc))]);
   if (legalForts(s, p).length && nF < 5) goals.push(['fortaleza', best(legalForts(s, p), v => vval(s, p, v, inc))]);
+  if (zarpa && nB) goals.push(['barco', best(lb, proa)]);
   if (!vs.length && nV < 6) { const e = spot(); if (e !== null) goals.push(['camino', e]); }
   const has = k => mine(s, p).some(v => s.B[v].e === k), want = P.missions.filter(m => !m.done).map(m => m.k);
   if (mine(s, p).length > 2) {
