@@ -88,7 +88,8 @@ async function repite() {
 async function runShow() {
   if (running) return; running = true; U.pre = vb; show.preload();
   while (queue.length && U.v) { const it = queue.shift(), old = U.bv || it.v; if (it.f.type === 'win') await repite(); if (!U.v) break; await show.run(it.f, old, it.v, () => { U.bv = it.v; paint(); }); if (!queue.length || queue[0].v !== it.v) U.bv = it.v; if (U.v) paint(); }
-  running = false; U.bv = null; U.far = false; vb = U.role === 'tv' ? null : U.pick ? vb : null; if (U.v) paint();
+  running = false; U.bv = null; U.far = false; vb = (U.role === 'tv' ? U.v && U.v.phase === 'bet' : U.pick) ? vb : null; // mientras se apuesta, la tele sigue mirando a los que pelean
+  if (U.v) paint();
 }
 
 // Si la tele va justa de potencia, se apagan solos los adornos (niebla, oleaje, sombras y parte de las chispas) y las escenas se pintan con menos puntos.
@@ -338,10 +339,10 @@ function base() {
 }
 let unit = 0, cerca = 1, moving = false, hueco = { k: '', z: 1, y: 0 };
 function cabe(r, a0, B) { // [cuánto se encoge la isla, cuánto baja]
-  const ids = ['cl', 'cr', 'rnd', 'lg', 'eqs', 'clk'].map($).filter(e => e && e.firstChild), k = [boardKey, r.width, r.height, a0].concat(ids.map(e => (e.id === 'lg' ? 1 : e.offsetHeight)), Object.keys(U.v.B).filter(x => U.v.B[x].sh)).join(); if (hueco.k === k) return hueco;
+  const ids = ['cl', 'cr', 'rnd', 'lg', 'eqs', 'clk'].map($).filter(e => e && e.firstChild), k = [boardKey, r.width, r.height, a0].concat(ids.map(e => (e.id === 'lg' ? 1 : e.offsetHeight)), Object.keys(bv().B).filter(x => bv().B[x].sh)).join(); if (hueco.k === k) return hueco;
   const v = U.v, g = G(v), R = [], rem = parseFloat(getComputedStyle(document.documentElement).fontSize), H = r.height - a0, s0 = Math.min(r.width / B[2], H / B[3]), cx = B[0] + B[2] / 2, cy = B[1] + B[3] / 2;
   ids.forEach(e => (e.id === 'eqs' ? Array.from(e.children) : [e]).forEach(x => { const q = x.getBoundingClientRect(); if (q.width) R.push([q.left - 5, e.id === 'lg' ? Math.min(q.top, q.bottom - rem * 9.6) : q.top - 5, q.right + 5, q.bottom + 5]); }));
-  const P = (v.ports || []).map(q => { const p = portPos(v, q), x = p.x + p.nx * .16, y = p.y + p.ny * .12; return [x - .48, y - .6, x + .48, y + .5]; }).concat(Object.keys(g.verts).map(i => { const p = vpos(v, i); return [p.x - .55, p.y - .6, p.x + .58, p.y + .65]; }), Object.keys(v.B).filter(i => v.B[i].sh).map(i => { const p = amarre(v, i); return [p.x - .55, p.y - .8, p.x + .55, p.y + .2]; }));
+  const P = (v.ports || []).map(q => { const p = portPos(v, q), x = p.x + p.nx * .16, y = p.y + p.ny * .12; return [x - .48, y - .6, x + .48, y + .5]; }).concat(Object.keys(g.verts).map(i => { const p = vpos(v, i); return [p.x - .55, p.y - .6, p.x + .58, p.y + .65]; }), Object.keys(bv().B).filter(i => bv().B[i].sh).map(i => { const p = amarre(bv(), i); return [p.x - .55, p.y - .8, p.x + .55, p.y + .2]; }));
   const va = (z, dy) => { const s = s0 * z, X = x => r.width / 2 + (x - cx) * s, Y = y => a0 + H / 2 + dy + (y - cy) * s; return !P.some(p => R.some(q => X(p[2]) > q[0] && X(p[0]) < q[2] && Y(p[3]) > q[1] && Y(p[1]) < q[3])); };
   let z = 1, y = 0; for (let ok = false; !ok && z > .84; ) { const m = (1 - z) * H / 2; for (let d = 0; d <= m + 1 && !ok; d += 6) { if (va(z, d)) { y = d; ok = true; } else if (va(z, -d)) { y = -d; ok = true; } } if (!ok) z -= .01; }
   return (hueco = { k, z, y });

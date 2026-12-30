@@ -45,11 +45,13 @@ export function portPos(s, q) { const g = G(s), e = g.edges[q.e], a = pj(g.verts
 // Dónde fondea el barco de un asentamiento: en el agua, cerca de él y donde menos estorbe a los puertos y a las demás aldeas. En puntos del mapa
 export const BQ = { s: .85, y: .338 }; // tamaño del barco y lo que sube su dibujo desde la línea de flotación
 const AM = {}; export function amarre(s, v) {
-  const g = G(s), k = s.R + ':' + (s.ports || []).map(q => q.e).join() + ':' + v; if (AM[k]) return AM[k];
+  const g = G(s), junto = Object.keys(s.B).filter(w => +w < +v && s.B[w].sh && Math.hypot(g.verts[w].x - g.verts[v].x, g.verts[w].y - g.verts[v].y) < 3).map(w => amarre(s, +w)), k = [s.R, (s.ports || []).map(q => q.e), v].concat(junto.map(p => p.x.toFixed(2) + p.y.toFixed(2))).join(':'); if (AM[k]) return AM[k]; // junto: los barcos que ya hay al lado
   const V = g.verts[v], C = V.h.map(h => g.hexes[h]), ox = V.x - C.reduce((a, h) => a + h.x, 0) / C.length, oy = V.y - C.reduce((a, h) => a + h.y, 0) / C.length, a0 = Math.atan2(oy, ox), PT = (s.ports || []).map(q => { const p = portPos(s, q); return { x: p.x + p.nx * .16, y: p.y + p.ny * .12 }; }), D = (x, y) => Math.min.apply(null, g.hexes.map(h => Math.hypot(h.x - x, h.y - y))); let m = null;
-  for (let i = -9; i <= 9; i++) for (let j = 0; j < 8; j++) {
-    const a = a0 + i * .16, d = .72 + j * .1, x = V.x + Math.cos(a) * d, y = V.y + Math.sin(a) * d, Y = y * K; let n = Math.abs(i) * .05 + d * .45 + 6 * (Math.max(0, Math.abs(x) + .62 - SIZE[s.R][0] / 2) + Math.max(0, Math.abs(Y - .25) + .55 - SIZE[s.R][1] / 2));
+  for (let i = -9; i <= 9; i++) for (let j = 0; j < 11; j++) {
+    const a = a0 + i * .16, d = .72 + j * .1, x = V.x + Math.cos(a) * d, y = V.y + Math.sin(a) * d, Y = y * K; let n = Math.abs(i) * .12 + d * .45 + 6 * (Math.max(0, Math.abs(x) + .62 - SIZE[s.R][0] / 2) + Math.max(0, Math.abs(Y - .25) + .55 - SIZE[s.R][1] / 2));
     [[-.42, -.05], [0, -.12], [.42, -.05], [0, .1], [-.3, .08], [.3, .08]].forEach(q => { const t = D(x + q[0], y + q[1] / K); if (t < 1.06) n += (1.06 - t) * 6; }); // el casco, siempre en el agua
+    n += 5 * Math.max(0, .8 - Math.abs(V.x + .06 - x)) * Math.max(0, Math.min(V.y * K + .58, Y + .15) - Math.max(V.y * K - .55, Y - .78)); // ni tapa a la aldea ni la aldea a él
+    junto.forEach(p => { n += 14 * Math.max(0, .95 - Math.abs(p.x - x)) * Math.max(0, .62 - Math.abs(p.y - Y)); });
     PT.forEach(p => { const dx = Math.max(0, .98 - Math.abs(p.x - x)), dy = Math.max(0, .84 - Math.abs(p.y - Y)); n += dx * dy * 9; });
     g.verts.forEach((w, z) => { if (z === +v || !w.mar) return; const dx = Math.max(0, .82 - Math.abs(w.x - x)), dy = Math.max(0, .62 - Math.abs(w.y * K - Y + .12)); n += dx * dy * 2.4; });
     if (!m || n < m.n) m = { n, x, y: Y };
@@ -62,7 +64,7 @@ export function ruta(s, A, B) {
   const orilla = q => C.reduce((m, c) => { let z = Math.abs(c.a - q) % (2 * Math.PI); z = Math.min(z, 2 * Math.PI - z); return z < .34 ? Math.max(m, c.r) : m; }, 0) + 1.12;
   for (let i = 0; i <= n; i++) { const k = i / n, q = a.a + d * k, r0 = a.r + (b.r - a.r) * k, w = Math.min(1, Math.sin(Math.PI * k) * 2.4) * Math.min(1, Math.abs(d) / .35), R = r0 + (Math.max(r0, orilla(q)) - r0) * w; l.push({ x: Math.cos(q) * R, y: Math.sin(q) * R * K }); } l[0] = { x: A.x, y: A.y }; l[n] = { x: B.x, y: B.y }; return l;
 }
-export const COFRE = { x: .36, y: .36 }; // dónde está el tesoro, respecto al centro de la casilla del dragón
+export const cofre = s => { const h = G(s).hexes[s.dragon], p = hpos(s, s.dragon), hay = (x, y) => h.v.some(v => s.B[v] && Math.abs(G(s).verts[v].x - h.x - x) < .1 && Math.abs(G(s).verts[v].y - h.y - y) < .1), k = hay(.866, .5) && !hay(-.866, .5) ? -1 : 1; return { x: p.x + k * (hay(.866 * k, .5) ? .26 : .42), y: p.y + (hay(0, 1) ? .26 : .36) }; }; // dónde está el tesoro: en la casilla del dragón, por el lado que tenga libre
 export function world(s) { return SIZE[s.R]; }
 export function mapBox(s) { const w = Math.sqrt(3) * (2 * s.R + 1) + 1.9, h = (3 * s.R + 2) * K + 2.3; return [-w / 2, -h / 2 - .1, w, h]; }
 
@@ -126,7 +128,7 @@ export function pieces(s, no, big) {
     out.push({ k: 'b' + v + '_' + b.lv + '_' + b.o, y: V.y, c: 'set', d: 'data-s="' + v + '"', h: '<ellipse cx="' + f(x) + '" cy="' + f(y) + '" rx=".5" ry=".5" fill="transparent"/>' + o });
   });
   Object.keys(s.B).forEach(v => { if (!s.B[v].sh) return; const p = amarre(s, v), c = col(s.B[v].o); out.push({ k: 'sh' + v + '_' + s.B[v].o, y: p.y / K, c: 'nave', d: 'data-s="' + v + '"', h: '<ellipse cx="' + f(p.x) + '" cy="' + f(p.y - .02) + '" rx=".55" ry=".17" fill="#eafaff" opacity=".34"/><g class="boya" style="animation-delay:-' + (v % 7 * .5) + 's"><g transform="translate(' + f(p.x) + ' ' + f(p.y - BQ.y) + ')' + (p.f ? ' scale(-1 1)' : '') + '">' + image('barco' + c, 0, 0, 1.6 * BQ.s) + '</g></g>' }); });
-  const D = g.hexes[s.dragon], tes = s.tes ? total(s.tes) : 0; if (tes) { const x = D.x + COFRE.x, y = D.y * K + COFRE.y, w = .5 + .028 * Math.min(10, tes); out.push({ k: 'tes' + s.dragon, y: D.y + .3, c: 'tes', h: image('cofre', x, y - w * .36, w) + '<g transform="translate(' + f(x + w * .42) + ' ' + f(y - .02) + ')' + (big ? ' scale(1.25)' : '') + '"><circle r=".15" fill="#1c120c" stroke="#f0b440" stroke-width=".034"/><text y=".08" text-anchor="middle" font-size=".235" font-weight="800" fill="#ffe28a">' + tes + '</text></g>' }); }
+  const D = g.hexes[s.dragon], tes = s.tes ? total(s.tes) : 0; if (tes) { const { x, y } = cofre(s), w = .5 + .028 * Math.min(10, tes); out.push({ k: 'tes' + s.dragon, y: D.y + .3, c: 'tes', h: image('cofre', x, y - w * .36, w) + '<g transform="translate(' + f(x + w * .42) + ' ' + f(y - .02) + ')' + (big ? ' scale(1.25)' : '') + '"><circle r=".15" fill="#1c120c" stroke="#f0b440" stroke-width=".034"/><text y=".08" text-anchor="middle" font-size=".235" font-weight="800" fill="#ffe28a">' + tes + '</text></g>' }); }
   out.push({ k: 'drg', y: D.y - .1, c: 'drg', st: 'transform:translate(' + f(D.x) + 'px,' + f((D.y + DRAG.y) * K) + 'px)', h: vivo || '<g class="breath">' + image('dragon', 0, -.45 * H * DRAG.s, 2.7 * DRAG.s) + '</g>' });
   return out.sort((a, b) => a.y - b.y);
 }
