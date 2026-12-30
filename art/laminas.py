@@ -1,6 +1,6 @@
 # Junta los dibujos animados en laminas ligeras (assets/h_*.webp) y apunta donde esta cada uno (src/laminas.js).
 # El contorno no va dentro: lo pone el juego al cargarlas, y asi pesan un tercio menos.
-# Uso: python laminas.py gigante vuelo suelo fuego reposo posado tropa llama humo torre muralla mercado cuartel templo canon bichos espia carreta caras
+# Uso: python laminas.py gigante vuelo suelo fuego reposo posado tropa llama humo torre muralla mercado cuartel templo canon bichos espia carreta caras barco
 # Solo toca lo que se le pide; lo demas se queda como esta.
 from borde import *
 import re
@@ -111,12 +111,16 @@ def carreta(): # seis dibujos: las ruedas giran y la mula anda
     L=[encoge(lee(f'_o_bc_{i:02d}'),110/170) for i in range(6)]; w=L[0].shape[0]; S,R=rejilla(L,(w/2,w/2+.18*H*110),3); guarda(S,'h_carreta',76,80); return {'carreta':R}
 def gigante(): # anda de cara (8) y de espaldas (8), quieto (1), coge impulso (2), baja la maza (1), golpea (2), ruge (2) y lo celebra (2); y el dibujo de su carta
     P=250; L=[encoge(lee(f'_o_gp_{i:02d}'),P/400) for i in range(26)]; C=[(a.shape[0]/2,a.shape[0]/2+.52*H*P) for a in L]; S,q=atlas(L,C,1300); guarda(S,'h_gigante',70,76); m=Image.open(O+'c_gigante.png').convert('RGB').resize((400,300),Image.LANCZOS); save(m,'c_gigante',84); return {'gigante':q}
+def barco(): # los barcos de mapa (vacio, con tropas y pirata, cada uno de lado, viniendo y alejandose), los fijos de cada color, el cofre y los dibujos de la carta y del evento
+    P=190; L=[encoge(lee(f'_o_bq_{i:02d}'),P/300) for i in range(9)]; C=[(a.shape[0]/2,a.shape[0]/2+.52*np.cos(np.radians(40))*P) for a in L]; S,q=atlas(L,C,760); guarda(S,'h_barco',76,80)
+    for c in range(8): save(borde(f'barco{c}',4.2,2.6,sombra=False),f'barco{c}',84)
+    save(borde('cofre',4.6,2.8,sombra=False),'cofre',86); [save(Image.open(O+n+'.png'),n,88) for n in ('i_barco','i_cofre')]; [save(Image.open(O+n+'.png').convert('RGB'),n,82) for n in ('c_traicion','e_piratas')]; print(sum(os.path.getsize(D+n+'.webp') for n in ['i_barco','i_cofre','cofre','c_traicion','e_piratas']+[f'barco{c}' for c in range(8)])//1024,'KB sueltos'); return {'barco':q}
 def caras(): # las reacciones, con su contorno, recortadas y centradas
     for n in ('risa','aplauso','enfado','susto','brindis','llanto'):
         m=borde('c_'+n,8,5,sombra=False); b=m.getchannel('A').point(lambda v:255 if v>24 else 0).getbbox(); m=m.crop(b); l=round(max(m.size)*1.04); M=Image.new('RGBA',(l,l)); M.paste(m,((l-m.width)//2,(l-m.height)//2)); save(M.resize((160,160),Image.LANCZOS),'r_'+n,84); print('r_'+n,os.path.getsize(D+f'r_{n}.webp'),'bytes')
     return {}
 if __name__=='__main__':
     R=json.loads(re.search(r'LAM = (.*);',open(JS,encoding='utf8').read()).group(1)) if os.path.exists(JS) else {}
-    for a in sys.argv[1:]: R.update({'vuelo':vuelo,'suelo':suelo,'fuego':fuego,'reposo':reposo,'posado':posado,'tropa':tropa,'llama':llama,'humo':humo,'bichos':bichos,'espia':espia,'carreta':carreta,'caras':caras,'gigante':gigante}.get(a,lambda:roto(a))())
+    for a in sys.argv[1:]: R.update({'vuelo':vuelo,'suelo':suelo,'fuego':fuego,'reposo':reposo,'posado':posado,'tropa':tropa,'llama':llama,'humo':humo,'bichos':bichos,'espia':espia,'carreta':carreta,'caras':caras,'gigante':gigante,'barco':barco}.get(a,lambda:roto(a))())
     t='// Lo escribe art/laminas.py: no se cambia a mano. Dónde está cada dibujo en las láminas h_*.webp\nexport const LAM = '+json.dumps(R,separators=(',',':'))+';\n'
     open(JS,'w',encoding='utf8').write(t); print(len(t),'bytes de datos;',sum(os.path.getsize(f) for f in glob.glob(D+'h_*'))//1024,'KB en láminas')

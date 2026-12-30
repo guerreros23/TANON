@@ -58,6 +58,7 @@ async function carga(k) {
   if (k === 'bichos' || k === 'carreta') return hoja(k, LAM[k], k === 'bichos' ? [3, 1.9] : [3.4, 2.1]);
   if (k.indexOf('ladron') === 0) { const m = tine(copia(await abre('h_espia')), +k.slice(6)); return { m, c: lienzo(m.width, m.height), q: LAM.espia, g: GORDO, hechos: [] }; } // el espía, con el pañuelo del color de quien lo manda
   if (k.indexOf('gigante') === 0) { const m = tine(copia(await abre('h_gigante')), +k.slice(7)); return { m, c: lienzo(m.width, m.height), q: LAM.gigante, g: [4.4, 2.8], hechos: [] }; } // con la faja del color de quien lo suelta
+  if (k.indexOf('flota') === 0) { const m = tine(copia(await abre('h_barco')), +k.slice(5)); return { m, c: lienzo(m.width, m.height), q: LAM.barco, g: [3.4, 2.1], hechos: [] }; } // los barcos, con la vela de su dueño; los piratas van en la misma lámina
   if (k === 'tela') return copia(await abre('h_sold')); // los soldados sin teñir
   if (k.indexOf('tropa') === 0) { await pide('tela'); await hueco(); const m = tine(L.tela, +k.slice(5)); return { m, c: lienzo(m.width, m.height), q: LAM.sold, g: GORDO, hechos: [] }; }
   const m = copia(await abre('h_' + k)); let R = {}; await hueco();
