@@ -1,3 +1,4 @@
 node_modules/
 art/out/
 __pycache__/
+art/palomo.json
